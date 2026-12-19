@@ -13,17 +13,6 @@ export function glow(c, x, y, r, color) {
   c.fillStyle = g;
   c.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
-const planets = [
-  'Mercury',
-  'Venus',
-  'Earth',
-  'Mars',
-  'Jupiter',
-  'Saturn',
-  'Uranus',
-  'Neptune',
-  'Moon'
-];
 const colors = [
   '#cdbeb1',
   '#ffda8c',
@@ -208,7 +197,7 @@ export function solarSystem(c, w, h, t) {
   glow(c, 0, 0, radius * 0.95, '#fda36244');
   for (let i = 0; i < 8; i++) {
     const a = (0.18 + i * 0.114) * radius;
-    c.strokeStyle = '#ffd7ae3c';
+    c.strokeStyle = '#ffd7ae1c';
     c.lineWidth = 0.85;
     c.beginPath();
     c.ellipse(0, 0, a, a * 0.68, 0, 0, tau);
@@ -220,6 +209,22 @@ export function solarSystem(c, w, h, t) {
   c.beginPath();
   c.arc(0, 0, 28 * scale, 0, tau);
   c.fill();
+  // A rotating photosphere and fine, unstable edge instead of a flat sun disc.
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 360; k++) {
+    const theta = k * 2.4 + t * 0.041,
+      r = (26 + random(k) * 6 + Math.sin(3 * t + k)) * scale;
+    c.globalAlpha = 0.32 + 0.31 * Math.sin(k + t);
+    glow(
+      c,
+      Math.cos(theta) * r,
+      Math.sin(theta) * r,
+      scale * (3 + random(k + 12) * 7),
+      '#ffad41aa'
+    );
+  }
+  c.restore();
   const positions = [0.95, 3.6, 5.45, 2.18, 0.7, 4.14, 6.22, 2.93];
   for (let i = 0; i < 8; i++) {
     const a = (0.18 + i * 0.114) * radius,
@@ -232,14 +237,6 @@ export function solarSystem(c, w, h, t) {
     c.translate(px, py);
     c.rotate(0.39);
     planet(c, i, 0, 0, size, t);
-    if (!small || radius > 210) {
-      c.textAlign = 'center';
-      c.font = '12px system-ui';
-      c.shadowColor = 'black';
-      c.shadowBlur = 5;
-      c.fillStyle = '#f2e6d8';
-      c.fillText(planets[i], 0, size + 16);
-    }
     c.restore();
   }
   c.restore();

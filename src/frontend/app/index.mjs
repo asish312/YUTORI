@@ -284,6 +284,8 @@ export function mount(transport, launchView = async () => '') {
     sheet.close();
     trace = null;
     const changed = route !== id;
+    if (changed && id === 'today' && document.documentElement.dataset.world === 'Garden')
+      document.documentElement.removeAttribute('data-revealed');
     route = id;
     settingsSection = '';
     datesExpanded = false;
@@ -568,6 +570,8 @@ export function mount(transport, launchView = async () => '') {
       ready = state.phase === 'ready' && !mutating;
     tick();
     document.documentElement.dataset.motion = String(prefs.motion);
+    if (document.documentElement.dataset.route !== route)
+      document.documentElement.removeAttribute('data-quiet');
     document.documentElement.dataset.route = route;
     document.documentElement.dataset.compactNav = String(prefs.compactNav);
     sidebar.setAttribute('aria-expanded', String(!prefs.compactNav));

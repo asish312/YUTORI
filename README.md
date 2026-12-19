@@ -18,11 +18,10 @@ Imagine traveling through your recorded days in a field of light. Configured lif
 
 ## What you can do today
 
-- [Open Today](https://asish312.github.io/YUTORI/?view=today) and select a light to see the activities behind it. Tap open sky to hide or reveal the controls. Press Tab to bring them back.
-- Tap a clear spot near the bottom edge of the quiet scene or press **C** to open Capture. The bottom dock also offers Capture and configured shortcuts.
-- Pick an activity and choose a preset or enter the exact amount. The date and optional note are tucked under the date label. Review the value before saving.
-- If a save loses its connection, use **Retry** in the same dialog. It resends the original request ID and values.
-- Select the tree for Journal, the central lotus for Goals, or Week for dated records. Life Desk holds commitments and Observatory shows patterns.
+- [Open Today](https://asish312.github.io/YUTORI/?view=today) and tap open space or press Tab for the menu. Tap outside it or press Escape to put it away.
+- Tap the floating lotus or press **C** to open Capture. Choose a preset or enter the exact value. If a save loses its connection, Retry resends the same request.
+- Tap the tree for Journal, the distant sun for activities, the stars for Goals or the water for Life Patterns. Choose Records in the menu for source entries.
+- Tap the upper sky for Vishnu, Shiva and Confluence. Tap the right half to advance or the left to return.
 
 The preview uses fictional, session-only records. The [previous views](docs/UI_EXPERIENCE.md) remain available through direct links. Real-device and private workbook checks remain open. Adaptive recovery, Living Strata and Light Echoes remain evolving directions.
 ## The experience

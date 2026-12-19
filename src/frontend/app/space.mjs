@@ -18,6 +18,7 @@ export function space() {
         document.querySelector('dialog[open]')
       )
         return;
+      if (root.dataset.world === 'Garden' && event.target.closest('.garden')) return;
       if (
         !root.hasAttribute('data-revealed') &&
         event.clientY >= window.innerHeight * 0.88 &&
@@ -42,7 +43,16 @@ export function space() {
     'keydown',
     (event) => {
       if (!homeActive()) return;
-      if (event.key === 'Tab' || event.key === 'Enter') root.setAttribute('data-revealed', '');
+      if (
+        event.key === 'Escape' &&
+        !document.querySelector('dialog[open]') &&
+        root.dataset.world === 'Garden'
+      ) {
+        document.querySelector('.garden')?.dispatchEvent(new Event('rest'));
+        window.scrollTo(0, 0);
+      }
+      if (event.key === 'Tab' || (event.key === 'Enter' && root.dataset.world !== 'Garden'))
+        root.setAttribute('data-revealed', '');
       if (
         event.key === 'Escape' &&
         !document.querySelector('dialog[open],.light-lens:not([hidden]),.view-picker[open]')
@@ -57,6 +67,34 @@ export function space() {
       if (homeActive() && scrollY > 12) root.setAttribute('data-revealed', '');
     },
     { passive: true }
+  );
+  // An open tool can be put away without losing the current selection.
+  const quiet = () => root.hasAttribute('data-quiet');
+  document.addEventListener('click', (event) => {
+    if (
+      root.dataset.route === 'today' ||
+      document.querySelector('dialog[open]') ||
+      root.hasAttribute('data-universe-open')
+    )
+      return;
+    if (quiet()) root.removeAttribute('data-quiet');
+    else if (event.target instanceof Element && event.target.matches('body,html,#app,main'))
+      root.setAttribute('data-quiet', '');
+  });
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Tab') root.removeAttribute('data-quiet');
+      if (
+        event.key === 'Escape' &&
+        root.dataset.route !== 'today' &&
+        !document.querySelector('dialog[open]') &&
+        !root.hasAttribute('data-universe-open') &&
+        !(event.target instanceof Element && event.target.closest('input,textarea,select'))
+      )
+        root.toggleAttribute('data-quiet');
+    },
+    true
   );
   const sky = document.createElement('canvas');
   sky.className = 'space';
@@ -84,7 +122,7 @@ export function space() {
   const requested = new URLSearchParams(location.search).get('world');
   if (requested && validWorld(requested) === requested) world = requested;
   document.documentElement.dataset.world = world;
-  if (world === 'Garden') root.setAttribute('data-revealed', '');
+
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   function camera() {
     const home = document.documentElement.dataset.route === 'today';
@@ -214,10 +252,24 @@ export function space() {
       ctx.clearRect(0, 0, w, h);
       return;
     }
-    if (route === 'journal') canopy.paint(timeSec, data, clock);
+    if (route === 'journal') {
+      canopy.paint(timeSec, data, clock);
+      ctx.clearRect(0, 0, w, h);
+      if (!still) refresh();
+      return;
+    }
+    if (route === 'settings') {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      skyDome(ctx, clock, w, h, timeSec);
+      ctx.restore();
+      if (!still) refresh();
+      return;
+    }
     if (horizonView && natural && scroll < 1) horizon.paint(timeSec, data, clock);
-    if (illustrated && !horizonView) heavens(ctx, w, h, timeSec, route || 'today', clock);
-    else if (!horizonView && route !== 'settings' && route !== 'journal' && route !== 'today') {
+    if (illustrated && !horizonView && route !== 'rhythm')
+      heavens(ctx, w, h, timeSec, route || 'today', clock);
+    else if (!horizonView && route !== 'today') {
       ctx.save();
       ctx.globalAlpha = 0.36;
       skyDome(ctx, clock, w, h, timeSec);
@@ -275,36 +327,6 @@ export function space() {
         ctx.globalAlpha = 1;
       }
     }
-    if (route === 'journal' && !natural) {
-      const wave = still ? 0 : time * 0.00016;
-      for (let j = 0; j < 2; j++) {
-        const curtain = ctx.createLinearGradient(0, 0, 0, h * 0.72);
-        curtain.addColorStop(0, 'transparent');
-        curtain.addColorStop(0.52, j ? '#4676dd19' : '#38eecc20');
-        curtain.addColorStop(1, 'transparent');
-        ctx.strokeStyle = curtain;
-        ctx.lineWidth = 1.2;
-        for (let i = 0; i < 68; i++) {
-          ctx.beginPath();
-          for (let px = 0; px <= w + 8; px += 8) {
-            const q = px / w;
-            const py =
-              h *
-              (0.23 +
-                j * 0.08 +
-                0.11 * Math.sin(7 * q + wave) +
-                0.032 * Math.sin(21 * q + wave * 0.8 + i * 0.016) -
-                i * 0.003);
-            ctx.lineTo(px, py);
-          }
-          ctx.stroke();
-        }
-      }
-    }
-    if (!particles) {
-      if (!still) refresh();
-      return;
-    }
     const density = particles * (illustrated ? 1 : horizonView ? 0.13 : 0.29);
     if (horizonView && !natural && scroll < 1) {
       ctx.clearRect(0, 0, w, h);
@@ -331,7 +353,7 @@ export function space() {
       const twinkle = 0.56 + 0.44 * Math.sin(timeSec * (1.25 + d * 2) + i * 11);
       ctx.globalAlpha =
         (0.28 + d * 0.71) * Math.sin(z * Math.PI) * twinkle * (illustrated ? 0.85 : 0.5);
-      if (route === 'rhythm' && i % 11 === 0) ctx.fillRect(px, py, 0.7, 4 + 6 * d);
+
       if (d > 0.964 && twinkle > 0.64) {
         ctx.fillStyle = '#a5d7ff';
         ctx.globalAlpha *= 0.28;

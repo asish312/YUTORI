@@ -1,3 +1,4 @@
+import { flight } from '../../shared/flight/index.mjs';
 import { gardenHome } from './garden.mjs';
 import { grade, branches, air, bud, firefly, valleyLight } from './grove.mjs';
 import { visions } from './vision.mjs';
@@ -1014,7 +1015,7 @@ function orbitField(canvas, moments, selection) {
       if (tree) {
         ctx.save();
         ctx.translate(tx, ty);
-
+        if (prefs.organic !== 'false') flight(ctx, pw, ph, t);
         branches(
           ctx,
           pw,

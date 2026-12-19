@@ -1,3 +1,4 @@
+import { flight } from '../shared/flight/index.mjs';
 import { landscape } from './landscape.mjs';
 import { random, glow } from './celestial.mjs';
 /** @typedef {CanvasRenderingContext2D} Brush */
@@ -206,6 +207,7 @@ export function habitat(layer) {
     if (flowing) currents(c, time);
     if (prefs.organic !== 'false') petals(c, time, 800, 450, true);
     if (state) tree(c, time, state);
+    if (prefs.organic !== 'false') flight(c, 800, 450, time);
   }
   return { resize, paint };
 }

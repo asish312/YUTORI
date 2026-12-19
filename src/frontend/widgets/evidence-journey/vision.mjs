@@ -1,3 +1,4 @@
+import { mist } from './mist.mjs';
 import { light, seed } from './grove.mjs';
 
 /** @typedef {CanvasRenderingContext2D} Brush */
@@ -121,6 +122,52 @@ export function visions(host, refresh) {
     }
     c.globalCompositeOperation = 'lighter';
     light(c, 0, 0, size * (0.19 + 0.29 * breath), tone, (breathing ? 0.34 : 0.12) * breath);
+    if (index === 0) {
+      // A rotating disc seen at a grazing angle above the raised hand.
+      c.save();
+      c.translate(-0.187 * width, -0.276 * height);
+      c.scale(1, 0.174 + 0.016 * Math.sin(t * 1.65));
+      const radius = width * 0.052;
+      for (let n = 0; n < 32; n++) {
+        const angle = (n * Math.PI) / 16 + t * 1.43;
+        c.rotate(Math.PI / 16 + (n === 0 ? t * 1.43 : 0));
+        c.globalAlpha = ramp * (0.38 + 0.34 * Math.cos(angle * 3 - t));
+        c.strokeStyle = '#ffdc89';
+        c.lineWidth = radius * 0.027;
+        c.beginPath();
+        c.moveTo(radius * 0.45, 0);
+        c.quadraticCurveTo(radius * 0.69, radius * 0.16, radius, 0.13 * radius);
+        c.lineTo(radius * 0.93, 0);
+        c.stroke();
+      }
+      c.restore();
+    }
+    if (index === 1) {
+      // Small, rising tongues of fire follow the three tips of the trident.
+      for (const [x, y] of [
+        [-0.22, -0.352],
+        [-0.25, -0.4],
+        [-0.19, -0.352]
+      ]) {
+        for (let k = 0; k < 26; k++) {
+          const u = (t * 0.94 + k / 26) % 1;
+          const flicker = Math.sin(u * 5 - t * 7 + x * 97) + 0.42 * Math.sin(u * 17 - t * 11);
+          light(
+            c,
+            width * (x + 0.005 * u * flicker),
+            height * (y - u * 0.057),
+            height * 0.018 * (1 - u * 0.92),
+            '#ff902e',
+            ramp * (1 - u) * 0.34
+          );
+        }
+      }
+    }
+    c.save();
+    c.translate(-w / 2, 0);
+    mist(c, w, height * 0.39, height * 0.34, t, ramp * 0.115);
+    if (index === 2) mist(c, w, height * 0.215, height * 0.24, t * 1.35, ramp * 0.13);
+    c.restore();
     if (density) {
       if (!fields.has(image)) fields.set(image, sample(image));
       const points = fields.get(image) || [];
@@ -181,6 +228,11 @@ export function visions(host, refresh) {
     c.restore();
   }
   return {
+    select(/** @type {number} */ position) {
+      index = position;
+      start = 0;
+      advance = false;
+    },
     paint,
     reset() {
       start = 0;

@@ -25,7 +25,7 @@ try {
   const tree = home.locator('.garden canvas');
   await tree.waitFor();
   assert.equal(await home.locator('.view-picker').count(), 0);
-  const sample = () => tree.evaluate((node) => node.toDataURL('image/jpeg', 0.3).slice(0, 18000));
+  const sample = () => tree.evaluate((node) => node.toDataURL('image/jpeg', 0.3));
   await home.waitForTimeout(450);
   const canopyFrame = await sample();
   await home.waitForTimeout(500);
@@ -35,16 +35,34 @@ try {
   const still = await sample();
   await home.waitForTimeout(300);
   assert.ok(still === (await sample()));
+  assert.equal(await home.locator('.garden-menu').isVisible(), false);
+  assert.equal(await home.locator('.top').isVisible(), false);
+  await home.locator('.garden .sky-door').click();
+  await home.locator('.garden canvas[data-vision="vishnu"]').waitFor();
+  await home.mouse.click(1100, 450);
+  await home.locator('.garden canvas[data-vision="shiva"]').waitFor();
+  await home.mouse.click(1100, 450);
+  await home.locator('.garden canvas[data-vision="confluence"]').waitFor();
+  await home.mouse.click(100, 450);
+  assert.equal(await home.locator('.garden[data-sky-open]').count(), 0);
+  await home.keyboard.press('Tab');
+  await home.locator('.garden-menu').waitFor();
+  await home.keyboard.press('Escape');
+  assert.equal(await home.locator('.garden-menu').isVisible(), false);
+  await home.mouse.click(10, 160);
   await home.locator('.garden-dock button').first().click();
   await home.locator('.quick-list').waitFor();
   await home.keyboard.press('Escape');
-  await home.locator('.garden-arc .pearl').first().click();
+  await home.locator('.garden-arc summary').click();
+  await home.locator('.garden-arc button').first().click();
   await home.locator('.history-panel[open]').waitFor();
   await home.locator('.return-scene').click();
-  await home.locator('.garden .core').click();
+  await home.locator('.garden-dock').getByRole('button', { name: 'Goals' }).click();
   assert.equal(await home.locator('.realm-map').evaluate((n) => n.open), true);
   for (const [i, route] of ['life', 'rhythm', 'journal'].entries()) {
     await home.goto(url);
+    await tree.waitFor();
+    await home.mouse.click(10, 160);
     await home.locator('.garden-nav button').nth(i).click();
     await home.locator('html[data-route="' + route + '"]').waitFor();
   }
@@ -88,6 +106,12 @@ try {
   await links.first().tap();
   await galaxy.waitFor({ state: 'hidden' });
   await tour.locator('.garden canvas').waitFor();
+  assert.equal(await tour.locator('.garden-menu').isVisible(), false);
+  assert.equal(await tour.evaluate(() => document.documentElement.scrollHeight), 844);
+  await tour.locator('.garden .flower').tap();
+  await tour.locator('.quick-list').waitFor();
+  await tour.keyboard.press('Escape');
+  await tour.touchscreen.tap(8, 160);
   await tour.getByRole('button', { name: 'YUTORI universe home' }).tap();
   await galaxy.locator('#rewind').tap();
   await galaxy.locator('#star').tap();

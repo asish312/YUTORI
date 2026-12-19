@@ -166,6 +166,8 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
   back.hidden = true;
   page.addEventListener('inspect-domain', (event) => {
     if (!(event instanceof CustomEvent)) return;
+    if (document.documentElement.dataset.world === 'Garden')
+      document.documentElement.setAttribute('data-revealed', '');
     back.hidden = false;
     matching.clear();
     const trace = typeof event.detail === 'object' ? event.detail : null;

@@ -6,7 +6,7 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 
 ## Current handoff · start here
 
-- [x] Make the garden the default dashboard. Retain the previous four views on explicit links only. Use a wind-driven branching model for the foreground tree, with the existing mountain landscape behind it. Link the domain lights to source records and the lotus to goals. The browser smoke test checks motion, reduced motion, Capture and navigation.
+- [x] Open the lake with controls hidden. Tap empty space for navigation, the upper sky for Vishnu, Shiva and Confluence, or the lotus for Capture. Animate the flowering canopy, wings, mist, falling water and reflections. Keep the four earlier views on direct links.
 
 ### Earlier releases
 

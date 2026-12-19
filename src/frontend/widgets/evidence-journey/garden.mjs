@@ -10,147 +10,134 @@ export function gardenHome(snapshot, groups, desk, patterns, journal, capture, c
   const root = el('section', '', 'garden');
   const canvas = el('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  root.append(el('div', '', 'horizon-art'), el('div', '', 'portrait-art'), canvas);
+
+  const html = document.documentElement;
+  const stage = el('div', '', 'canopy-art');
+  const menu = el('div', '', 'garden-menu');
   const nav = el('div', '', 'garden-nav');
+  const dock = el('div', '', 'garden-dock');
+  const choices = el('details', '', 'garden-arc');
+  const actions = el('details', '', 'garden-tasks');
+  const active = snapshot.activities.filter((a) => a.count || applicable(a, snapshot.day));
+  const count = active.filter((a) => a.count && a.value !== null).length;
+  const writable = snapshot.writesEnabled && snapshot.day <= snapshot.today;
+  const canAdd =
+    snapshot.writesEnabled &&
+    (snapshot.tasksEnabled || (writable && snapshot.activities.length > 0));
+  const add = () => document.dispatchEvent(new Event('quickcapture'));
+  const goals = () => {
+    reveal();
+    root.dispatchEvent(new Event('goal-map', { bubbles: true }));
+  };
+  const today = () => {
+    reveal();
+    const section = root.closest('.today-grid')?.querySelector('.daily-observations');
+    if (section instanceof HTMLDetailsElement) {
+      section.open = true;
+      section.scrollIntoView({ block: 'start' });
+      section.querySelector('summary')?.focus({ preventScroll: true });
+    }
+  };
   /** @param {string} label @param {string} icon @param {()=>void} act */
   function action(label, icon, act) {
     const b = button(label, act);
     b.prepend(glyph(icon));
-    b.setAttribute('aria-label', label);
-    b.title = label;
     return b;
   }
-  const goals = () => root.dispatchEvent(new Event('goal-map', { bubbles: true }));
+  const view = livingTree(canvas, stage, count);
+  function rest() {
+    html.removeAttribute('data-revealed');
+    actions.open = choices.open = false;
+    view(-1);
+  }
+  function reveal() {
+    html.setAttribute('data-revealed', '');
+  }
+  root.addEventListener('rest', rest);
+  /** @param {number} i */
+  function sky(i) {
+    html.removeAttribute('data-revealed');
+    view(i);
+    canvas.focus({ preventScroll: true });
+  }
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Open navigation');
+  canvas.removeAttribute('aria-hidden');
+  canvas.setAttribute('role', 'button');
+  canvas.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      view(-1);
+      reveal();
+      nav.querySelector('button')?.focus();
+    }
+  });
+  root.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || event.target.closest('.garden-menu')) return;
+    if (root.hasAttribute('data-sky-open')) {
+      if (event.clientX > innerWidth * 0.5) canvas.dispatchEvent(new Event('vision-next'));
+      else rest();
+    } else if (html.hasAttribute('data-revealed')) rest();
+    else if (!event.target.closest('.place')) reveal();
+  });
   nav.append(
     action('Life Desk', 'tasks', desk),
     action('Observatory', 'chart', patterns),
     action('Journal', 'book', journal)
   );
-  const tree = action('Open journal', 'canopy', journal);
-  tree.className = 'tree-door';
-  const arc = el('div', '', 'garden-arc');
-  const ns = 'http://www.w3.org/2000/svg';
-  const threads = document.createElementNS(ns, 'svg');
-  threads.setAttribute('aria-hidden', 'true');
-  threads.setAttribute('viewBox', '0 0 100 100');
-  threads.setAttribute('preserveAspectRatio', 'none');
-  arc.append(threads);
-  let start = 0;
-  function renderDomains() {
-    arc.querySelectorAll('.pearl:not(.core)').forEach((node) => node.remove());
-    threads.replaceChildren();
-    const visible = groups.slice(start, start + 7);
-    visible.forEach((g, i) => {
-      const a =
-        (i - (visible.length - 1) / 2) * Math.min(0.65, 3.65 / Math.max(1, visible.length - 1));
-      const b = button(
-        '',
-        () =>
-          root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: g.label })),
-        'pearl'
-      );
-      const x = 50 + 42 * Math.sin(a),
-        y = 77 - 61 * Math.cos(a);
-      b.style.left = x + '%';
-      b.style.top = y + '%';
-      // Each recorded group sends a pulse along its own stem.
-      const stem = document.createElementNS(ns, 'path');
-      stem.setAttribute(
-        'd',
-        'M' +
-          x +
-          ' ' +
-          y +
-          ' C' +
-          (x + 12 * Math.cos(a)) +
-          ' ' +
-          (y + 30) +
-          ' ' +
-          (48 - 16 * Math.sin(a)) +
-          ' 53 50 83'
-      );
-      stem.setAttribute('stroke', 'hsl(' + g.hue + ' 96% 76%)');
-      stem.setAttribute('pathLength', '100');
-      threads.append(stem);
-      if (g.weight > 0) {
-        const signal = stem.cloneNode();
-        if (signal instanceof SVGElement) {
-          signal.style.animationDuration = 8 - 4 * g.weight + 's';
-          signal.classList.add('signal');
-          threads.append(signal);
-        }
-      }
-      b.style.setProperty('--tone', String(g.hue));
-      b.title = g.label + ' · ' + g.detail;
-      b.setAttribute('aria-label', b.title);
-      b.append(
-        glyph(['lotus', 'sun', 'book', 'weave', 'canopy', 'orbit', 'pulse'][i]),
-        el('span', g.label)
-      );
-      arc.append(b);
-    });
-  }
-  renderDomains();
-  if (groups.length > 7)
-    arc.append(
-      button(
-        'More domains',
-        () => {
-          start = start + 7 >= groups.length ? 0 : start + 7;
-          renderDomains();
-          const first = arc.querySelector('.pearl:not(.core)');
-          if (first instanceof HTMLElement) first.focus();
-        },
-        'next-domains'
-      )
-    );
-  const core = action('Life domains', 'lotus', goals);
-  core.className = 'pearl core';
-  arc.append(core);
-  const side = el('aside', '', 'garden-side');
-  const flow = el('div', '', 'garden-flow');
-  flow.append(
-    action(snapshot.today === snapshot.day ? 'Today’s flow' : snapshot.day, 'tasks', desk)
+  const plus = action('Capture', 'weave', add);
+  plus.disabled = !canAdd;
+  dock.append(
+    plus,
+    action('Today', 'sun', today),
+    action('Week', 'calendar', week),
+    action('Goals', 'orbit', goals)
   );
-  const tasks = snapshot.tasksEnabled
-    ? snapshot.tasks.filter((t) => t.status === 'OPEN' && (!t.date || t.date <= snapshot.day))
-    : [];
-  for (const task of tasks.slice(0, 3)) {
-    const row = button('◯  ' + task.title, () => complete(task.id, task.revision));
+  choices.append(el('summary', 'Records · ' + count + ' of ' + active.length));
+  for (const g of groups) {
+    const row = button(g.label, () =>
+      root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: g.label }))
+    );
+    row.append(el('small', g.detail));
+    choices.append(row);
+  }
+  choices.append(
+    button('All records', () =>
+      root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: '' }))
+    )
+  );
+  actions.append(el('summary', 'Quick actions'));
+  for (const a of active.filter((a) => a.quick)) {
+    const row = button(a.name, () => capture(a.id));
+    row.disabled = !writable;
+    actions.append(row);
+  }
+  for (const task of snapshot.tasks.filter(
+    (t) => snapshot.tasksEnabled && t.status === 'OPEN' && (!t.date || t.date <= snapshot.day)
+  )) {
+    const row = button('Complete · ' + task.title, () => complete(task.id, task.revision));
     row.disabled = !snapshot.writesEnabled;
-    row.title = 'Complete ' + task.title;
-    row.setAttribute('aria-label', row.title);
-    flow.append(row);
+    actions.append(row);
   }
-  const active = snapshot.activities.filter((a) => a.count || applicable(a, snapshot.day));
-  const count = active.filter((a) => a.count && a.value !== null).length;
-  const writable = snapshot.writesEnabled && snapshot.day <= snapshot.today;
-  if (!tasks.length) {
-    for (const a of active.filter((a) => !a.count).slice(0, 3)) {
-      const row = button('＋  ' + a.name, () => capture(a.id));
-      row.disabled = !writable;
-      flow.append(row);
-    }
-    if (flow.childElementCount === 1) flow.append(button('Open Life Desk', desk));
+  const visions = el('div', '', 'garden-visions');
+  for (const [i, name] of ['Vishnu', 'Shiva', 'Confluence'].entries())
+    visions.append(button(name, () => sky(i)));
+  menu.append(nav, dock, visions, choices);
+  if (actions.childElementCount > 1) menu.append(actions);
+  root.append(stage, canvas, menu);
+  /** @param {string} name @param {string} label @param {()=>void} fn */
+  function place(name, label, fn) {
+    const b = button('', fn, 'place ' + name);
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', (e) => e.stopPropagation());
+    root.append(b);
+    return b;
   }
-  const pulse = action('Activity recorded', 'pulse', patterns);
-  const ring = el('strong', count + ' / ' + active.length);
-  ring.style.setProperty('--fill', (360 * count) / Math.max(1, active.length) + 'deg');
-  pulse.append(ring);
-  side.append(flow, pulse);
-  const dock = el('div', '', 'garden-dock');
-  const add = action('Capture', 'weave', () => document.dispatchEvent(new Event('quickcapture')));
-  add.disabled =
-    !snapshot.writesEnabled ||
-    (!snapshot.tasksEnabled && (!writable || !snapshot.activities.length));
-  dock.append(add);
-  for (const a of active.filter((a) => a.quick).slice(0, 4)) {
-    const b = button(a.name, () => capture(a.id));
-    b.disabled = !writable;
-    dock.append(b);
-  }
-  dock.append(action('Week', 'calendar', week), action('Goals', 'orbit', goals));
-  root.append(nav, tree, arc, side, dock);
-  livingTree(canvas, count);
+  place('trunk', 'Open journal', journal);
+  place('dawn', 'Today’s activities', today);
+  place('water', 'Life patterns', patterns);
+  place('stars', 'Life domains', goals);
+  place('flower', 'Quick capture', add).disabled = !canAdd;
+  place('sky-door', 'Celestial scenes', () => sky(0));
   return root;
 }
