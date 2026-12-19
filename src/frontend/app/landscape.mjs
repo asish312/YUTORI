@@ -112,6 +112,8 @@ export function landscape() {
   return (c, w, h, t, clock, organic) => {
     const portrait = w < h * 0.94;
     const image = document.getElementById(portrait ? 'art-day-tall' : 'art-day');
+    if (image instanceof HTMLImageElement && !image.src && image.dataset.src)
+      image.src = image.dataset.src;
     if (!(image instanceof HTMLImageElement) || !image.naturalWidth) return;
     if (!land || tall !== portrait) {
       tall = portrait;

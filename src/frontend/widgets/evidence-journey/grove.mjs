@@ -6,7 +6,7 @@ const grains = Float32Array.from({ length: 8192 }, (_, i) => {
   return n - Math.floor(n);
 });
 /** @param {number} i */
-function seed(i) {
+export function seed(i) {
   return grains[i & 8191];
 }
 
@@ -39,7 +39,7 @@ export function grade(hour) {
   };
 }
 /** @param {Brush} c @param {number} x @param {number} y @param {number} r @param {string} color @param {number} alpha */
-function light(c, x, y, r, color, alpha) {
+export function light(c, x, y, r, color, alpha) {
   const glow = c.createRadialGradient(x, y, 0, x, y, r);
   glow.addColorStop(0, color);
   glow.addColorStop(0.13, color + '96');
@@ -73,7 +73,7 @@ export function air(c, w, h, t, pan, intensity, tree) {
     const x = w * (0.5 + (seed(i) - 0.5) * lens * 3) + lens * (pan * 88 + 25 * sway);
     const y =
       h * (0.5 + (seed(i + 741) - 0.5) * lens * 2.7) + lens * 22 * Math.cos(t * 0.38 + phase);
-    const opacity = Math.sin(Math.PI * z) * (0.085 + 0.45 * Math.pow((sway + 1) * 0.5, 4));
+    const opacity = Math.sin(Math.PI * z) * (0.14 + 0.64 * Math.pow((sway + 1) * 0.5, 4));
     const color = tree && i % 3 ? '#94ddff' : '#ffbe6d';
     if (z > 0.82) light(c, x, y, 12 * lens, color, opacity * 0.33);
     else {
@@ -88,17 +88,41 @@ export function air(c, w, h, t, pan, intensity, tree) {
 export function branches(c, w, h, t, intensity, power, warm, selected, moments, flash) {
   c.save();
   c.globalCompositeOperation = 'lighter';
-  const amber = '#ffae53',
+  const amber = warm > 0.55 ? '#ff9947' : '#ffc579',
     blue = '#59cfff';
   const pulse = 0.85 + 0.12 * Math.sin(t * 0.88);
   light(c, w * 0.5, h * 0.551, h * 0.118, amber, (0.23 + 0.31 * power + 0.25 * flash) * pulse);
   light(c, w * 0.5, h * 0.55, h * 0.037, '#ffdf89', 0.45 + 0.5 * power);
   const density = (innerWidth < 700 ? 0.54 : 1) * intensity;
+  // Two winding currents rise from the foreground to the roots. The virtual
+  // lens shortens the trails and tightens the turbulent spread at depth.
+  for (let j = 0; j < density * 1200; j++) {
+    const side = j % 2 ? 1 : -1;
+    const u = (seed(j) + t * (0.037 + seed(j + 341) * 0.04)) % 1;
+    const depth = 1 / (0.55 + u);
+    const phase = seed(j + 231) * tau;
+    const yaw = phase + u * 9 + t * 0.31;
+    const fog = seed(j + 310) ** 3 * 0.044;
+    const x =
+      w * 0.5 +
+      h *
+        depth *
+        (side * (0.024 + 0.122 * (1 - u) + 0.02 * Math.sin(u * 7 + side)) + fog * Math.sin(yaw));
+    const y = h * (0.56 + 0.28 * (1 - u) ** 1.45 + fog * depth * Math.cos(yaw));
+    const strength =
+      Math.sin(Math.PI * u) ** 0.64 * (0.45 + 0.53 * Math.sin(phase + t * 1.62) ** 4);
+    const color = j % 4 ? amber : '#ff682f';
+    if (j % 13 === 0) light(c, x, y, 15 * depth, color, strength * 0.62);
+    c.fillStyle = j % 7 ? color : '#fff6d9';
+    c.globalAlpha = strength;
+    const size = (0.56 + seed(j + 123) ** 3 * 1.7) * depth;
+    c.fillRect(x, y, size, size);
+  }
   boughs.forEach(([x0, y0, x1, y1, x2, y2, x3, y3], i) => {
     const m = moments[i];
     const energy = m?.energy ?? (i >= 5 ? power * 0.45 : 0);
     const focus = selected === i;
-    const count = Math.floor(density * (115 + 580 * energy + (focus ? 210 : 0) + flash * 125));
+    const count = Math.floor(density * (173 + 580 * energy + (focus ? 210 : 0) + flash * 125));
     for (let j = 0; j < count; j++) {
       const k = 719 * i + j;
       const u = (seed(k) + t * (0.027 + seed(k + 785) * 0.044)) % 1;
@@ -111,10 +135,16 @@ export function branches(c, w, h, t, intensity, power, warm, selected, moments, 
         h * 0.009 * Math.sin(u * 11 + i);
       const y = curve(y0, y1, y2, y3, u) * h + width * (Math.cos(a + t * 0.42) + 0.56 * flutter);
       const fire = seed(k + 52) < warm * 0.71 ? '#ff5728' : amber;
-      const color = i > 4 || u < 0.25 || seed(k + 391) < warm ? fire : blue;
+      const wave = Math.sin(t * 0.094 + u * 3 - i * 0.3);
+      const color =
+        i > 4 || u < 0.25 || seed(k + 391) < warm * 0.65 + wave * 0.31
+          ? fire
+          : wave < -0.52
+            ? '#ae8bff'
+            : blue;
       const softness = Math.sin(u * Math.PI) ** 0.46;
-      const glow = (0.25 + 0.74 * ((1 + flutter) * 0.5) ** 3) * softness;
-      const size = (0.72 + 1.58 * seed(k + 813) ** 4) * (focus ? 1.28 : 1);
+      const glow = (0.42 + 0.57 * ((1 + flutter) * 0.5) ** 3) * softness;
+      const size = (0.98 + 1.85 * seed(k + 813) ** 4) * (focus ? 1.28 : 1);
       if (j % 19 === 1) light(c, x, y, 13 * size, color, glow * 0.56);
       c.fillStyle = j % 5 ? color : '#fff0cf';
       c.globalAlpha = glow;
@@ -219,77 +249,6 @@ export function valleyLight(c, w, h, t, density, power, water, petals) {
       c.ellipse(x, y, 1 + seed(i + 780) * 3.4, 0.4 + Math.abs(Math.cos(a)), a, 0, tau);
       c.fill();
     }
-  }
-  c.restore();
-}
-
-/** Two whorls of curled petals projected from a tilted flower. Activity changes
- * the density of each sector, never implying an association between sectors.
- * @param {Brush} c @param {number} r @param {number} t @param {Light[]} moments @param {number} density */
-export function lotus(c, r, t, moments, density) {
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  c.translate(0, 0.34 * r);
-  light(c, 0, -0.4 * r, 1.58 * r, '#0961a0', 0.42);
-  light(c, 0, -0.17 * r, 0.54 * r, '#21cdff', 0.45);
-  const breath = 0.5 + 0.5 * Math.sin(0.52 * t);
-  for (let j = 0; j < 21; j++) {
-    const inner = j > 11;
-    const angle = (inner ? (j - 12) / 9 : j / 12) * tau + (inner ? 0.26 : 0) + t * 0.028;
-    const sn = Math.sin(angle),
-      cs = Math.cos(angle);
-    const heat = moments[j % moments.length].energy ?? 0;
-    const shade = inner ? '#48d2ff' : sn > 0 ? '#cf98b7' : '#779ffb';
-    const length = inner ? 0.63 : 1.09;
-    const height = (inner ? 0.96 : 0.51) + 0.1 * breath + 0.08 * heat;
-    const count = density * (215 + 215 * heat);
-    // The rim stays visible with decorative particles disabled.
-    for (let i = -2; i < count; i++) {
-      const rim = i < 0;
-      if (rim) {
-        c.beginPath();
-        c.strokeStyle = shade;
-        c.globalAlpha = 0.21;
-        c.lineWidth = 0.9;
-      }
-      const n = 351 * j + i;
-      const side = rim ? (i === -2 ? -1 : 1) : (seed(n) < 0.5 ? 1 : -1) * (1 - seed(n + 824) ** 3);
-      const steps = rim ? 42 : 0;
-      for (let k = 0; k <= steps; k++) {
-        const u = rim ? k / steps : (seed(n + 444) + t * 0.042) % 1;
-        const spread = Math.sin(Math.PI * u) ** 0.76;
-        const across = side * spread * (inner ? 0.19 : 0.26);
-        const outward = u * length;
-        const depth = outward * sn + across * cs;
-        const perspective = 1 / (1 - 0.17 * depth);
-        const x = (outward * cs - across * sn) * perspective;
-        const y = (0.29 * depth - height * u ** 1.9 - 0.12 * side ** 2 * spread) * perspective;
-        if (rim) {
-          c.lineTo(x * r, y * r);
-          continue;
-        }
-        const jitter = (0.006 + 0.095 * seed(n + 211) ** 6) * r;
-        const X = x * r + jitter * (seed(n + 499) - 0.5),
-          Y = y * r + jitter * (seed(n + 4997) - 0.5);
-        const lit = Math.pow((1 + Math.sin(n + t * 1.6)) * 0.5, 5);
-        const alpha = (0.21 + lit * 0.75) * spread;
-        if (i % 29 === 0) light(c, X, Y, r * 0.044, shade, alpha * 0.4);
-        c.globalAlpha = alpha;
-        c.fillStyle = i % 7 ? shade : '#fff6d8';
-        const s = (0.7 + lit) * perspective;
-        c.fillRect(X, Y, s, s);
-      }
-      if (rim) c.stroke();
-    }
-  }
-  for (let j = 0; j < 285 * density; j++) {
-    const u = (seed(j) + t * 0.071) % 1;
-    const x = r * (0.06 + u * 0.39) * Math.cos(j * 0.76 + u * 7) * seed(j + 50);
-    const y = -r * (u * 1.42);
-    c.globalAlpha = Math.sin(u * Math.PI) * 0.8;
-    c.fillStyle = j % 3 ? '#6cddff' : '#ffd3a3';
-    c.fillRect(x, y, 1.6, 1.6);
-    if (j % 9 === 0) light(c, x, y, r * 0.036, '#51ceff', c.globalAlpha);
   }
   c.restore();
 }

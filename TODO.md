@@ -6,6 +6,12 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 
 ## Current handoff · start here
 
+- [x] Place the tree, light field and touch targets in the same scrolling stage. Use time for camera movement and particle motion.
+- [x] Restrict domain navigation to Orbit. Give Canopy journal actions, Horizon commitments and capture, and Weave a breath guide and dated comparisons. Keep controls hidden until interaction.
+- [x] Separate versioned preview artwork and test a scoped IndexedDB queue on a synthetic origin. Run `node tests/pilot-browser.mjs` with Playwright. The test covers offline enqueue, reload, another user, a lost response, retry, conflict quarantine and correction. The public demo remains session-only.
+- [x] Review GrowingTogether and FINORA against their existing evidence views. See [the review](docs/UI_EXPERIENCE.md#cross-app-review) for decisions and remaining acceptance work.
+
+
 - [x] Shipped in `3e96dea`. Removed the repeated Today measurements, demo reading goal and visible Cinematic labels. Added view-specific shortcuts and compact capture with presets, exact values and same-request retry. Tap near the bottom of the quiet scene or press C.
 - [ ] Verify capture on physical phones and a private staging workbook. Check discoverability, outdoor contrast, keyboard access, reduced motion, and a dropped response followed by retry. Confirm one saved row.
 - [x] Recorded [data ownership, consent and shared household boundaries](docs/WORLDS.md). Keep legacy data in place pending reconciliation.
@@ -13,8 +19,7 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 - [x] Added date-specific memory recall and paired evidence with sample and effect-size rules. Verified the map, dated journal and comparisons at 390 and 1340 CSS pixels using fictional data.
 - [x] Ran the family app validation and story shell tests, FINORA companion checks and the demo and transaction suites. No changes to either workbook.
 - [ ] Verify real parent and child accounts on a private staging copy. A child must receive only shared moments. Check owner-only bridge consent and raw transaction evidence using separate test accounts.
-- [ ] Compare the embedded Apps Script build with a static, authenticated client. Measure first interaction, transferred bytes, frame times, heat and idle work on actual phones. The current single-file preview exceeds 2 MB uncompressed. Test a separate asset cache and a user-scoped, idempotent offline queue with conflict handling before changing hosting.
-- [ ] Evaluate a family sanctuary and transaction flow renderer separately against the existing journal and evidence views. Keep recap films optional and deferred until useful history exists.
+- [ ] Compare the embedded Apps Script build with a static, authenticated client. Measure first interaction, transferred bytes, frame times, heat and idle work on actual phones. The fictional preview now loads separate assets. Validate server-authenticated replay and shared-device privacy before enabling any real offline storage.
 
 ## Natural Living Continuum
 
@@ -22,8 +27,8 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 - [x] Keep the ringed world and compressed orbits in Cinematic Universe and Orbit. Replace the permanent domain icons with subtle lights. Keep the stationary list for every configured domain.
 - [x] Link water highlights to the sky. Add touch ripples, wind-driven petals, mist and waterfall currents. Remove the animal reward rules. Branches reflect text entries on the selected date.
 - [x] Separate appearance, sky, motion, water, organic effects, particle density and quality preferences.
-- [ ] Follow a trace into its dated evidence and return. Verify corrections, confirmed saves and retries.
-- [ ] Give commitments, analytics and memories distinct paths to their sources.
+- [x] Follow a trace into its dated evidence and return. Verify corrections, confirmed saves and retries.
+- [x] Give commitments, analytics and memories distinct paths to their sources.
 - [ ] Check the private deployment, Gemini provider permissions and approval receipts with owner data.
 - [ ] Verify a redacted Shortcut/DataJar request and its destination before changing ingestion.
 - [ ] Test sustained rendering, touch, daylight contrast and battery on iOS and Android hardware. Wildlife stays out until natural locomotion and habitat occlusion can be demonstrated.

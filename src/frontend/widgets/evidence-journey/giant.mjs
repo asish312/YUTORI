@@ -10,6 +10,8 @@ function hash(i) {
 /** @param {number} size */
 function globe(size) {
   const image = document.getElementById('art-storms');
+  if (image instanceof HTMLImageElement && !image.src && image.dataset.src)
+    image.src = image.dataset.src;
   if (!(image instanceof HTMLImageElement) || !image.naturalWidth) return;
   const disc = document.createElement('canvas');
   disc.width = 1024;

@@ -2182,7 +2182,7 @@ dialog.compact-sheet::backdrop {
 :root[data-route='today'][data-world='Canopy'] .backdrop .canopy-art {
   display: none;
 }
-:root[data-route='today'][data-world='Canopy'] .backdrop .sentinel-art {
+:root[data-route='today'][data-world='Canopy'] .journey-stage .sentinel-art {
   opacity: 1;
   inset: 0 auto auto 0;
   width: 100vw;
@@ -2240,7 +2240,7 @@ dialog.compact-sheet::backdrop {
   background: radial-gradient(ellipse at 51% 43%, #071933, #02050e 52%, #000 88%);
 }
 @media (max-aspect-ratio: 3/4) {
-  :root[data-route='today'][data-world='Canopy'] .backdrop .sentinel-art {
+  :root[data-route='today'][data-world='Canopy'] .journey-stage .sentinel-art {
     mask-image: linear-gradient(transparent, black 15%, black 72%, transparent 99%);
   }
 }
@@ -2380,4 +2380,95 @@ dialog.compact-sheet.daylight :focus-visible {
   .goal-center {
     order: -1;
   }
+}
+
+.opening .journey-stage :is(.sentinel-art, .valley-art) {
+  position: absolute;
+  pointer-events: none;
+  z-index: -2;
+}
+.opening .sentinel-art {
+  display: none;
+}
+[data-world='Canopy'] .opening .sentinel-art {
+  display: block;
+}
+:root[data-route='today'][data-world='Weave'] .opening .home-sky .journey-stage {
+  inset: 0;
+  width: 100%;
+  height: 100svh;
+  background: black;
+  overflow: hidden;
+}
+:root:not([data-world='Orbit']) .realm-map,
+.opening .home-sky button.knot[hidden],
+.opening .home-sky button.scene-target[hidden] {
+  display: none !important;
+}
+.opening .home-sky button.scene-target {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 58px;
+  height: 58px;
+  pointer-events: auto;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  cursor: pointer;
+}
+.opening .home-sky button.vision-center {
+  left: 50%;
+  top: 48%;
+  width: 26%;
+  height: 47%;
+}
+.opening .home-sky button.scene-target:is(:focus-visible, :hover)::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 500 13px/1.3 system-ui;
+  color: white;
+  text-shadow: 0 1px 4px black;
+  background: #01060cc9;
+  padding: 6px 10px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+.opening .home-sky .breath-guide {
+  position: absolute;
+  bottom: 21%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  text-shadow: 0 1px 6px black;
+  pointer-events: none;
+}
+:root[data-route='today'][data-world='Weave'] .opening .home-sky .breath-guide:not([hidden]) {
+  opacity: 1 !important;
+}
+
+:root:not([data-route='journal']) .backdrop .canopy-art,
+:root:not([data-route='today'][data-world='Horizon'][data-sky='natural']) .backdrop .horizon-art {
+  background-image: none;
+}
+:root[data-route='today'][data-world='Canopy'] .opening .home-sky .journey-stage {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 43%, #102232 0%, #02050a 52%, #000 78%);
+}
+/* Keep each scroll destination focused on the scene that led here. */
+:root:is([data-world='Canopy'], [data-world='Weave'])
+  .today-grid
+  :is(.overview, .practice, .daily-observations, .passage, .day-heading),
+:root:not([data-world='Canopy']) .canopy-path,
+:root:not([data-world='Weave']) .patterns-path {
+  display: none !important;
+}
+.review :is(.canopy-path, .patterns-path) {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-bottom: 1.5rem;
 }

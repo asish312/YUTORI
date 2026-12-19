@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { part, server, browser, page } from './module-bundle.mjs';
 import { universeFiles } from '../universe/build.mjs';
@@ -30,12 +31,14 @@ const core = part(read(corePaths)),
       ...files.filter((p) => p.startsWith('src/preview/'))
     ])
   );
-const sprites = ['day', 'day-tall', 'earth', 'storms']
+const sprites = ['day', 'day-tall', 'earth', 'storms', 'vishnu', 'shiva', 'confluence']
   .map(
     (name) =>
       '<img hidden alt="" id="art-' +
       name +
-      '" src="data:image/webp;base64,' +
+      '" ' +
+      (name === 'earth' ? 'src' : 'data-src') +
+      '="data:image/webp;base64,' +
       readFileSync('src/frontend/assets/' + name + '.webp').toString('base64') +
       '">'
   )
@@ -64,16 +67,29 @@ const privateScript = browser(core, ui, '', 'load("src/frontend/app/private-entr
 new Function(privateScript);
 new Function(publicScript);
 new Function(gateway);
+// Apps Script keeps the single file. Pages caches versioned artwork separately.
+const assets = {};
+let preview = page(shell, css, publicScript, 'demo');
+for (const name of readdirSync('src/frontend/assets').filter((n) => n.endsWith('.webp'))) {
+  const bytes = readFileSync('src/frontend/assets/' + name);
+  const inline = 'data:image/webp;base64,' + bytes.toString('base64');
+  if (!preview.includes(inline)) continue;
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 14);
+  assets['docs/assets/' + name] = bytes;
+  preview = preview.replaceAll(inline, './assets/' + name + '?v=' + digest);
+}
 const outputs = {
+  ...assets,
   'docs/universe.html': standalone,
   'apps-script/Gateway.gs': gateway,
   'apps-script/Index.html': page(shell, css, privateScript, 'private'),
-  'docs/index.html': page(shell, css, publicScript, 'demo')
+  'docs/index.html': preview
 };
 for (const [path, content] of Object.entries(outputs)) {
   if (process.argv.includes('--write')) {
     mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true });
     writeFileSync(path, content);
-  } else if (readFileSync(path, 'utf8') !== content) throw Error('Stale generated output ' + path);
+  } else if (!readFileSync(path).equals(Buffer.from(content)))
+    throw Error('Stale generated output ' + path);
 }
 console.log('YUTORI build ' + (process.argv.includes('--write') ? 'generated' : 'verified'));

@@ -1,4 +1,5 @@
-import { grade, branches, air, bud, firefly, valleyLight, lotus } from './grove.mjs';
+import { grade, branches, air, bud, firefly, valleyLight } from './grove.mjs';
+import { visions } from './vision.mjs';
 import { giant } from './giant.mjs';
 import { el, button, glyph } from '../../shared/ui/index.mjs';
 import { formatDay, formatValue, applicable } from '../../shared/presentation/index.mjs';
@@ -92,8 +93,6 @@ function renderField(canvas, moments, selection, historical) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return;
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const plate = document.querySelector('.sentinel-art');
-  const hill = document.querySelector('.valley-art');
   let frame = 0,
     visible = false,
     disposed = false,
@@ -459,19 +458,16 @@ export function dailyJourney(snapshot, openPatterns, capture, showWeek, journal)
   perspective = validWorld(document.documentElement.dataset.world || '');
   const moments = domainMoments(snapshot);
   const root = el('section', '', 'journey home-sky');
-  if (!moments.length) {
-    root.append(
-      el(
-        'p',
-        snapshot.activities.length
-          ? 'Nothing scheduled for this day.'
-          : 'No life domains configured yet.',
-        'sub'
-      ),
-      button('Open Life Patterns', openPatterns)
-    );
-    return root;
-  }
+  const empty = !moments.length;
+  if (empty)
+    moments.push({
+      label: 'No scheduled activities',
+      detail: '',
+      energy: 0,
+      weight: 0,
+      observed: false,
+      hue: 210
+    });
   const rail = el('div', '', 'domain-path');
   rail.setAttribute('role', 'group');
   rail.setAttribute('aria-label', 'Select life domain');
@@ -488,7 +484,7 @@ export function dailyJourney(snapshot, openPatterns, capture, showWeek, journal)
     const stage = el('div', '', 'journey-stage');
     const canvas = el('canvas', '', 'journey-canvas');
     canvas.setAttribute('aria-hidden', 'true');
-    stage.append(canvas);
+    stage.append(el('div', '', 'sentinel-art'), el('div', '', 'valley-art'), canvas);
     const model = { stage, moments, pick, index: 0 };
     orbit = model;
     canvas.addEventListener('pick', (e) => {
@@ -502,31 +498,46 @@ export function dailyJourney(snapshot, openPatterns, capture, showWeek, journal)
   current.stage.dataset.day = snapshot.day;
   current.moments.splice(0, current.moments.length, ...moments);
   current.pick = pick;
-  // Use unoccupied landmarks as shortcuts. A configured domain always takes precedence.
-  current.stage
-    .querySelectorAll('.landmark,.heartwood,.goal-planet')
-    .forEach((node) => node.remove());
-  const heart = button('', journal, 'heartwood');
-  heart.setAttribute('aria-label', 'Open journal');
+  current.stage.querySelectorAll('.scene-target,.goal-planet').forEach((node) => node.remove());
+  const hasWeek =
+    snapshot.day <= snapshot.today && snapshot.activities.some((a) => a.type === 'NUMBER');
+  const note = dayActivities(snapshot).find((a) => a.type === 'TEXT');
+  const canWrite = snapshot.writesEnabled && snapshot.day <= snapshot.today;
+  const addMemory = () => (note && canWrite ? capture(note.id) : journal());
+  const desk = () => root.dispatchEvent(new Event('open-desk', { bubbles: true }));
+  const history = () =>
+    root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: '' }));
   const core = button(
     '',
     () => root.dispatchEvent(new Event('goal-map', { bubbles: true })),
     'goal-planet'
   );
   core.setAttribute('aria-label', 'Open goal map');
-  current.stage.append(heart, core);
-  const occupied = landmarks(moments.slice(0, 6));
-  const hasWeek =
-    snapshot.day <= snapshot.today && snapshot.activities.some((a) => a.type === 'NUMBER');
-  const shortcuts = [journal, openPatterns];
-  if (hasWeek) shortcuts.push(() => showWeek(''));
-  shortcuts.forEach((visit, i) => {
-    if (occupied.includes(i + 3)) return;
-    const spot = button('', visit, 'landmark');
-    spot.setAttribute('aria-label', ['Journal', 'Life patterns', 'This week'][i]);
-    spot.dataset.slot = String(i + 3);
+  current.stage.append(core);
+  /** @param {string} world @param {string} label @param {()=>void} visit @param {string} kind @param {number} [slot] */
+  function target(world, label, visit, kind, slot = 0) {
+    const spot = button('', visit, 'scene-target ' + kind);
+    spot.dataset.scene = world;
+    spot.dataset.slot = String(slot);
+    spot.setAttribute('aria-label', label);
     current.stage.append(spot);
-  });
+  }
+  target('Canopy', 'Open journal', journal, 'heartwood');
+  if (note && canWrite) target('Canopy', 'Add a memory', addMemory, 'branch-tip', 1);
+  target('Canopy', 'Dated records', history, 'branch-tip', 2);
+  target('Horizon', 'Commitments', desk, 'landmark', 0);
+  if (canWrite) target('Horizon', 'Quick add', () => capture(''), 'landmark', 1);
+  if (hasWeek) target('Horizon', 'This week', () => showWeek(''), 'landmark', 2);
+  target(
+    'Weave',
+    'Change vision',
+    () => current.stage.dispatchEvent(new Event('vision-next')),
+    'vision-center'
+  );
+  const guide = el('span', '', 'breath-guide');
+  guide.hidden = true;
+  guide.setAttribute('role', 'status');
+  root.append(guide);
   current.stage.querySelectorAll('.knot').forEach((node, i) => {
     if (!(node instanceof HTMLButtonElement)) return;
     const m = moments[i];
@@ -545,13 +556,59 @@ export function dailyJourney(snapshot, openPatterns, capture, showWeek, journal)
   const explore = button(
     '',
     () => {
+      if (perspective === 'Canopy') return addMemory();
+      if (perspective === 'Horizon') return desk();
+      if (perspective === 'Weave') {
+        guide.hidden = !guide.hidden;
+        if (!guide.hidden) guide.dataset.start = String(performance.now());
+        breathe();
+        updateExplore();
+        refresh();
+        return;
+      }
+      if (empty) return openPatterns();
       if (!lens.hidden) collapse(true);
       else pick(current.index);
     },
     'explore'
   );
-  explore.append(glyph('pulse'), el('span', 'Activities'));
-  explore.setAttribute('aria-label', 'Explore life domains');
+  let timer = 0;
+  function breathe() {
+    clearTimeout(timer);
+    if (guide.hidden) return;
+    const elapsed = (performance.now() - Number(guide.dataset.start)) % 10000;
+    guide.textContent = elapsed < 4000 ? 'Breathe in' : 'Breathe out';
+    timer = window.setTimeout(
+      () => {
+        if (guide.isConnected) breathe();
+      },
+      Math.ceil((elapsed < 4000 ? 4000 : 10000) - elapsed)
+    );
+  }
+  function updateExplore() {
+    const label =
+      perspective === 'Canopy'
+        ? note && canWrite
+          ? 'Add a memory'
+          : 'Read memories'
+        : perspective === 'Weave'
+          ? guide.hidden
+            ? 'Breathe'
+            : 'Stop breathing guide'
+          : perspective === 'Horizon'
+            ? 'Commitments'
+            : empty
+              ? 'Life patterns'
+              : 'Activities';
+    explore.replaceChildren(
+      glyph(perspective === 'Canopy' ? 'book' : perspective === 'Horizon' ? 'calendar' : 'pulse'),
+      el('span', label)
+    );
+    explore.setAttribute('aria-label', label);
+    if (perspective !== 'Orbit') explore.removeAttribute('aria-expanded');
+    if (perspective === 'Weave') explore.setAttribute('aria-pressed', String(!guide.hidden));
+    else explore.removeAttribute('aria-pressed');
+  }
   const records = button(
     'View recent records',
     () => {
@@ -653,7 +710,16 @@ export function dailyJourney(snapshot, openPatterns, capture, showWeek, journal)
   });
   /** @param {string} next */
   function change(next) {
+    if (next !== perspective) collapse();
     perspective = next;
+    guide.hidden = true;
+    clearTimeout(timer);
+    updateExplore();
+    current.stage.querySelectorAll('.scene-target').forEach((node) => {
+      if (node instanceof HTMLElement) node.hidden = node.dataset.scene !== next;
+    });
+    if (next !== 'Orbit') evidence.replaceChildren();
+    rail.replaceChildren(...(next === 'Orbit' && !empty ? buttons : []));
     picker.open = false;
     const [text, icon] =
       next === 'Orbit' && hasWeek
@@ -699,7 +765,7 @@ export function dailyJourney(snapshot, openPatterns, capture, showWeek, journal)
     0,
     moments.findIndex((m) => m.label === chosenDomain)
   );
-  if (previouslyOpen) pick(current.index);
+  if (previouslyOpen && perspective === 'Orbit' && !empty) pick(current.index);
   else collapse();
   return root;
 }
@@ -736,28 +802,6 @@ function lightHue(i) {
   return [168, 38, 260, 203, 337, 85][i % 6];
 }
 
-/** Place lights in the photograph's cover crop. Each domain gets a distinct landmark.
- * @param {Moment[]} moments */
-function landmarks(moments) {
-  const free = new Set([0, 1, 2, 3, 4, 5]);
-  const slots = moments.map(({ label }) => {
-    const i = [
-      /health|body|movement|exercise/i,
-      /learn|focus|study/i,
-      /reflect|mind|journal/i,
-      /people|relation|family/i,
-      /sleep|rest/i,
-      /create|growth/i
-    ].findIndex((re) => re.test(label));
-    return free.delete(i) ? i : -1;
-  });
-  return slots.map((i) => {
-    if (i >= 0) return i;
-    const next = [...free][0];
-    free.delete(next);
-    return next ?? 0;
-  });
-}
 /** @param {number} slot @param {number} w @param {number} h */
 function anchor(slot, w, h) {
   const width = Math.max(w, (h * 1672) / 941),
@@ -846,8 +890,8 @@ function orbitField(canvas, moments, selection) {
     host.append(knot);
     return knot;
   });
-  const plate = document.querySelector('.sentinel-art');
-  const hill = document.querySelector('.valley-art');
+  const plate = host.querySelector('.sentinel-art');
+  const hill = host.querySelector('.valley-art');
   let frame = 0,
     visible = false,
     last = 0,
@@ -859,6 +903,7 @@ function orbitField(canvas, moments, selection) {
   function refresh() {
     if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw);
   }
+  const vision = visions(host, refresh);
   /** @param {number} time @param {boolean} paint */
   function layout(time, paint) {
     if (!host) return;
@@ -882,8 +927,7 @@ function orbitField(canvas, moments, selection) {
     const selected = host.dataset.locked === 'true';
     const target = selected ? (perspective === 'Canopy' ? 0.132 : 0.085) : 0;
     zoom = still ? 0 : zoom + (target - zoom) * 0.16;
-    const scale =
-      1 + zoom + (still ? 0 : Math.min(0.85, Math.max(0, scrollY / innerHeight) * 0.78));
+    const scale = 1 + zoom;
     const planet = perspective === 'Orbit';
     const prefs = document.documentElement.dataset;
     const tree = perspective === 'Canopy';
@@ -911,13 +955,8 @@ function orbitField(canvas, moments, selection) {
         giant(ctx, v.r * scale, t);
         ctx.restore();
       }
-      if (perspective === 'Weave') {
-        if (density) air(ctx, w, h, t, tilt, density, true);
-        ctx.save();
-        ctx.translate(v.x, v.y);
-        lotus(ctx, Math.min(w * 0.315, h * 0.403) * scale, t, rows, density);
-        ctx.restore();
-      }
+      if (perspective === 'Weave') vision.paint(ctx, w, h, time, still, density, tilt);
+      else vision.reset();
       if (planet) {
         // A filament in the same plane as the moving buttons.
         ctx.beginPath();
@@ -935,12 +974,12 @@ function orbitField(canvas, moments, selection) {
       perspective === 'Horizon' && document.documentElement.dataset.sky === 'cinematic';
     const date = new Date();
     const sun = grade(date.getHours() + date.getMinutes() / 60);
-    const sw = Math.max(w, Math.min((h * 1817) / 866, w * 2.31));
+    const sw = Math.max(w, Math.min((h * 1817) / 866, w * 2.68));
     const sh = (sw * 866) / 1817;
-    const top = (h - sh) * 0.47;
-    const push = still ? 0 : zoom * 1.48 + 0.006 * (1 + Math.sin(t * 0.27));
+    const top = (h - sh) * 0.46;
+    const push = still ? 0 : zoom * 1.48 + 0.034 * (1 - Math.cos(t * 0.155));
     // Dolly toward the selected branch while keeping the far sky quiet.
-    const point = tree ? bud(moments.length > 6 ? 0 : index, sw, sh) : { x: sw / 2, y: sh / 2 };
+    const point = { x: sw / 2, y: sh / 2 };
     const tx = (w - sw * (1 + push)) / 2 + tilt * 12 + (sw * 0.5 - point.x) * zoom * 1.32;
     const ty = top - sh * push * 0.39 + (sh * 0.39 - point.y) * zoom;
     const pw = sw * (1 + push),
@@ -995,7 +1034,27 @@ function orbitField(canvas, moments, selection) {
         ctx.restore();
       }
     }
-    const slots = valley ? landmarks(moments.slice(0, 6)) : [];
+    if (tree)
+      host.querySelectorAll('.branch-tip').forEach((node) => {
+        if (!(node instanceof HTMLElement)) return;
+        const slot = Number(node.dataset.slot);
+        const p = bud(slot, pw, ph);
+        const x = Math.max(46, Math.min(w - 46, tx + p.x)),
+          y = Math.max(90, Math.min(h - 96, ty + p.y));
+        node.style.left = x + 'px';
+        node.style.top = y + 'px';
+        if (ctx && paint)
+          firefly(
+            ctx,
+            x,
+            y,
+            { energy: power, weight: power, observed: power > 0 },
+            t,
+            node.matches(':hover,:focus-visible'),
+            slot,
+            density
+          );
+      });
     if (valley) {
       host.querySelectorAll('.landmark').forEach((node) => {
         if (!(node instanceof HTMLButtonElement)) return;
@@ -1019,63 +1078,12 @@ function orbitField(canvas, moments, selection) {
     }
     knots.forEach((knot, i) => {
       const k = moments.length > 6 ? (i - index + moments.length) % moments.length : i;
-      const hide = k >= count;
+      const hide = !planet || k >= count || !moments[i].detail;
       if (knot.hidden !== hide) knot.hidden = hide;
       const active = selected && index === i;
       if (knot.getAttribute('aria-pressed') !== String(active))
         knot.setAttribute('aria-pressed', String(active));
       if (knot.hidden) return;
-      if (tree) {
-        const p = bud(k, pw, ph);
-        const x = Math.max(36, Math.min(w - 36, tx + p.x)),
-          y = Math.max(104, Math.min(h - 106, ty + p.y));
-        knot.style.left = x + 'px';
-        knot.style.top = y + 'px';
-        knot.dataset.side = y < h * 0.52 ? 'bottom' : 'top';
-        knot.style.setProperty(
-          '--shift',
-          Math.max(0, w * 0.16 - x) - Math.max(0, x - w * 0.84) + 'px'
-        );
-        if (ctx && paint)
-          firefly(
-            ctx,
-            x,
-            y,
-            moments[i],
-            t,
-            active || knot.matches(':hover,:focus-visible'),
-            i,
-            density
-          );
-        return;
-      }
-      if (valley) {
-        const slot = slots[k],
-          point = anchor(slot, w, h);
-        knot.style.setProperty(
-          '--shift',
-          Math.max(
-            -w * 0.16,
-            Math.min(w * 0.16, Math.max(0, w * 0.16 - point.x) - Math.max(0, point.x - w * 0.84))
-          ) + 'px'
-        );
-        knot.dataset.side = point.y > h * 0.65 ? 'top' : 'bottom';
-        knot.style.left = point.x + 'px';
-        knot.style.top = point.y + 'px';
-        if (ctx && paint) {
-          ctx.save();
-          ctx.translate(point.x, point.y);
-          illuminate(
-            ctx,
-            slot,
-            moments[i],
-            t,
-            Math.min(84, w * 0.105) * (knot.matches(':hover') ? 1.22 : 1)
-          );
-          ctx.restore();
-        }
-        return;
-      }
       // Keep names in stable sectors while individual particles drift.
       const angle =
         (count === 3 ? [0.69, 4.28, 2.51][k] : 0.63 + (6.283185 * k) / count) +
@@ -1160,6 +1168,7 @@ function orbitField(canvas, moments, selection) {
     observer.disconnect();
     resize.disconnect();
     removal.disconnect();
+    vision.dispose();
     image?.removeEventListener('load', refresh);
     media.removeEventListener('change', refresh);
     document.removeEventListener('visibilitychange', refresh);

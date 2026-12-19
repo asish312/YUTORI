@@ -35,6 +35,8 @@ export function mount(transport, launchView = async () => '') {
     route = 'today',
     mutating = false;
   let settingsSection = '';
+  /** @type {{from:string,day:string,metric:string,range:string,source:string,offset:number}|null} */
+  let trace = null;
   let selectedMetric = '';
   let datesExpanded = false;
   try {
@@ -216,11 +218,71 @@ export function mount(transport, launchView = async () => '') {
   scope.addEventListener('change', () => {
     if (!mutating && scope.value) void store.load(scope.value);
   });
+  /** @param {string} day @param {string} metric */
+  function follow(day, metric) {
+    const origin = snapshot();
+    if (!origin || mutating) return;
+    trace = {
+      from: route,
+      day,
+      source: origin.day,
+      metric,
+      offset: window.scrollY,
+      range:
+        main.querySelector('.observatory .controls [data-window]')?.getAttribute('data-window') ||
+        '30'
+    };
+    route = 'today';
+    void store.load(day);
+  }
+  async function returnToTrace() {
+    const previous = trace;
+    if (!previous || mutating) return;
+    trace = null;
+    if (!(await store.load(previous.source)) || route !== 'today') return;
+    navigate(previous.from, previous.metric);
+    if (previous.from === 'rhythm') {
+      const windowSelect = main.querySelector('[data-window]');
+      if (windowSelect instanceof HTMLSelectElement && previous.range !== windowSelect.value) {
+        windowSelect.value = previous.range;
+        windowSelect.dispatchEvent(new Event('change'));
+      }
+    } else {
+      const week = main.querySelector('.passage select');
+      if (week instanceof HTMLSelectElement) {
+        week.value = previous.metric;
+        week.dispatchEvent(new Event('change'));
+      }
+    }
+    const restore = () => {
+      const target = main.querySelector(
+        previous.from === 'rhythm' ? '.journey-track input' : '.passage select'
+      );
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+      window.scrollTo({ top: previous.offset, behavior: 'instant' });
+    };
+    // The trace controls are built only after the asynchronous series arrives.
+    const current = main.firstElementChild;
+    if (!current) return;
+    const observer = new MutationObserver(() => {
+      if (!current.isConnected) {
+        observer.disconnect();
+        return;
+      }
+      if (!current.querySelector('.week-line button,.evidence-day')) return;
+      observer.disconnect();
+      restore();
+    });
+    observer.observe(current, { childList: true, subtree: true });
+    setTimeout(() => observer.disconnect(), 15000);
+    restore();
+  }
   /** @param {string} id @param {string} [activity] */
   function navigate(id, activity) {
     if (activity) selectedMetric = activity;
     if (mutating || !routes.some((r) => r.id === id)) return;
     sheet.close();
+    trace = null;
     const changed = route !== id;
     route = id;
     settingsSection = '';
@@ -606,11 +668,7 @@ export function mount(transport, launchView = async () => '') {
                 s,
                 client,
                 ready,
-                (day) => {
-                  route = 'today';
-                  window.scrollTo(0, 0);
-                  void store.load(day);
-                },
+                (day) => follow(day, selectedMetric),
                 task,
                 selectedMetric,
                 (id) => {
@@ -640,10 +698,7 @@ export function mount(transport, launchView = async () => '') {
         week(
           s,
           client,
-          (day) => {
-            window.scrollTo(0, 0);
-            void store.load(day);
-          },
+          (day, id) => follow(day, id),
           task,
           (id) => navigate('rhythm', id)
         )
@@ -679,6 +734,19 @@ export function mount(transport, launchView = async () => '') {
         : []),
       view
     );
+    if (ready && route === 'today' && trace) {
+      if (trace.day !== s.day) trace = null;
+      else
+        view.dispatchEvent(
+          new CustomEvent('inspect-domain', {
+            detail: {
+              metric: trace.metric,
+              label: trace.from === 'rhythm' ? 'Back to Life Patterns' : 'Back to week',
+              back: returnToTrace
+            }
+          })
+        );
+    }
   }
   store.subscribe(render);
   render();

@@ -1,26 +1,26 @@
 # YUTORI — four views of one life
 
-[Today](https://asish312.github.io/YUTORI/?view=today) opens on Canopy for a new visitor. The app remembers a chosen view. The main site still starts at the three-world galaxy. All four Today views share a date. Tap open space or use Tab to reveal the controls. Tap near the bottom of the quiet scene or press C for Capture. Scroll down for the daily practice, observations and records.
+[Today](https://asish312.github.io/YUTORI/?view=today) opens on Canopy for a new visitor. The app remembers a chosen view. The main site still starts at the three-world galaxy. All four Today views share a date. Tap open space or use Tab to reveal the controls. Tap near the bottom of the quiet scene or press C for Capture. Scroll for the selected view’s records. Horizon and Orbit include the daily review and week.
 
 | View | What to try |
 | --- | --- |
-| [Canopy](https://asish312.github.io/YUTORI/?view=today&world=Canopy) | Tap a branch light to inspect an area. The warm center opens Journal. Choose an earlier date to recall memories. |
-| [Horizon](https://asish312.github.io/YUTORI/?view=today&world=Horizon) | Follow a light near the sun, blossoms or river. Selecting Natural Sky in settings returns to the simulated lake. |
+| [Canopy](https://asish312.github.io/YUTORI/?view=today&world=Canopy) | The warm center opens Journal. The left branch adds a memory when text capture is available. The right branch opens dated records. |
+| [Horizon](https://asish312.github.io/YUTORI/?view=today&world=Horizon) | The sun opens commitments, blossoms open capture and the river opens the week when available. Selecting Natural Sky in settings returns to the simulated lake. |
 | [Orbit](https://asish312.github.io/YUTORI/?view=today&world=Orbit) | Tap the planet to open Life domains. Choose an area, then a habit to capture. The weekly path remains available below. |
-| [Weave](https://asish312.github.io/YUTORI/?view=today&world=Weave) | Reveal Life patterns and choose a second numeric activity. The flower reflects activity in the day’s domains. Only the dated comparisons use paired measurements. |
+| [Weave](https://asish312.github.io/YUTORI/?view=today&world=Weave) | Tap the center to change visions. Breathe holds the scene for a four-second inhale and six-second exhale. Life patterns opens dated comparisons. The artwork carries no statistical meaning. |
 
-[Midnight](media/today-desktop.webp) · [Dawn on a phone](media/today-phone.webp) · [Noon](media/today-noon.webp) · [A selected light](media/today-light.webp) · [Valley](media/today-valley.webp) · [Lotus](media/today-lotus.webp)
+[Midnight](media/today-desktop.webp) · [Dawn on a phone](media/today-phone.webp) · [Noon](media/today-noon.webp) · [A selected light](media/today-light.webp) · [Valley](media/today-valley.webp) · [Lotus](media/today-lotus.webp) · [Crescent](media/shiva.webp) · [Storm](media/storm.webp) · [Portrait](media/weave-phone.webp)
 
 ## The goal map
 
 The 9×9 layout groups the configured activities by dimension. The center uses the active personal goal, then the day’s intention if needed. A recorded cell means an observation exists, including a confirmed miss. The first eight groups surround the center. A selector keeps additional areas available and extra actions appear below the board for the selected group. Small screens show the center and one expanded block. Choose one or two areas to practise for 30 days. Review them weekly and add another when the routine feels comfortable. Changes to goals or group membership belong in [the personal workbook](PERSONAL_GUIDE.md).
 
-## Follow a light
+## Follow an Orbit light
 
 1. Hover over a moving light or focus it with the keyboard to reveal its name and hold its position. Choose it or use **Activities** for a stationary list. The artwork shows up to six domains at once. Scroll the list sideways for the rest.
 2. A light opens a configured area even on a day with no observations. Recorded activity can brighten the paths. Check the entries for actual values. The number of sparks is decorative.
 3. Select an activity for capture, its chart for the week, or its book for Journal. **View recent records** opens the domain’s entries in the selected day’s available history. The gateway returns at most 80 recent records. Close the selected light with Escape, the close control or a tap on open sky.
-4. Scroll through the week in either direction. Select a date to revisit its records or open Life Patterns for 7, 30 or 90 days. A comparison needs four recorded days in each of two adjacent weeks. Missing values stay absent and recorded zero stays visible.
+4. Scroll through the week in either direction. Select a date to open records for the exact activity and return to the week or chart or open Life Patterns for 7, 30 or 90 days. A comparison needs four recorded days in each of two adjacent weeks. Missing values stay absent and recorded zero stays visible.
 5. Choose **Plan a next step** to edit a proposed title and date before saving.
 
 The optional two-activity comparison uses each date once and discards unpaired dates. At least 21 dates must remain. It splits each series at its own paired median and requires five dates on either side for each series. A difference of at least 20 percentage points in the share above the second median reveals the two counts. Those are display rules, not a significance test. The comparison cannot establish cause.
@@ -50,3 +50,11 @@ The Natural Sky landscape renderer separates terrain and sky on a cached canvas.
 The renderer honors reduced motion, limits particle counts on small screens and suspends animation in hidden tabs. No data calls occur per animation frame. The weekly view reads history on demand. The private app uses the same Sheets contract and deployment process.
 
 See the [pilot measures](architecture/PRODUCT-PILOT.md) and [product storyline](LIVING_UNIVERSE_JOURNAL.md). Test readability, power use, capture time and perceived usefulness on real devices and owner data before claiming product impact.
+
+## Cross-app review
+
+GrowingTogether’s Our moments already carries the date, author and optional note for a shared experience. A butterfly alone cannot communicate who shared a hard moment or what they wrote. Keep the journal as the direct path. Any future family scene should open the same entry and receive only child-authorized records. The synthetic journal suite checks access, replay and isolation. Separate signed-in accounts still require private staging.
+
+FINORA’s Money River already renders particles along Sankey flows. Keep the existing flow and direct access to the exact amount, category and source row. A second valley would duplicate the chart geometry and would need to enforce the same masking decisions. The companion tests cover evidence, masking and accounting. Hardware and private ledger checks remain open. Defer optional recap films until enough real history exists.
+
+The default public Canopy build uses 1,372,808 bytes of HTML plus 212,782 bytes for the tree and Earth before HTTP compression. The embedded private HTML is 3,826,745 bytes. These file sizes do not establish first interaction time, thermal performance or authenticated hosting feasibility.

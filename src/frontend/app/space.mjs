@@ -65,7 +65,7 @@ export function space() {
   layers.setAttribute('aria-hidden', 'true');
   const lake = el('div', '', 'horizon-art'),
     grove = el('div', '', 'canopy-art');
-  layers.append(lake, grove, el('div', '', 'valley-art'), el('div', '', 'sentinel-art'));
+  layers.append(lake, grove);
   const horizon = habitat(lake),
     canopy = habitat(grove);
   /** @type {ReturnType<typeof groveState>|undefined} */

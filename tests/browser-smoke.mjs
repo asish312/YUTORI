@@ -8,6 +8,10 @@ const privateHtml = readFileSync('apps-script/Index.html');
 const server = createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
+  if (/^\/assets\/[a-z-]+\.webp$/.test(pathname)) {
+    res.setHeader('Content-Type', 'image/webp');
+    return res.end(readFileSync('docs' + pathname));
+  }
   res.end(pathname === '/private' ? privateHtml : html);
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -29,8 +33,13 @@ try {
   assert.equal(await galaxy.locator('#portal').count(), 0);
   assert.equal(await galaxy.locator('#worlds [data-lit]').count(), 0);
   await tour.touchscreen.tap(40, 400);
-  await galaxy.locator('#worlds [data-lit]').first().waitFor();
-  assert.equal(await galaxy.locator('#worlds [data-lit]').count(), 3);
+  await tour.waitForFunction(
+    () =>
+      document
+        .querySelectorAll('#living-universe')
+        .item(0)
+        ?.shadowRoot?.querySelectorAll('#worlds [data-lit]').length === 3
+  );
   await galaxy.locator('#zen').tap();
   assert.equal(await galaxy.locator('#worlds').isVisible(), false);
   await tour.touchscreen.tap(40, 400);
@@ -45,7 +54,7 @@ try {
   );
   await links.first().tap();
   await galaxy.waitFor({ state: 'hidden' });
-  await tour.locator('.knot').first().waitFor();
+  await tour.locator('.heartwood').first().waitFor();
   await tour.touchscreen.tap(8, 160);
   await tour.getByRole('button', { name: 'YUTORI universe home' }).tap();
   await galaxy.locator('#rewind').tap();
@@ -63,7 +72,7 @@ try {
     assert.equal(await page.locator('.living-sky, .living-horizon, .universe-stage').count(), 0);
     assert.equal(await page.locator('.realm-map').getAttribute('open'), null);
     await page.locator('.journey-canvas').waitFor();
-    await page.locator('.knot').first().waitFor();
+    await page.locator('.heartwood').first().waitFor();
     assert.equal(
       await page.locator('.day-story').evaluate((node) => getComputedStyle(node).opacity),
       '0'
@@ -85,16 +94,16 @@ try {
       await chooseWorld('Horizon');
       assert.ok(
         await page
-          .locator('.knot')
+          .locator('.landmark')
           .evaluateAll((nodes) => nodes.every((n) => Number.isFinite(parseFloat(n.style.left))))
       );
       assert.equal(await page.locator('html').getAttribute('data-world'), 'Horizon');
       await chooseWorld('Canopy');
       assert.equal(await page.locator('html').getAttribute('data-world'), 'Canopy');
       await page.reload();
-      await page.locator('.knot').first().waitFor();
+      await page.locator('.heartwood').first().waitFor();
       await page.keyboard.press('Tab');
-      await page.locator('.knot').first().waitFor();
+      await page.locator('.heartwood').first().waitFor();
       assert.equal(await page.locator('html').getAttribute('data-world'), 'Canopy');
       assert.equal(await page.locator('html').getAttribute('data-entering'), 'false');
       const persistent = await page.locator('.home-sky canvas').elementHandle();
@@ -107,6 +116,8 @@ try {
       await page.locator('.scope-label').getByText('Current day').waitFor();
       await datePicker.click();
       assert.ok(await persistent.evaluate((node) => node.isConnected));
+      assert.equal(await page.locator('.knot:visible,.domain-choice').count(), 0);
+      await chooseWorld('Orbit');
       const light = page.locator('.knot').nth(1);
       // Move into the orbit before waiting for a stationary click target.
       const bounds = await light.boundingBox();
@@ -122,18 +133,25 @@ try {
       await page.locator('.nav-toggle').click();
       await page.getByRole('button', { name: 'Refresh', exact: true }).click();
       await page.locator('.explore').click();
-      await page.locator('.domain-choice:not(:disabled)').first().waitFor();
+      await page.locator('.breath-guide:visible').waitFor();
+      assert.equal(await page.locator('.knot:visible,.domain-choice').count(), 0);
+      await page.locator('.explore').click();
       assert.ok(await sky.evaluate((node) => node.isConnected));
-      assert.equal(
-        await page.locator('.domain-choice').nth(1).getAttribute('aria-pressed'),
-        'true'
-      );
+      await page.locator('[data-vision="vishnu"]').waitFor();
+      await page.locator('.vision-center').click();
+      await page.locator('[data-vision="shiva"]').waitFor();
+      await page.locator('.vision-center').click();
+      await page.locator('[data-vision="confluence"]').waitFor();
       assert.equal(
         await page.locator('.view-picker button').nth(3).getAttribute('aria-pressed'),
         'true'
       );
       await chooseWorld('Orbit');
       await page.locator('.explore').click();
+      assert.equal(
+        await page.locator('.domain-choice').nth(1).getAttribute('aria-pressed'),
+        'true'
+      );
       await page.locator('.to-history').last().click();
       await page.waitForFunction(
         () => document.querySelector('.passage').getBoundingClientRect().top < 85
@@ -158,13 +176,15 @@ try {
       assert.equal(await page.locator('dialog input[type=number]').inputValue(), '0');
       await page.keyboard.press('Escape');
     }
+    if ((await page.locator('html').getAttribute('data-world')) !== 'Orbit')
+      await chooseWorld('Orbit');
     if (await page.locator('.light-lens').isVisible()) await page.locator('.leave-light').click();
     await page.locator('.explore').click();
     assert.ok((await page.locator('.journey-record').count()) > 0);
     await page.locator('.domain-choice').first().click();
     await page.locator('.inspect-sources').click();
     await page.locator('.history-panel[open] .record').first().waitFor();
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('.return-scene').click();
     await page.locator('.leave-light').click();
     assert.equal(await page.locator('.scopebar').isVisible(), false);
     assert.equal(
@@ -249,6 +269,11 @@ try {
     await page.keyboard.press('Escape');
     await page.locator(':light(dialog)').waitFor({ state: 'hidden' });
     await page.locator('.evidence-day').last().click();
+    const trace = page.locator('.history-panel[open]');
+    await trace.waitFor();
+    assert.match(await trace.locator('option:checked').textContent(), /\d{4}-\d{2}-\d{2}/);
+    await trace.getByText('Back to Life Patterns').click();
+    await page.locator('.evidence-day').last().click();
     await page.locator('.coverage-orbit').waitFor({ state: 'attached' });
     await page.locator('.nav-toggle').click();
     await page.locator('#primary-navigation').getByRole('button', { name: 'Life Desk' }).click();
@@ -305,7 +330,7 @@ try {
     console.log('Browser smoke passed at ' + width + 'px');
   }
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  await phone.goto(url + '?view=today');
+  await phone.goto(url + '?view=today&world=Orbit');
   const firstLight = phone.locator('.knot').first();
   await firstLight.waitFor();
   await phone.touchscreen.tap(12, 800);
@@ -331,6 +356,29 @@ try {
   await phone.locator('.goal-block[data-selected=true] button').first().tap();
   await phone.locator('dialog.compact-sheet[open]').waitFor();
   await phone.goto(url + '?view=today&world=Canopy');
+  await phone.emulateMedia({ reducedMotion: 'reduce' });
+  await phone.locator('.heartwood').waitFor();
+  const registration = () =>
+    phone.evaluate(() => {
+      const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const art = rect('.sentinel-art'),
+        heart = rect('.heartwood'),
+        canvas = rect('.home-sky canvas');
+      return [
+        art.x + art.width * 0.5 - heart.x - heart.width * 0.5,
+        art.y + art.height * 0.55 - heart.y - heart.height * 0.5,
+        art.y - canvas.y
+      ];
+    });
+  await phone.waitForTimeout(200);
+  const before = await registration();
+  assert.ok(Math.abs(before[0]) < 1 && Math.abs(before[1]) < 1);
+  await phone.evaluate(() => window.scrollTo({ top: 260, behavior: 'instant' }));
+  await phone.waitForTimeout(160);
+  assert.ok(await phone.evaluate(() => scrollY > 220));
+  const after = await registration();
+  assert.ok(after.every((n, i) => Math.abs(n - before[i]) < 1));
+  await phone.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await phone.locator('.heartwood').tap();
   await phone.getByLabel('Earlier memory date').fill('2025-10-07');
   await phone.locator('.memory .eyebrow').waitFor();
@@ -348,11 +396,23 @@ try {
     };
   });
   await waiting.goto(url + '?view=today');
-  await waiting.locator('.knot').first().waitFor();
+  await waiting.locator('.heartwood').first().waitFor();
   await waiting.mouse.click(8, 160);
   for (const world of ['Horizon', 'Canopy', 'Orbit', 'Weave']) {
     await waiting.locator('.view-picker summary').click();
     await waiting.getByRole('button', { name: world, exact: true }).click();
+    assert.equal(
+      await waiting.locator('.daily-observations').isVisible(),
+      ['Orbit', 'Horizon'].includes(world)
+    );
+    if (world !== 'Orbit') {
+      assert.equal(await waiting.locator('.knot:visible,.domain-choice').count(), 0);
+      await waiting
+        .locator({ Horizon: '.landmark', Canopy: '.heartwood', Weave: '.vision-center' }[world])
+        .first()
+        .waitFor();
+      continue;
+    }
     for (let i = 0; i < 3; i++) {
       if (i > 0) await waiting.locator('.leave-light').click();
       if (i === 2) {

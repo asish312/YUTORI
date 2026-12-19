@@ -6,6 +6,7 @@ import { formatValue, applicable, formatDay } from '../../shared/presentation/in
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal */
 export function todayPage(snapshot, capture, desk, priority, correct, explore, complete, journal) {
   const page = el('div', '', 'page today-grid');
+  page.addEventListener('open-desk', desk);
   const intro = el('header', '', 'day-heading');
   intro.append(
     el(
@@ -64,7 +65,18 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus'), brief);
   if (summary) overview.append(summary);
-  review.append(intro);
+  const memories = el('section', '', 'canopy-path');
+  const patterns = el('section', '', 'patterns-path');
+  memories.append(
+    el('h2', formatDay(snapshot.day, { month: 'long', day: 'numeric', year: 'numeric' }))
+  );
+  for (const event of snapshot.events) {
+    const a = snapshot.activities.find((a) => a.id === event.activity);
+    if (a?.type === 'TEXT') memories.append(el('p', String(event.value)));
+  }
+  memories.append(button('Browse journal', journal));
+  patterns.append(el('h2', 'Life patterns'), button('Compare recorded days', explore));
+  review.append(intro, memories, patterns);
   const guide = snapshot.guide;
   if (guide) {
     const card = el('section', '', 'practice');
@@ -82,7 +94,7 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
   review.append(overview);
   page.append(opening, review);
 
-  const section = el('details', '', 'panel daily-detail');
+  const section = el('details', '', 'panel daily-detail daily-observations');
 
   section.append(
     el('summary', 'Daily observations'),
@@ -132,14 +144,44 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
   const domainOption = el('option', '');
   domainOption.value = '';
   const matching = new Set();
+  /** @type {null | (()=>void)} */
+  let returnToSource = null;
+  const back = button(
+    'Back to scene',
+    () => {
+      if (returnToSource) return returnToSource();
+      history.open = false;
+      opening.scrollIntoView({ block: 'start' });
+      const target = page.querySelector(
+        '.light-lens:not([hidden]) .inspect-sources,.branch-tip[data-slot="2"]:not([hidden])'
+      );
+      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+    },
+    'return-scene'
+  );
+  back.hidden = true;
   page.addEventListener('inspect-domain', (event) => {
     if (!(event instanceof CustomEvent)) return;
+    back.hidden = false;
     matching.clear();
-    for (const a of snapshot.activities)
-      if ((a.dimension.trim() || 'Observations') === event.detail) matching.add(a.id);
-    domainOption.textContent = event.detail + ' · All activities';
-    filter.append(domainOption);
-    domainOption.selected = true;
+    const trace = typeof event.detail === 'object' ? event.detail : null;
+    returnToSource = trace?.back || null;
+    back.textContent = trace?.label || 'Back to scene';
+    domainOption.remove();
+    filter.selectedIndex = 0;
+    if (trace || event.detail) {
+      for (const a of snapshot.activities) {
+        if (trace ? a.id === trace.metric : (a.dimension.trim() || 'Observations') === event.detail)
+          matching.add(a.id);
+      }
+      domainOption.textContent = trace
+        ? (snapshot.activities.find((a) => a.id === trace.metric)?.name || trace.metric) +
+          ' · ' +
+          snapshot.day
+        : event.detail + ' · All activities';
+      filter.append(domainOption);
+      domainOption.selected = true;
+    }
     renderEvents();
     history.scrollIntoView({ block: 'start' });
     // Bring the closed summary into view before revealing its contents on touch.
@@ -163,7 +205,7 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
       details.append(
         el('strong', name),
         el('p', formatValue(event.value, event.unit), 'record-value'),
-        el('small', event.source)
+        el('small', snapshot.day + ' · ' + event.source)
       );
       const action = button('Correct', () => correct(event.id));
       action.disabled = !snapshot.writesEnabled;
@@ -174,7 +216,7 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
       list.append(el('p', 'No matches in the available records for this date.', 'sub'));
   }
   filter.addEventListener('change', renderEvents);
-  history.append(filter, list);
+  history.append(back, filter, list);
   renderEvents();
   if (snapshot.events.length === 80)
     history.append(el('p', 'Showing the latest 80 accepted observations for this date.', 'sub'));
@@ -184,7 +226,7 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
 
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot
  * @param {import('../../shared/api/index.mjs').Client} client
- * @param {(day:string)=>void} open @param {(initial:string)=>void} plan @param {(id:string)=>void} explore */
+ * @param {(day:string,id:string)=>void} open @param {(initial:string)=>void} plan @param {(id:string)=>void} explore */
 export function week(snapshot, client, open, plan, explore) {
   const activities = snapshot.activities.filter((a) => a.type === 'NUMBER');
   const track = el('section', '', 'passage');
@@ -259,7 +301,9 @@ export function week(snapshot, client, open, plan, explore) {
       const recorded = points.flatMap((p) => (p.value === null ? [] : [p.value]));
       const range = Math.max(1, ...recorded.map(Math.abs));
       const bars = points.map((p) => {
-        const bar = button(formatDay(p.date, { weekday: 'short' }), () => open(p.date));
+        const bar = button(formatDay(p.date, { weekday: 'short' }), () =>
+          open(p.date, picker.value)
+        );
         bar.setAttribute(
           'aria-label',
           'Open ' +

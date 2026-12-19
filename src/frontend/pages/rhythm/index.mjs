@@ -261,6 +261,7 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
     range.append(option);
   }
   range.value = '30';
+  range.dataset.window = range.value;
   const controls = el('div', '', 'controls');
   controls.append(field('Activity', metric), field('Window', range));
   page.append(controls, result);
@@ -268,6 +269,7 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
   async function load() {
     const current = ++generation;
     remember(metric.value);
+    range.dataset.window = range.value;
     result.replaceChildren(el('p', 'Reading evidence…', 'sub'));
     try {
       const data = await client.call('observatory.get', {
