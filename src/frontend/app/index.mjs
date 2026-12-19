@@ -761,7 +761,7 @@ export function mount(transport, launchView = async () => '') {
       if (ready && !sheet.dialog.open && !mutating) {
         if (view === 'quick-add') quickAdd();
         else if (view === 'observatory') navigate('rhythm');
-        else if (!demo && (!view || view === 'universe')) universe();
+        else if (!demo && view === 'universe') universe();
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));

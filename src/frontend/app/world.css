@@ -2400,7 +2400,7 @@ dialog.compact-sheet.daylight :focus-visible {
   background: black;
   overflow: hidden;
 }
-:root:not([data-world='Orbit']) .realm-map,
+:root:not([data-world='Orbit'], [data-world='Garden']) .realm-map,
 .opening .home-sky button.knot[hidden],
 .opening .home-sky button.scene-target[hidden] {
   display: none !important;
@@ -2471,4 +2471,399 @@ dialog.compact-sheet.daylight :focus-visible {
   gap: 12px;
   justify-items: start;
   margin-bottom: 1.5rem;
+}
+/* One continuous home. The scene and its controls share the same scroll container. */
+.garden,
+.garden > .horizon-art,
+.garden > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: 100% 100%;
+  opacity: 1;
+}
+.garden {
+  isolation: isolate;
+  color: #fff0d8;
+  background: #050916;
+}
+.garden > canvas {
+  z-index: 0;
+}
+.garden > .horizon-art {
+  filter: saturate(1.23);
+  z-index: -1;
+}
+.garden button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font:
+    500 16px Georgia,
+    serif;
+  min-height: 44px;
+  padding: 8px 13px;
+}
+.garden button:hover,
+.garden button:focus-visible {
+  color: white;
+  background-color: #ffdc9833;
+}
+.garden button svg {
+  flex: none;
+}
+.garden-nav,
+.garden-dock,
+.garden-side,
+.garden-arc,
+.garden .tree-door {
+  position: absolute;
+  z-index: 2;
+}
+.garden-nav,
+.garden-dock,
+.garden-side > * {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  border-radius: 36px;
+  border: 1px solid #ffe7bf61;
+  background: linear-gradient(140deg, #192232cf, #070a1bd9);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 0 20px #7497dc21,
+    0 7px 24px #0004;
+}
+.garden-nav,
+.garden-dock {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.garden-nav {
+  top: 12%;
+}
+.garden-dock {
+  bottom: 5%;
+  max-width: 80%;
+  overflow: auto;
+}
+.garden-dock button:first-child {
+  border-radius: 40px;
+  background: #ffcb7926;
+  box-shadow: inset 0 0 14px #ffd59236;
+  color: #ffe0a4;
+}
+.garden-side {
+  right: 3%;
+  width: 19%;
+  top: 25%;
+  display: grid;
+  gap: 16px;
+  max-width: 307px;
+}
+.garden-side > * {
+  border-radius: 24px;
+  padding: 12px;
+  display: grid;
+}
+.garden-flow button {
+  justify-content: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: 14px system-ui;
+}
+.garden-flow button:first-child,
+.garden-side > button {
+  font:
+    19px Georgia,
+    serif;
+  color: #ffe6b8;
+}
+.garden-side > button {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 18px;
+  background: #080d22bb;
+  border: 1px solid #adebff66;
+}
+.garden-side strong {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #0d1124 81%, transparent 86%),
+    conic-gradient(#ffc679, #f37dcb var(--fill), #5a729555 var(--fill));
+  box-shadow: 0 0 19px #f38ada55;
+}
+.garden-arc {
+  left: 26%;
+  top: 29%;
+  width: 48%;
+  height: 42%;
+  pointer-events: none;
+}
+.garden button.pearl {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  --ink: hsl(var(--tone) 98% 78%);
+  width: clamp(52px, 5vw, 86px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background:
+    radial-gradient(circle at 29% 14%, white, transparent 8%),
+    radial-gradient(
+      circle at 50% 90%,
+      hsl(var(--tone) 95% 60%/0.6),
+      #07091dbd 58%,
+      hsl(var(--tone) 86% 65%/0.72)
+    );
+  box-shadow:
+    0 0 24px hsl(var(--tone) 90% 65%/0.46),
+    inset 0 0 11px var(--ink);
+  color: var(--ink);
+}
+.garden .pearl svg {
+  height: 60%;
+  width: 60%;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.garden .pearl span {
+  position: absolute;
+  top: 106%;
+  color: white;
+  text-shadow:
+    0 2px 4px black,
+    0 0 8px black;
+  max-width: 10vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.garden .pearl:hover,
+.garden .pearl:focus-visible {
+  filter: brightness(1.5);
+}
+.garden button.core {
+  --tone: 37;
+  left: 50%;
+  top: 83%;
+  font-size: 0;
+  gap: 0;
+}
+.garden .tree-door {
+  left: 8%;
+  top: 48%;
+  height: 23%;
+  width: 12%;
+  font-size: 0;
+  opacity: 0;
+}
+.garden .tree-door:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: radial-gradient(closest-side, #ffc58555, transparent);
+}
+:root:not([data-revealed]) .garden :is(.garden-nav, .garden-side, .garden-dock, .pearl span) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 960px) {
+  .garden-nav {
+    top: 13%;
+  }
+  .garden-side {
+    top: 72%;
+    left: 5%;
+    width: 90%;
+    max-width: none;
+    display: flex;
+    justify-content: center;
+  }
+  .garden-side > * {
+    padding: 4px;
+  }
+  .garden-flow button:not(:first-child) {
+    display: none;
+  }
+  .garden-side > button,
+  .garden-flow button:first-child {
+    font-size: 14px;
+    padding: 5px 9px;
+  }
+  .garden-side strong {
+    width: 45px;
+    height: 45px;
+    font-size: 12px;
+  }
+  .garden-arc {
+    width: 79%;
+    left: 11%;
+    top: 30%;
+    height: 34%;
+  }
+  .garden-dock {
+    bottom: 5%;
+    max-width: 92%;
+  }
+  .garden button {
+    font-size: 14px;
+    padding: 7px;
+  }
+  .garden .pearl span {
+    max-width: 21vw;
+    font-size: 13px;
+  }
+  .garden .tree-door {
+    top: 55%;
+    left: 1%;
+  }
+}
+@media (max-width: 540px) {
+  .garden-nav button,
+  .garden-side > button,
+  .garden-flow button:first-child {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .garden-nav button svg,
+  .garden-side svg {
+    width: 16px;
+  }
+  .garden-side {
+    gap: 6px;
+    width: 100%;
+    left: 0;
+  }
+  .garden-arc {
+    left: 4%;
+    width: 92%;
+  }
+  .garden button.pearl {
+    width: 46px;
+  }
+  .garden-dock button:nth-child(n + 3):nth-last-child(n + 3) {
+    display: none;
+  }
+  .garden .tree-door {
+    top: 63%;
+    height: 9%;
+  }
+}
+:root[data-route='today'][data-world='Garden']:not([data-travelling='true']) .top-actions .fab {
+  display: none;
+}
+:root[data-world='Garden'][data-route='today'] .floating {
+  right: var(--edge);
+}
+.garden > .horizon-art {
+  mask-image: linear-gradient(90deg, #0005, #000 21%);
+}
+@media (min-width: 1190px) {
+  .garden-nav {
+    top: 12px;
+  }
+  :root[data-route='today'][data-world='Garden']:not([data-travelling='true']) .top {
+    pointer-events: none;
+  }
+  :root[data-route='today'][data-world='Garden'][data-revealed]
+    .top
+    :is(button, .brand, .top-actions) {
+    pointer-events: auto;
+  }
+}
+@media (max-aspect-ratio: 94/100) {
+  .garden > .horizon-art {
+    display: none;
+  }
+  .garden > .portrait-art {
+    position: absolute;
+    inset: 0;
+    background-size: 100% 100%;
+  }
+}
+.garden .next-domains {
+  pointer-events: auto;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-shadow: 0 1px 4px black;
+  background: #03091aaa;
+  border-radius: 24px;
+}
+.garden-flow button {
+  max-height: 64px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.garden-flow button:first-child {
+  display: flex;
+}
+@media (max-width: 960px) {
+  .garden-flow button:not(:first-child) {
+    display: none;
+  }
+  .garden .next-domains {
+    top: 89%;
+    left: 78%;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .garden-arc {
+    top: 22%;
+    height: 38%;
+  }
+  .garden .tree-door {
+    top: 53%;
+    height: 15%;
+  }
+}
+.garden-arc > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.garden-arc path:not(button *) {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 1px #ffc27e);
+}
+.garden-arc path.signal {
+  stroke-dasharray: 4 96;
+  stroke-width: 2px;
+  opacity: 1;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 1px #ffe589);
+  animation: garden-current 6s linear infinite;
+}
+@keyframes garden-current {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+:is([data-motion='false'], [data-universe-open], [data-travelling='true']) .garden-arc path.signal {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .garden-arc path.signal {
+    animation: none;
+  }
 }

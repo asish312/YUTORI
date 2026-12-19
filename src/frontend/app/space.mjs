@@ -80,13 +80,11 @@ export function space() {
     sessionStorage.setItem('yutori-arrived', '1');
   } catch {}
   document.documentElement.dataset.entering = String(entering);
-  let world = 'Canopy';
-  try {
-    world = validWorld(localStorage.getItem('yutori-world') || world);
-  } catch {}
+  let world = 'Garden';
   const requested = new URLSearchParams(location.search).get('world');
   if (requested && validWorld(requested) === requested) world = requested;
   document.documentElement.dataset.world = world;
+  if (world === 'Garden') root.setAttribute('data-revealed', '');
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   function camera() {
     const home = document.documentElement.dataset.route === 'today';
@@ -208,7 +206,11 @@ export function space() {
     const natural = prefs.sky !== 'cinematic';
     const horizonView = route === 'today' && scene === 'Horizon';
     const illustrated = !natural || (route === 'today' && (scene === 'Orbit' || scene === 'Weave'));
-    if (route === 'today' && (scene === 'Canopy' || scene === 'Weave') && scroll < 1) {
+    if (
+      route === 'today' &&
+      (scene === 'Garden' || scene === 'Canopy' || scene === 'Weave') &&
+      scroll < 1
+    ) {
       ctx.clearRect(0, 0, w, h);
       return;
     }

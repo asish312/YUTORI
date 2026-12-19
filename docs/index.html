@@ -4937,7 +4937,7 @@ dialog.compact-sheet.daylight :focus-visible {
   background: black;
   overflow: hidden;
 }
-:root:not([data-world='Orbit']) .realm-map,
+:root:not([data-world='Orbit'], [data-world='Garden']) .realm-map,
 .opening .home-sky button.knot[hidden],
 .opening .home-sky button.scene-target[hidden] {
   display: none !important;
@@ -5008,6 +5008,401 @@ dialog.compact-sheet.daylight :focus-visible {
   gap: 12px;
   justify-items: start;
   margin-bottom: 1.5rem;
+}
+/* One continuous home. The scene and its controls share the same scroll container. */
+.garden,
+.garden > .horizon-art,
+.garden > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: 100% 100%;
+  opacity: 1;
+}
+.garden {
+  isolation: isolate;
+  color: #fff0d8;
+  background: #050916;
+}
+.garden > canvas {
+  z-index: 0;
+}
+.garden > .horizon-art {
+  filter: saturate(1.23);
+  z-index: -1;
+}
+.garden button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  font:
+    500 16px Georgia,
+    serif;
+  min-height: 44px;
+  padding: 8px 13px;
+}
+.garden button:hover,
+.garden button:focus-visible {
+  color: white;
+  background-color: #ffdc9833;
+}
+.garden button svg {
+  flex: none;
+}
+.garden-nav,
+.garden-dock,
+.garden-side,
+.garden-arc,
+.garden .tree-door {
+  position: absolute;
+  z-index: 2;
+}
+.garden-nav,
+.garden-dock,
+.garden-side > * {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  border-radius: 36px;
+  border: 1px solid #ffe7bf61;
+  background: linear-gradient(140deg, #192232cf, #070a1bd9);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 0 20px #7497dc21,
+    0 7px 24px #0004;
+}
+.garden-nav,
+.garden-dock {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.garden-nav {
+  top: 12%;
+}
+.garden-dock {
+  bottom: 5%;
+  max-width: 80%;
+  overflow: auto;
+}
+.garden-dock button:first-child {
+  border-radius: 40px;
+  background: #ffcb7926;
+  box-shadow: inset 0 0 14px #ffd59236;
+  color: #ffe0a4;
+}
+.garden-side {
+  right: 3%;
+  width: 19%;
+  top: 25%;
+  display: grid;
+  gap: 16px;
+  max-width: 307px;
+}
+.garden-side > * {
+  border-radius: 24px;
+  padding: 12px;
+  display: grid;
+}
+.garden-flow button {
+  justify-content: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: 14px system-ui;
+}
+.garden-flow button:first-child,
+.garden-side > button {
+  font:
+    19px Georgia,
+    serif;
+  color: #ffe6b8;
+}
+.garden-side > button {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 18px;
+  background: #080d22bb;
+  border: 1px solid #adebff66;
+}
+.garden-side strong {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #0d1124 81%, transparent 86%),
+    conic-gradient(#ffc679, #f37dcb var(--fill), #5a729555 var(--fill));
+  box-shadow: 0 0 19px #f38ada55;
+}
+.garden-arc {
+  left: 26%;
+  top: 29%;
+  width: 48%;
+  height: 42%;
+  pointer-events: none;
+}
+.garden button.pearl {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  --ink: hsl(var(--tone) 98% 78%);
+  width: clamp(52px, 5vw, 86px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background:
+    radial-gradient(circle at 29% 14%, white, transparent 8%),
+    radial-gradient(
+      circle at 50% 90%,
+      hsl(var(--tone) 95% 60%/0.6),
+      #07091dbd 58%,
+      hsl(var(--tone) 86% 65%/0.72)
+    );
+  box-shadow:
+    0 0 24px hsl(var(--tone) 90% 65%/0.46),
+    inset 0 0 11px var(--ink);
+  color: var(--ink);
+}
+.garden .pearl svg {
+  height: 60%;
+  width: 60%;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.garden .pearl span {
+  position: absolute;
+  top: 106%;
+  color: white;
+  text-shadow:
+    0 2px 4px black,
+    0 0 8px black;
+  max-width: 10vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.garden .pearl:hover,
+.garden .pearl:focus-visible {
+  filter: brightness(1.5);
+}
+.garden button.core {
+  --tone: 37;
+  left: 50%;
+  top: 83%;
+  font-size: 0;
+  gap: 0;
+}
+.garden .tree-door {
+  left: 8%;
+  top: 48%;
+  height: 23%;
+  width: 12%;
+  font-size: 0;
+  opacity: 0;
+}
+.garden .tree-door:is(:hover, :focus-visible) {
+  opacity: 1;
+  background: radial-gradient(closest-side, #ffc58555, transparent);
+}
+:root:not([data-revealed]) .garden :is(.garden-nav, .garden-side, .garden-dock, .pearl span) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 960px) {
+  .garden-nav {
+    top: 13%;
+  }
+  .garden-side {
+    top: 72%;
+    left: 5%;
+    width: 90%;
+    max-width: none;
+    display: flex;
+    justify-content: center;
+  }
+  .garden-side > * {
+    padding: 4px;
+  }
+  .garden-flow button:not(:first-child) {
+    display: none;
+  }
+  .garden-side > button,
+  .garden-flow button:first-child {
+    font-size: 14px;
+    padding: 5px 9px;
+  }
+  .garden-side strong {
+    width: 45px;
+    height: 45px;
+    font-size: 12px;
+  }
+  .garden-arc {
+    width: 79%;
+    left: 11%;
+    top: 30%;
+    height: 34%;
+  }
+  .garden-dock {
+    bottom: 5%;
+    max-width: 92%;
+  }
+  .garden button {
+    font-size: 14px;
+    padding: 7px;
+  }
+  .garden .pearl span {
+    max-width: 21vw;
+    font-size: 13px;
+  }
+  .garden .tree-door {
+    top: 55%;
+    left: 1%;
+  }
+}
+@media (max-width: 540px) {
+  .garden-nav button,
+  .garden-side > button,
+  .garden-flow button:first-child {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .garden-nav button svg,
+  .garden-side svg {
+    width: 16px;
+  }
+  .garden-side {
+    gap: 6px;
+    width: 100%;
+    left: 0;
+  }
+  .garden-arc {
+    left: 4%;
+    width: 92%;
+  }
+  .garden button.pearl {
+    width: 46px;
+  }
+  .garden-dock button:nth-child(n + 3):nth-last-child(n + 3) {
+    display: none;
+  }
+  .garden .tree-door {
+    top: 63%;
+    height: 9%;
+  }
+}
+:root[data-route='today'][data-world='Garden']:not([data-travelling='true']) .top-actions .fab {
+  display: none;
+}
+:root[data-world='Garden'][data-route='today'] .floating {
+  right: var(--edge);
+}
+.garden > .horizon-art {
+  mask-image: linear-gradient(90deg, #0005, #000 21%);
+}
+@media (min-width: 1190px) {
+  .garden-nav {
+    top: 12px;
+  }
+  :root[data-route='today'][data-world='Garden']:not([data-travelling='true']) .top {
+    pointer-events: none;
+  }
+  :root[data-route='today'][data-world='Garden'][data-revealed]
+    .top
+    :is(button, .brand, .top-actions) {
+    pointer-events: auto;
+  }
+}
+@media (max-aspect-ratio: 94/100) {
+  .garden > .horizon-art {
+    display: none;
+  }
+  .garden > .portrait-art {
+    position: absolute;
+    inset: 0;
+    background-size: 100% 100%;
+  }
+}
+.garden .next-domains {
+  pointer-events: auto;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-shadow: 0 1px 4px black;
+  background: #03091aaa;
+  border-radius: 24px;
+}
+.garden-flow button {
+  max-height: 64px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.garden-flow button:first-child {
+  display: flex;
+}
+@media (max-width: 960px) {
+  .garden-flow button:not(:first-child) {
+    display: none;
+  }
+  .garden .next-domains {
+    top: 89%;
+    left: 78%;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .garden-arc {
+    top: 22%;
+    height: 38%;
+  }
+  .garden .tree-door {
+    top: 53%;
+    height: 15%;
+  }
+}
+.garden-arc > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.garden-arc path:not(button *) {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 1px #ffc27e);
+}
+.garden-arc path.signal {
+  stroke-dasharray: 4 96;
+  stroke-width: 2px;
+  opacity: 1;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 1px #ffe589);
+  animation: garden-current 6s linear infinite;
+}
+@keyframes garden-current {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+:is([data-motion='false'], [data-universe-open], [data-travelling='true']) .garden-arc path.signal {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .garden-arc path.signal {
+    animation: none;
+  }
 }
 .horizon-art{background-image:url(./assets/horizon.webp?v=4bb75a4ff010d2)}
 .canopy-art{background-image:url(./assets/canopy.webp?v=debf1bcfdd1461)}
@@ -7126,7 +7521,7 @@ document.addEventListener('click', (e) => {
 });
 
 const entry = new URLSearchParams(location.search).get('view');
-if (standalone || (here === 'yutori' && demo && (!entry || entry === 'universe'))) enter();
+if (standalone || (here === 'yutori' && demo && entry === 'universe')) enter();
 
 })();
 </script>
@@ -10066,7 +10461,7 @@ function mount(transport, launchView = async () => '') {
       if (ready && !sheet.dialog.open && !mutating) {
         if (view === 'quick-add') quickAdd();
         else if (view === 'observatory') navigate('rhythm');
-        else if (!demo && (!view || view === 'universe')) universe();
+        else if (!demo && view === 'universe') universe();
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));
@@ -10439,13 +10834,11 @@ function space() {
     sessionStorage.setItem('yutori-arrived', '1');
   } catch {}
   document.documentElement.dataset.entering = String(entering);
-  let world = 'Canopy';
-  try {
-    world = validWorld(localStorage.getItem('yutori-world') || world);
-  } catch {}
+  let world = 'Garden';
   const requested = new URLSearchParams(location.search).get('world');
   if (requested && validWorld(requested) === requested) world = requested;
   document.documentElement.dataset.world = world;
+  if (world === 'Garden') root.setAttribute('data-revealed', '');
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   function camera() {
     const home = document.documentElement.dataset.route === 'today';
@@ -10567,7 +10960,11 @@ function space() {
     const natural = prefs.sky !== 'cinematic';
     const horizonView = route === 'today' && scene === 'Horizon';
     const illustrated = !natural || (route === 'today' && (scene === 'Orbit' || scene === 'Weave'));
-    if (route === 'today' && (scene === 'Canopy' || scene === 'Weave') && scroll < 1) {
+    if (
+      route === 'today' &&
+      (scene === 'Garden' || scene === 'Canopy' || scene === 'Weave') &&
+      scroll < 1
+    ) {
       ctx.clearRect(0, 0, w, h);
       return;
     }
@@ -11583,7 +11980,7 @@ function settingsPage(snapshot, prefs, change, reconcile, gemini, selected, sele
 return Object.freeze({settingsPage});
 });
 define("src/frontend/pages/today/index.mjs",function(load){
-const { dailyJourney } = load("src/frontend/widgets/evidence-journey/index.mjs");
+const { dailyJourney, garden, domainMoments } = load("src/frontend/widgets/evidence-journey/index.mjs");
 const { dayBrief } = load("src/frontend/widgets/day-brief/index.mjs");
 const { mandala } = load("src/frontend/pages/today/mandala.mjs");
 const { el, button } = load("src/frontend/shared/ui/index.mjs");
@@ -11619,30 +12016,34 @@ function todayPage(snapshot, capture, desk, priority, correct, explore, complete
   const opening = el('div', '', 'opening');
 
   opening.append(
-    dailyJourney(
-      snapshot,
-      explore,
-      capture,
-      (id) => {
-        const track = page.querySelector('.passage');
-        if (!track) return;
-        const input = track.querySelector('select');
-        if (id && input && input.value !== id) {
-          input.value = id;
-          input.dispatchEvent(new Event('change'));
-        }
-        track.scrollIntoView({
-          block: 'start',
-          behavior:
-            document.documentElement.dataset.motion === 'false' ||
-            matchMedia('(prefers-reduced-motion:reduce)').matches
-              ? 'instant'
-              : 'smooth'
-        });
-        input?.focus({ preventScroll: true });
-      },
-      journal
-    )
+    document.documentElement.dataset.world === 'Garden'
+      ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>
+          page.querySelector('.passage')?.scrollIntoView()
+        )
+      : dailyJourney(
+          snapshot,
+          explore,
+          capture,
+          (id) => {
+            const track = page.querySelector('.passage');
+            if (!track) return;
+            const input = track.querySelector('select');
+            if (id && input && input.value !== id) {
+              input.value = id;
+              input.dispatchEvent(new Event('change'));
+            }
+            track.scrollIntoView({
+              block: 'start',
+              behavior:
+                document.documentElement.dataset.motion === 'false' ||
+                matchMedia('(prefers-reduced-motion:reduce)').matches
+                  ? 'instant'
+                  : 'smooth'
+            });
+            input?.focus({ preventScroll: true });
+          },
+          journal
+        )
   );
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');
@@ -12181,6 +12582,165 @@ function dayBrief(snapshot, openDesk, capture, priority, explore, complete) {
 
 return Object.freeze({dayBrief});
 });
+define("src/frontend/widgets/evidence-journey/garden.mjs",function(load){
+const { el, button, glyph } = load("src/frontend/shared/ui/index.mjs");
+const { livingTree } = load("src/frontend/widgets/evidence-journey/willow.mjs");
+const { applicable } = load("src/frontend/shared/presentation/index.mjs");
+/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot
+ * @param {{label:string,hue:number,detail:string,weight:number}[]} groups
+ * @param {()=>void} desk @param {()=>void} patterns @param {()=>void} journal
+ * @param {(id:string)=>void} capture @param {(id:string,revision:string)=>void} complete @param {()=>void} week */
+function gardenHome(snapshot, groups, desk, patterns, journal, capture, complete, week) {
+  const root = el('section', '', 'garden');
+  const canvas = el('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  root.append(el('div', '', 'horizon-art'), el('div', '', 'portrait-art'), canvas);
+  const nav = el('div', '', 'garden-nav');
+  /** @param {string} label @param {string} icon @param {()=>void} act */
+  function action(label, icon, act) {
+    const b = button(label, act);
+    b.prepend(glyph(icon));
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    return b;
+  }
+  const goals = () => root.dispatchEvent(new Event('goal-map', { bubbles: true }));
+  nav.append(
+    action('Life Desk', 'tasks', desk),
+    action('Observatory', 'chart', patterns),
+    action('Journal', 'book', journal)
+  );
+  const tree = action('Open journal', 'canopy', journal);
+  tree.className = 'tree-door';
+  const arc = el('div', '', 'garden-arc');
+  const ns = 'http://www.w3.org/2000/svg';
+  const threads = document.createElementNS(ns, 'svg');
+  threads.setAttribute('aria-hidden', 'true');
+  threads.setAttribute('viewBox', '0 0 100 100');
+  threads.setAttribute('preserveAspectRatio', 'none');
+  arc.append(threads);
+  let start = 0;
+  function renderDomains() {
+    arc.querySelectorAll('.pearl:not(.core)').forEach((node) => node.remove());
+    threads.replaceChildren();
+    const visible = groups.slice(start, start + 7);
+    visible.forEach((g, i) => {
+      const a =
+        (i - (visible.length - 1) / 2) * Math.min(0.65, 3.65 / Math.max(1, visible.length - 1));
+      const b = button(
+        '',
+        () =>
+          root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: g.label })),
+        'pearl'
+      );
+      const x = 50 + 42 * Math.sin(a),
+        y = 77 - 61 * Math.cos(a);
+      b.style.left = x + '%';
+      b.style.top = y + '%';
+      // Each recorded group sends a pulse along its own stem.
+      const stem = document.createElementNS(ns, 'path');
+      stem.setAttribute(
+        'd',
+        'M' +
+          x +
+          ' ' +
+          y +
+          ' C' +
+          (x + 12 * Math.cos(a)) +
+          ' ' +
+          (y + 30) +
+          ' ' +
+          (48 - 16 * Math.sin(a)) +
+          ' 53 50 83'
+      );
+      stem.setAttribute('stroke', 'hsl(' + g.hue + ' 96% 76%)');
+      stem.setAttribute('pathLength', '100');
+      threads.append(stem);
+      if (g.weight > 0) {
+        const signal = stem.cloneNode();
+        if (signal instanceof SVGElement) {
+          signal.style.animationDuration = 8 - 4 * g.weight + 's';
+          signal.classList.add('signal');
+          threads.append(signal);
+        }
+      }
+      b.style.setProperty('--tone', String(g.hue));
+      b.title = g.label + ' · ' + g.detail;
+      b.setAttribute('aria-label', b.title);
+      b.append(
+        glyph(['lotus', 'sun', 'book', 'weave', 'canopy', 'orbit', 'pulse'][i]),
+        el('span', g.label)
+      );
+      arc.append(b);
+    });
+  }
+  renderDomains();
+  if (groups.length > 7)
+    arc.append(
+      button(
+        'More domains',
+        () => {
+          start = start + 7 >= groups.length ? 0 : start + 7;
+          renderDomains();
+          const first = arc.querySelector('.pearl:not(.core)');
+          if (first instanceof HTMLElement) first.focus();
+        },
+        'next-domains'
+      )
+    );
+  const core = action('Life domains', 'lotus', goals);
+  core.className = 'pearl core';
+  arc.append(core);
+  const side = el('aside', '', 'garden-side');
+  const flow = el('div', '', 'garden-flow');
+  flow.append(
+    action(snapshot.today === snapshot.day ? 'Today’s flow' : snapshot.day, 'tasks', desk)
+  );
+  const tasks = snapshot.tasksEnabled
+    ? snapshot.tasks.filter((t) => t.status === 'OPEN' && (!t.date || t.date <= snapshot.day))
+    : [];
+  for (const task of tasks.slice(0, 3)) {
+    const row = button('◯  ' + task.title, () => complete(task.id, task.revision));
+    row.disabled = !snapshot.writesEnabled;
+    row.title = 'Complete ' + task.title;
+    row.setAttribute('aria-label', row.title);
+    flow.append(row);
+  }
+  const active = snapshot.activities.filter((a) => a.count || applicable(a, snapshot.day));
+  const count = active.filter((a) => a.count && a.value !== null).length;
+  const writable = snapshot.writesEnabled && snapshot.day <= snapshot.today;
+  if (!tasks.length) {
+    for (const a of active.filter((a) => !a.count).slice(0, 3)) {
+      const row = button('＋  ' + a.name, () => capture(a.id));
+      row.disabled = !writable;
+      flow.append(row);
+    }
+    if (flow.childElementCount === 1) flow.append(button('Open Life Desk', desk));
+  }
+  const pulse = action('Activity recorded', 'pulse', patterns);
+  const ring = el('strong', count + ' / ' + active.length);
+  ring.style.setProperty('--fill', (360 * count) / Math.max(1, active.length) + 'deg');
+  pulse.append(ring);
+  side.append(flow, pulse);
+  const dock = el('div', '', 'garden-dock');
+  const add = action('Capture', 'weave', () => document.dispatchEvent(new Event('quickcapture')));
+  add.disabled =
+    !snapshot.writesEnabled ||
+    (!snapshot.tasksEnabled && (!writable || !snapshot.activities.length));
+  dock.append(add);
+  for (const a of active.filter((a) => a.quick).slice(0, 4)) {
+    const b = button(a.name, () => capture(a.id));
+    b.disabled = !writable;
+    dock.append(b);
+  }
+  dock.append(action('Week', 'calendar', week), action('Goals', 'orbit', goals));
+  root.append(nav, tree, arc, side, dock);
+  livingTree(canvas, count);
+  return root;
+}
+
+return Object.freeze({gardenHome});
+});
 define("src/frontend/widgets/evidence-journey/giant.mjs",function(load){
 // A rotating gas giant, rendered locally. Precompute the inverse orthographic
 // projection once. Only the texture longitude changes as the clouds turn.
@@ -12597,6 +13157,7 @@ function valleyLight(c, w, h, t, density, power, water, petals) {
 return Object.freeze({seed,grade,light,air,branches,bud,firefly,valleyLight});
 });
 define("src/frontend/widgets/evidence-journey/index.mjs",function(load){
+const { gardenHome } = load("src/frontend/widgets/evidence-journey/garden.mjs");
 const { grade, branches, air, bud, firefly, valleyLight } = load("src/frontend/widgets/evidence-journey/grove.mjs");
 const { visions } = load("src/frontend/widgets/evidence-journey/vision.mjs");
 const { giant } = load("src/frontend/widgets/evidence-journey/giant.mjs");
@@ -13784,8 +14345,9 @@ function orbitField(canvas, moments, selection) {
     image?.addEventListener('load', refresh);
   });
 }
+const garden = gardenHome;
 
-return Object.freeze({domainHue,domainMoments,historyMoments,momentIndex,validWorld,dailyJourney,historicalJourney});
+return Object.freeze({domainHue,domainMoments,historyMoments,momentIndex,validWorld,dailyJourney,historicalJourney,garden});
 });
 define("src/frontend/widgets/evidence-journey/vision.mjs",function(load){
 const { light, seed } = load("src/frontend/widgets/evidence-journey/grove.mjs");
@@ -13985,6 +14547,306 @@ function visions(host, refresh) {
 }
 
 return Object.freeze({visions});
+});
+define("src/frontend/widgets/evidence-journey/willow.mjs",function(load){
+const { seed, light } = load("src/frontend/widgets/evidence-journey/grove.mjs");
+/** @param {HTMLCanvasElement} canvas @param {number} recorded */
+function livingTree(canvas, recorded) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const c = ctx;
+  const { sin, cos } = Math;
+  let gaze = 0,
+    yaw = 0,
+    frame = 0,
+    last = -100,
+    visible = false;
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const html = document.documentElement;
+  // Branch coordinates in a 1000-unit vertical frustum. Child joints inherit the parent's displacement.
+  const joints = [{ x: 0, y: 0, z: 0, r: 50, parent: 0, flex: 0, u: 0, v: 0 }];
+  /** @param {number} parent @param {number} x @param {number} y @param {number} z @param {number} r @param {number} flex */
+  function joint(parent, x, y, z, r, flex) {
+    return joints.push({ parent, x, y, z, r, flex, u: 0, v: 0 }) - 1;
+  }
+  const base = joint(0, -52, -106, 0, 41, 0);
+  const fork = joint(base, 4, -218, 0, 30, 0.6);
+  const crown = joint(fork, -9, -354, 0, 23, 1);
+  /** @type {number[]} */
+  const tips = [];
+  /** @param {number} p @param {number} angle @param {number} length @param {number} depth @param {number} bearing */
+  function grow(p, angle, length, depth, bearing) {
+    const a = joints[p],
+      n = joints.length;
+    const x = length * cos(angle) * cos(bearing),
+      z = length * cos(angle) * sin(bearing),
+      y = length * sin(angle);
+    const mid = joint(
+      p,
+      a.x + x * 0.51,
+      a.y + y * 0.39 + 9,
+      a.z + z * 0.4,
+      depth * depth * 0.86 + 1,
+      5 - depth
+    );
+    const end = joint(mid, a.x + x, a.y + y, a.z + z, depth * depth * 0.53 + 0.6, 6 - depth);
+    if (depth === 1) {
+      tips.push(end);
+      return;
+    }
+    for (let i = -1; i <= 1; i++)
+      grow(
+        end,
+        angle + i * 0.64 + seed(n + i) * 0.46 - 0.24,
+        length * (0.49 + seed(n + i + 883) * 0.28),
+        depth - 1,
+        bearing + i * 0.62
+      );
+  }
+  grow(fork, -0.83, 175, 4, -0.18);
+  grow(crown, -0.34, 215, 4, 0.37);
+  grow(crown, -1.25, 166, 4, -0.5);
+  grow(crown, -2.82, 159, 4, 0.15);
+  grow(fork, -2.31, 180, 3, 0.6);
+  for (let i = 0; i < 12; i++) {
+    const x = 220 * cos(i * 2.4);
+    const p = joint(base, x * 0.35, -12, i * 3, 15, 0);
+    joint(p, x, 46 + 30 * sin(i), i * 3, 1, 0);
+  }
+  tips.sort((a, b) => joints[a].z - joints[b].z);
+  function paint() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const ratio = Math.min(1.6, devicePixelRatio);
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
+    const prefs = html.dataset;
+    const still = media.matches || prefs.motion === 'false';
+    const t = still ? 0 : performance.now() * 0.001;
+    const wind = prefs.organic === 'false' ? 0 : t;
+    yaw = still ? 0 : yaw * 0.94 + gaze * 0.06;
+    const angle = yaw * 0.19 + 0.047 * sin(t * 0.32);
+    const s = Math.min(h / 990, w / 1020),
+      ox = w * 0.095,
+      oy = h * (w < h * 0.94 ? 0.72 : 0.75);
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.save();
+    c.translate(ox, oy);
+    c.scale(s, s);
+    c.lineCap = 'round';
+    light(c, 29, -350, 364, '#c24bff', 0.27);
+    c.globalAlpha = 1;
+    for (const [i, j] of joints.entries()) {
+      const k = 1000 / (1000 - j.z * cos(angle) + j.x * sin(angle));
+      const p = joints[j.parent];
+      j.u =
+        (j.x * cos(angle) + j.z * sin(angle)) * k +
+        j.flex * (sin(wind * 1.25 + j.y * 0.006) + sin(wind * 0.83 + j.z * 0.02));
+      j.v = j.y * k + j.flex * 0.7 * cos(wind + j.x * 0.019);
+      if (!i) continue;
+      // Draw tapered wood with continuous cambium strands along each limb.
+      const thick = j.r > 4,
+        n = thick ? 38 : 5;
+      const radius = Math.min(j.r * 1.8, p.r);
+      const root = i > joints.length - 25;
+      const dx = j.u - p.u,
+        dy = j.v - p.v,
+        span = Math.hypot(dx, dy) || 1;
+      const nx = -dy / span,
+        ny = dx / span;
+      for (let m = 0; m < n; m++) {
+        const f = (m / n) * 2 - 1;
+        const bend = sin(i * 3.7) * span * 0.14;
+        const tip = root && j.r === 1 ? 0 : j.r;
+        const ridge = f * radius;
+        const offset = f * tip;
+        const highlight = seed(i * 47 + m);
+        c.lineWidth = 1 + (4 * radius) / n;
+        c.strokeStyle =
+          highlight > 0.94 && f > 0.25
+            ? '#ed995c'
+            : highlight > 0.83
+              ? '#613334'
+              : highlight > 0.59
+                ? '#3d1f27'
+                : highlight > 0.23
+                  ? '#211323'
+                  : '#100e19';
+        c.beginPath();
+        c.moveTo(p.u + nx * ridge, p.v + ny * ridge);
+        c.bezierCurveTo(
+          p.u + dx * 0.38 + nx * (ridge + bend),
+          p.v + dy * 0.38 + ny * (ridge + bend),
+          j.u - dx * 0.42 + nx * (offset - bend),
+          j.v - dy * 0.42 + ny * (offset - bend),
+          j.u + nx * offset,
+          j.v + ny * offset
+        );
+        c.stroke();
+      }
+    }
+    const hue = 326 + 42 * sin(t * 0.087);
+    const palette = Array.from(
+      { length: 10 },
+      (_, i) => 'hsl(' + (hue + i * 5 - 23) + ' 90% ' + (21 + i * 7) + '%)'
+    );
+    for (const [index, id] of tips.entries()) {
+      const j = joints[id],
+        x = j.u,
+        y = j.v;
+      const n = index * 47;
+      light(c, x, y, 64, '#fa60d9', 0.17);
+      c.globalAlpha = 0.94;
+      for (let l = 0; l < 62; l++) {
+        const u = seed(n + l),
+          a = l * 2.4 + index;
+        const dx = 53 * u * cos(a),
+          dy = 36 * u * sin(a);
+        c.fillStyle = palette[Math.floor(7 * seed(n + l + 119) + (j.z > 0 ? 2 : 0))];
+        c.beginPath();
+        c.ellipse(
+          x + dx + sin(wind * 2 + a) * 2,
+          y + dy,
+          2 + 3 * u,
+          1.2 + u * 1.5,
+          a + sin(wind * 1.6 + x * 0.02) * 0.53,
+          0,
+          6.29
+        );
+        c.fill();
+      }
+      if (index % 2) continue;
+      const len = 70 + seed(id) * 165;
+      c.fillStyle = index % 2 ? '#ffccf3' : '#a5faff';
+      for (let l = 0; l < len; l += 4) {
+        const dx =
+          l * 0.082 * sin(wind * 1.4 - l * 0.019 + x * 0.012) + l * 0.04 * sin(wind * 0.81);
+        c.globalAlpha = 0.24 + seed(n + l) * 0.7;
+        c.fillRect(x + dx, y + l, 1.6 + seed(l + n) * 1.8, 3);
+      }
+      if (index % 12 === 0) {
+        const u =
+          x +
+          len * 0.082 * sin(wind * 1.4 - len * 0.019 + x * 0.012) +
+          len * 0.04 * sin(wind * 0.81);
+        light(c, u, y + len, 41, '#ff942f', 0.86);
+        light(c, u, y + len, 14, '#fff6a7', 1);
+        c.fillStyle = '#fffad4';
+        c.beginPath();
+        c.ellipse(u, y + len, 3.5, 8, 0, 0, 6.29);
+        c.fill();
+      }
+    }
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 460; i++) {
+      const f = i / 460,
+        a = f * 14 + wind * 0.48;
+      const x = sin(a) * (84 - 41 * f) - 38 * sin(f * 6),
+        y = -380 * f;
+      c.globalAlpha = 0.32 + 0.58 * seed(i);
+      c.fillStyle = '#ffad47';
+      c.fillRect(x + seed(i) * 9, y, 2, 2);
+      if (i % 46 === 0) light(c, x, y, 27, '#ff9138', 0.7);
+    }
+    c.restore();
+    c.globalCompositeOperation = 'lighter';
+    light(c, w * 0.5, h * 0.717, w * 0.09, '#ff9948', 0.48 + 0.16 * sin(t * 0.72));
+    const water = prefs.water === 'false' ? 0 : t;
+    for (let i = 0; i < 740; i++) {
+      const d = seed(i),
+        phase = water * (0.7 + seed(i + 122)) + i;
+      c.globalAlpha = 0.07 + 0.28 * Math.pow(sin(phase), 6);
+      c.fillStyle = i % 3 ? '#ffa164' : '#8edefc';
+      c.fillRect(
+        w * (0.5 + (seed(i + 51) - 0.5) * (0.13 + d * 0.35)) + 5 * sin(phase),
+        h * (0.755 + 0.245 * d) + 2 * cos(phase),
+        2 + 16 * d,
+        1
+      );
+    }
+    for (let i = 0; i < 350; i++) {
+      const f = (seed(i) + water * (0.4 + 0.17 * seed(i + 90))) % 1;
+      c.globalAlpha = sin(f * Math.PI) * 0.38;
+      c.fillStyle = '#acffff';
+      c.fillRect(
+        w * ((w < h * 0.94 ? 0.912 : 0.925) + 0.036 * Math.exp(-4 * f) + 0.019 * sin(i)),
+        h * (w < h * 0.94 ? 0.565 + 0.198 * f * f : 0.38 + 0.37 * f * f),
+        1,
+        2 + 11 * f
+      );
+    }
+    if (prefs.particles !== 'off')
+      for (let i = 0; i < 105 + Math.min(40, recorded * 5); i++) {
+        const f = (seed(i) + wind * 0.036) % 1;
+        const x = w * (0.04 + f * 0.61) + 23 * sin(i + t),
+          y = h * (0.16 + seed(i + 51) * 0.42 + f * 0.32) + 16 * cos(t + i);
+        light(
+          c,
+          x,
+          y,
+          3 + 10 * seed(i + 30),
+          i % 2 ? '#ffb444' : '#ff83dc',
+          sin(Math.PI * f) * 0.89
+        );
+      }
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+  }
+  function tick(now = 0) {
+    cancelAnimationFrame(frame);
+    if (!canvas.isConnected) {
+      removed.disconnect();
+      observer.disconnect();
+      changes.disconnect();
+      size.disconnect();
+      media.removeEventListener('change', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      return;
+    }
+    if (!visible || document.hidden || html.hasAttribute('data-universe-open')) return;
+    if (!now || now - last >= (html.dataset.quality === 'economy' ? 65 : 32)) {
+      paint();
+      last = now;
+    }
+    if (!media.matches && html.dataset.motion !== 'false') frame = requestAnimationFrame(tick);
+  }
+  function refresh() {
+    tick();
+  }
+  canvas.addEventListener('pointermove', (e) => {
+    gaze = e.clientX / canvas.clientWidth - 0.5;
+  });
+  const observer = new IntersectionObserver((entries) => {
+    visible = entries[0].isIntersecting;
+    refresh();
+  });
+  const changes = new MutationObserver(refresh);
+  const size = new ResizeObserver(refresh);
+  const removed = new MutationObserver(() => {
+    if (!canvas.isConnected) refresh();
+  });
+  removed.observe(document.body, { childList: true, subtree: true });
+  size.observe(canvas);
+  observer.observe(canvas);
+  changes.observe(html, {
+    attributes: true,
+    attributeFilter: [
+      'data-motion',
+      'data-water',
+      'data-organic',
+      'data-universe-open',
+      'data-particles'
+    ]
+  });
+  media.addEventListener('change', refresh);
+  document.addEventListener('visibilitychange', refresh);
+}
+
+return Object.freeze({livingTree});
 });
 define("src/frontend/widgets/living-horizon/index.mjs",function(load){
 const rad = Math.PI / 180;

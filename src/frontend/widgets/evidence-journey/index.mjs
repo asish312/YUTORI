@@ -1,3 +1,4 @@
+import { gardenHome } from './garden.mjs';
 import { grade, branches, air, bud, firefly, valleyLight } from './grove.mjs';
 import { visions } from './vision.mjs';
 import { giant } from './giant.mjs';
@@ -1186,3 +1187,4 @@ function orbitField(canvas, moments, selection) {
     image?.addEventListener('load', refresh);
   });
 }
+export const garden = gardenHome;

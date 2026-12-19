@@ -18,13 +18,13 @@ Imagine traveling through your recorded days in a field of light. Configured lif
 
 ## What you can do today
 
-- [Open Today](https://asish312.github.io/YUTORI/?view=today) and select a light to see the activities behind it. Tap the scenery or press Tab to reveal controls.
-- Tap a clear spot near the bottom edge of the quiet scene or press **C** to open Capture. You can also use the **+** button once controls appear.
+- [Open Today](https://asish312.github.io/YUTORI/?view=today) and select a light to see the activities behind it. Tap open sky to hide or reveal the controls. Press Tab to bring them back.
+- Tap a clear spot near the bottom edge of the quiet scene or press **C** to open Capture. The bottom dock also offers Capture and configured shortcuts.
 - Pick an activity and choose a preset or enter the exact amount. The date and optional note are tucked under the date label. Review the value before saving.
 - If a save loses its connection, use **Retry** in the same dialog. It resends the original request ID and values.
-- Use Horizon for the day, Canopy for the journal, Orbit for the week when numeric activities are configured, and Weave for life patterns.
+- Select the tree for Journal, the central lotus for Goals, or Week for dated records. Life Desk holds commitments and Observatory shows patterns.
 
-The preview uses fictional, session-only records. The four views are available for evaluation. Real-device and private workbook checks remain open. Adaptive recovery, Living Strata and Light Echoes remain evolving directions. 
+The preview uses fictional, session-only records. The [previous views](docs/UI_EXPERIENCE.md) remain available through direct links. Real-device and private workbook checks remain open. Adaptive recovery, Living Strata and Light Echoes remain evolving directions.
 ## The experience
 
 One home, one useful next action, a clear way back to life. A transparent context lens explains why a suggestion appears. Observation coverage measures available evidence, never personal worth. The larger universe is open to discovery, while navigation and essential controls remain predictable and accessible.

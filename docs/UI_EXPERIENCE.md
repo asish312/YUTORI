@@ -1,6 +1,12 @@
-# YUTORI — four views of one life
+# YUTORI dashboard
 
-[Today](https://asish312.github.io/YUTORI/?view=today) opens on Canopy for a new visitor. The app remembers a chosen view. The main site still starts at the three-world galaxy. All four Today views share a date. Tap open space or use Tab to reveal the controls. Tap near the bottom of the quiet scene or press C for Capture. Scroll for the selected view’s records. Horizon and Orbit include the daily review and week.
+[Today](https://asish312.github.io/YUTORI/) opens directly on the garden. Tap clear sky to hide or show controls. Select the tree to write in Journal or a domain light to see its records. A moving thread means the group has a recorded observation. The fraction counts activities with records among those scheduled or already recorded on the selected date. It measures coverage only.
+
+The lotus opens Life domains. Week shows recent dates. Capture opens the quick menu, with shortcuts beside it from the workbook. Life Desk opens commitments and Observatory opens comparisons. The logo opens [the universe](https://asish312.github.io/YUTORI/?view=universe).
+
+The foreground tree uses projected branch joints, individual petals and hanging lights rendered in Canvas. The mountain sky and shore are still artwork. Reduced motion freezes the scene.
+
+## Earlier views available by direct link
 
 | View | What to try |
 | --- | --- |

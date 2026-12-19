@@ -731,4 +731,4 @@ document.addEventListener('click', (e) => {
 });
 
 const entry = new URLSearchParams(location.search).get('view');
-if (standalone || (here === 'yutori' && demo && (!entry || entry === 'universe'))) enter();
+if (standalone || (here === 'yutori' && demo && entry === 'universe')) enter();

@@ -1,4 +1,4 @@
-import { dailyJourney } from '../../widgets/evidence-journey/index.mjs';
+import { dailyJourney, garden, domainMoments } from '../../widgets/evidence-journey/index.mjs';
 import { dayBrief } from '../../widgets/day-brief/index.mjs';
 import { mandala } from './mandala.mjs';
 import { el, button } from '../../shared/ui/index.mjs';
@@ -34,30 +34,34 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
   const opening = el('div', '', 'opening');
 
   opening.append(
-    dailyJourney(
-      snapshot,
-      explore,
-      capture,
-      (id) => {
-        const track = page.querySelector('.passage');
-        if (!track) return;
-        const input = track.querySelector('select');
-        if (id && input && input.value !== id) {
-          input.value = id;
-          input.dispatchEvent(new Event('change'));
-        }
-        track.scrollIntoView({
-          block: 'start',
-          behavior:
-            document.documentElement.dataset.motion === 'false' ||
-            matchMedia('(prefers-reduced-motion:reduce)').matches
-              ? 'instant'
-              : 'smooth'
-        });
-        input?.focus({ preventScroll: true });
-      },
-      journal
-    )
+    document.documentElement.dataset.world === 'Garden'
+      ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>
+          page.querySelector('.passage')?.scrollIntoView()
+        )
+      : dailyJourney(
+          snapshot,
+          explore,
+          capture,
+          (id) => {
+            const track = page.querySelector('.passage');
+            if (!track) return;
+            const input = track.querySelector('select');
+            if (id && input && input.value !== id) {
+              input.value = id;
+              input.dispatchEvent(new Event('change'));
+            }
+            track.scrollIntoView({
+              block: 'start',
+              behavior:
+                document.documentElement.dataset.motion === 'false' ||
+                matchMedia('(prefers-reduced-motion:reduce)').matches
+                  ? 'instant'
+                  : 'smooth'
+            });
+            input?.focus({ preventScroll: true });
+          },
+          journal
+        )
   );
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');

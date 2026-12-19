@@ -6,6 +6,10 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 
 ## Current handoff · start here
 
+- [x] Make the garden the default dashboard. Retain the previous four views on explicit links only. Use a wind-driven branching model for the foreground tree, with the existing mountain landscape behind it. Link the domain lights to source records and the lotus to goals. The browser smoke test checks motion, reduced motion, Capture and navigation.
+
+### Earlier releases
+
 - [x] Place the tree, light field and touch targets in the same scrolling stage. Use time for camera movement and particle motion.
 - [x] Restrict domain navigation to Orbit. Give Canopy journal actions, Horizon commitments and capture, and Weave a breath guide and dated comparisons. Keep controls hidden until interaction.
 - [x] Separate versioned preview artwork and test a scoped IndexedDB queue on a synthetic origin. Run `node tests/pilot-browser.mjs` with Playwright. The test covers offline enqueue, reload, another user, a lost response, retry, conflict quarantine and correction. The public demo remains session-only.

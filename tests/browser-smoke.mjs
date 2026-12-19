@@ -18,6 +18,39 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ headless: true });
 try {
+  const home = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const homeErrors = [];
+  home.on('pageerror', (e) => homeErrors.push(e.message));
+  await home.goto(url);
+  const tree = home.locator('.garden canvas');
+  await tree.waitFor();
+  assert.equal(await home.locator('.view-picker').count(), 0);
+  const sample = () => tree.evaluate((node) => node.toDataURL('image/jpeg', 0.3).slice(0, 18000));
+  await home.waitForTimeout(450);
+  const canopyFrame = await sample();
+  await home.waitForTimeout(500);
+  assert.ok(canopyFrame !== (await sample()), 'wind should change the canopy at rest');
+  await home.emulateMedia({ reducedMotion: 'reduce' });
+  await home.waitForTimeout(400);
+  const still = await sample();
+  await home.waitForTimeout(300);
+  assert.ok(still === (await sample()));
+  await home.locator('.garden-dock button').first().click();
+  await home.locator('.quick-list').waitFor();
+  await home.keyboard.press('Escape');
+  await home.locator('.garden-arc .pearl').first().click();
+  await home.locator('.history-panel[open]').waitFor();
+  await home.locator('.return-scene').click();
+  await home.locator('.garden .core').click();
+  assert.equal(await home.locator('.realm-map').evaluate((n) => n.open), true);
+  for (const [i, route] of ['life', 'rhythm', 'journal'].entries()) {
+    await home.goto(url);
+    await home.locator('.garden-nav button').nth(i).click();
+    await home.locator('html[data-route="' + route + '"]').waitFor();
+  }
+  assert.deepEqual(homeErrors, []);
+  await home.close();
+  console.log('Garden passed');
   const tour = await browser.newPage({
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
@@ -25,7 +58,7 @@ try {
   });
   const errors = [];
   tour.on('pageerror', (e) => errors.push(e.message));
-  await tour.goto(url);
+  await tour.goto(url + '?view=universe');
   const galaxy = tour.locator('#living-universe dialog');
   await galaxy.waitFor();
   assert.equal(await tour.locator('html').getAttribute('data-universe-open'), '');
@@ -54,8 +87,7 @@ try {
   );
   await links.first().tap();
   await galaxy.waitFor({ state: 'hidden' });
-  await tour.locator('.heartwood').first().waitFor();
-  await tour.touchscreen.tap(8, 160);
+  await tour.locator('.garden canvas').waitFor();
   await tour.getByRole('button', { name: 'YUTORI universe home' }).tap();
   await galaxy.locator('#rewind').tap();
   await galaxy.locator('#star').tap();
@@ -67,7 +99,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(url + '?view=today');
+    await page.goto(url + '?view=today&world=Canopy');
     await page.locator('.coverage-orbit').waitFor({ state: 'attached' });
     assert.equal(await page.locator('.living-sky, .living-horizon, .universe-stage').count(), 0);
     assert.equal(await page.locator('.realm-map').getAttribute('open'), null);
@@ -395,7 +427,7 @@ try {
       disconnect() {}
     };
   });
-  await waiting.goto(url + '?view=today');
+  await waiting.goto(url + '?view=today&world=Canopy');
   await waiting.locator('.heartwood').first().waitFor();
   await waiting.mouse.click(8, 160);
   for (const world of ['Horizon', 'Canopy', 'Orbit', 'Weave']) {
