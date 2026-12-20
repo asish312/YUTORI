@@ -1,4 +1,13 @@
-export { computeLivingSignals, stableDomainHue } from './signals.mjs';
+import { mapLivingSignals, pickDomainHue } from './signals.mjs';
+
+/** @param {import('../../../contracts/api.mjs').Snapshot|null} snapshot */
+export function computeLivingSignals(snapshot) {
+  return mapLivingSignals(snapshot);
+}
+/** @param {string} name */
+export function stableDomainHue(name) {
+  return pickDomainHue(name);
+}
 
 const rad = Math.PI / 180;
 /** Low precision solar and lunar elements around J2000. Local civil time is

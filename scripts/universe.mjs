@@ -22,7 +22,7 @@ function sync(path, begin, end, value) {
     value +
     '\n' +
     text.slice(text.indexOf(end));
-  if (next === text) return;
+  if (next.replaceAll('\r\n', '\n') === text.replaceAll('\r\n', '\n')) return;
   if (!process.argv.includes('--write')) throw Error('Stale universe in ' + path);
   writeFileSync(path, next);
 }

@@ -1,4 +1,6 @@
 import { dailyJourney, garden, domainMoments } from '../../widgets/evidence-journey/index.mjs';
+import { livingContinuum } from '../../widgets/living-continuum/index.mjs';
+import { computeLivingSignals, horizonClock } from '../../widgets/living-horizon/index.mjs';
 import { dayBrief } from '../../widgets/day-brief/index.mjs';
 import { mandala } from './mandala.mjs';
 import { el, button } from '../../shared/ui/index.mjs';
@@ -34,11 +36,21 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
   const opening = el('div', '', 'opening');
 
   opening.append(
-    document.documentElement.dataset.world === 'Garden'
-      ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>
-          page.querySelector('.passage')?.scrollIntoView()
+    document.documentElement.dataset.world === 'Continuum'
+      ? livingContinuum(
+          snapshot,
+          computeLivingSignals(snapshot),
+          horizonClock(new Date()),
+          capture,
+          desk,
+          explore,
+          journal
         )
-      : dailyJourney(
+      : document.documentElement.dataset.world === 'Garden'
+        ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>
+            page.querySelector('.passage')?.scrollIntoView()
+          )
+        : dailyJourney(
           snapshot,
           explore,
           capture,

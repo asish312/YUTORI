@@ -25,7 +25,7 @@ const SIGNAL_PATTERNS = {
 };
 
 /** @param {string} name */
-export function stableDomainHue(name) {
+export function pickDomainHue(name) {
   let hash = 0;
   for (const ch of name.trim().toLowerCase()) {
     hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) | 0;
@@ -70,7 +70,7 @@ function classifyActivity(activity) {
 }
 
 /** @param {Snapshot|null} snapshot @returns {LivingSignals} */
-export function computeLivingSignals(snapshot) {
+export function mapLivingSignals(snapshot) {
   const channels = {
     sleep: emptyChannel(),
     movement: emptyChannel(),
@@ -97,7 +97,7 @@ export function computeLivingSignals(snapshot) {
     const dom = domains.get(key) || {
       id: key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'observations',
       label,
-      hue: stableDomainHue(label),
+      hue: pickDomainHue(label),
       observed: 0,
       total: 0,
       zeroCount: 0,

@@ -118,9 +118,10 @@ export function space() {
     sessionStorage.setItem('yutori-arrived', '1');
   } catch {}
   document.documentElement.dataset.entering = String(entering);
-  let world = 'Garden';
+  let world = 'Continuum';
   const requested = new URLSearchParams(location.search).get('world');
-  if (requested && validWorld(requested) === requested) world = requested;
+  if (requested === 'Garden' || (requested && validWorld(requested) === requested))
+    world = requested;
   document.documentElement.dataset.world = world;
 
   const media = matchMedia('(prefers-reduced-motion: reduce)');
