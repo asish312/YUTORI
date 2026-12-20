@@ -5310,7 +5310,18 @@ dialog.compact-sheet.daylight :focus-visible {
   display: none;
 }
 :root[data-world='Continuum'][data-route='today'] .review {
-  background: linear-gradient(180deg, rgba(4, 8, 18, 0) 0%, rgba(4, 8, 18, 0.72) 120px);
+  background: linear-gradient(
+    180deg,
+    rgba(6, 12, 26, 0) 0%,
+    rgba(6, 12, 26, 0.42) 64px,
+    rgba(4, 8, 18, 0.86) 180px
+  );
+  border-radius: 24px 24px 0 0;
+}
+:root[data-world='Continuum'][data-route='today'] .daily-observations,
+:root[data-world='Continuum'][data-route='today'] .realm-map,
+:root[data-world='Continuum'][data-route='today'] .passage {
+  background: rgba(4, 8, 18, 0.86);
 }
 :root[data-world='Continuum'][data-route='today'] .review,
 :root[data-world='Continuum'][data-route='today'] .daily-observations,

@@ -8,12 +8,21 @@ function getState(day) {
     c.cfg.YUTORI_CONTRACT === '0.2-staging' &&
     yBool_(c.cfg.SYSTEM_ENABLED) &&
     !yBool_(c.cfg.DRY_RUN_MODE);
-  if (writable)
+  const tasks = readCommitments_(c, day);
+  if (writable) {
     worldSync_('habit', () =>
       accepted
         .filter((row) => row.event_type === 'ACTIVITY_COMPLETION' && row.local_date <= c.today)
         .map((row) => row.local_date)
     );
+    if (typeof worldPulse_ === 'function')
+      worldPulse_('yutori', () => ({
+        openCount: tasks.filter((t) => t.status === 'OPEN').length,
+        habitObservedToday: accepted.some(
+          (row) => row.event_type === 'ACTIVITY_COMPLETION' && row.local_date === c.today
+        )
+      }));
+  }
   return {
     mode: 'live',
     day,
@@ -25,7 +34,7 @@ function getState(day) {
     guide: day === c.today ? personalGuide_(c, accepted, writable) : null,
     tasksEnabled: yBool_(c.cfg.FEATURE_TASKS_FOCUS_ENABLED),
     activities: c.activities.map((activity) => ({ ...activity, ...yAggregate_(activity, events) })),
-    tasks: readCommitments_(c, day),
+    tasks,
     events: events
       .map((row) => ({
         id: row.event_id,
