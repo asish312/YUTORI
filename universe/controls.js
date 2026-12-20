@@ -147,10 +147,12 @@ events = events
 // Summary data is never written to local storage or a query string.
 const imported = [];
 for (const kind of ['habit', 'memory', 'win']) {
-  for (const iso of Array.isArray(linked[kind]) ? linked[kind] : []) {
+  for (const iso of new Set(Array.isArray(linked[kind]) ? linked[kind] : [])) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
     const day = (Date.parse(iso + 'T00:00:00Z') - epoch) / 86400000;
-    if (Number.isInteger(day) && day >= 0 && day <= today) imported.push({ kind, day });
+    if (Number.isInteger(day) && day >= 0 && day <= today &&
+        new Date(epoch + day * 86400000).toISOString().slice(0, 10) === iso)
+      imported.push({ kind, day });
   }
 }
 // Fictional session data makes Replay explorable on the review site alone.
@@ -170,11 +172,38 @@ if (preview) {
     imported.push({ kind, day: Math.floor(((i + 1) * today) / 11) });
   }
 }
-let history;
+let history, all, recordedDays;
+const earlier = get('#earlier'), later = get('#later'), replay = get('#play');
+const position = day => ((day / Math.max(1, today)) * 308 + 6).toFixed(1);
+const isoDay = day => new Date(epoch + day * 86400000).toISOString().slice(0, 10);
+// One mark per lane and date. Synced dates are evidence of activity, not record counts.
+function indexDays() {
+  const lanes = { habit: [7, '#f6c473'], memory: [13, '#8de0ff'], win: [19, '#ffe699'] };
+  const unique = new Map();
+  for (const event of [...imported, ...events]) unique.set(event.kind + event.day, event);
+  all = [...unique.values()].sort((a,b) => a.day - b.day);
+  recordedDays = [...new Set(all.map(event => event.day))];
+  const dots = all.map(({day,kind}) => {
+    const [y, color] = lanes[kind];
+    return '<circle cx="' + position(day) + '" cy="' + y + '" r="2.2" fill="' + color + '"/>';
+  });
+  get('#timeline').innerHTML =
+    '<path d="M6 7H314M6 13H314M6 19H314" stroke="#ffffff20"/>' + dots.join('') +
+    '<path id="cursor" d="M0 2V24" stroke="#ffe4a7" stroke-width="1.4"/>';
+}
+indexDays();
+function stopReplay() {
+  playing = 0;
+  replay.textContent = still() ? 'Today' : 'Replay';
+}
+function jump(day) {
+  stopReplay();
+  date.value = day;
+  selectDay();
+}
 function selectDay() {
-  const day = Number(date.value),
-    all = [...events, ...imported].sort((a, b) => a.day - b.day),
-    items = all.filter((e) => e.day <= day);
+  const day = Number(date.value);
+  const items = all.filter(e => e.day <= day);
   const stars = items.filter((e) => e.kind === 'memory');
   const habits = items.filter((e) => e.kind === 'habit').length;
   const wins = items.filter((e) => e.kind === 'win').length;
@@ -193,38 +222,37 @@ function selectDay() {
     day: 'numeric',
     year: 'numeric'
   });
-  const parts = [];
-  if (habits) parts.push(habits + (habits === 1 ? ' habit' : ' habits'));
-  if (stars.length) parts.push(stars.length + (stars.length === 1 ? ' memory' : ' memories'));
-  if (wins) parts.push(wins + (wins === 1 ? ' win' : ' wins'));
-  get('#day').textContent = formatted + ' · ' + (parts.length ? parts.join(' · ') : 'No moments yet');
-  const tl = get('#timeline');
-  if (tl) {
-    const span = Math.max(1, today);
-    const markerX = ((day / span) * 308 + 6).toFixed(1);
-    const lane = { habit: 7, memory: 13, win: 19 };
-    const hue = { habit: '#f6c473', memory: '#8de0ff', win: '#ffe699' };
-    const dots = all
-      .map((e) => {
-        const cx = ((e.day / span) * 308 + 6).toFixed(1);
-        const cy = lane[e.kind] || 13;
-        const op = e.day <= day ? '0.95' : '0.24';
-        return '<circle cx="' + cx + '" cy="' + cy + '" r="2.2" fill="' + (hue[e.kind] || '#dce9ff') + '" fill-opacity="' + op + '"/>';
-      })
-      .join('');
-    tl.innerHTML =
-      '<line x1="6" y1="13" x2="314" y2="13" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>' +
-      dots +
-      '<line x1="' + markerX + '" y1="2" x2="' + markerX + '" y2="24" stroke="rgba(255,228,167,0.85)" stroke-width="1.2"/>';
+  const kinds = items.filter(e => e.day === day).map(e => e.kind);
+  const detail = kinds.length ? kinds.join(' · ') : 'No marks';
+  const label = formatted + ' · ' + detail;
+  date.setAttribute('aria-valuetext', label);
+  get('#day').textContent = label;
+  get('#summary').textContent = 'Days through this date · Habit ' + habits +
+    ' · Memory ' + stars.length + ' · Win ' + wins;
+  get('#cursor').setAttribute('transform', 'translate(' + position(day) + ' 0)');
+  const previous = recordedDays.findLast(d => d < day);
+  const next = recordedDays.find(d => d > day);
+  earlier.disabled = previous === undefined;
+  later.disabled = next === undefined;
+  earlier.onclick = () => jump(previous);
+  later.onclick = () => jump(next);
+  replay.disabled = still() ? day === today : !recordedDays.length || !today;
+  get('#day').setAttribute('aria-live', playing ? 'off' : 'polite');
+  for (const kind of ['memory','habit','win']) {
+    const mark = get(kind === 'memory' ? '#star' : '#' + kind);
+    mark.disabled = kinds.includes(kind) || events.length >= 730;
+    mark.title = kinds.includes(kind) ? 'Already marked on this date' : 'Mark ' + kind + ' here';
   }
   get('#undo').disabled = !events.length;
   refresh();
 }
 function record(kind) {
+  stopReplay();
   revealUntil = t + 4;
   if (kind === 'undo') events.pop();
   else if (events.length < 730) events.push({ day: Number(date.value), kind });
   else return;
+  indexDays();
   const persistent = write(historyKey, events) && !demo;
   get('#privacy').textContent = persistent
     ? 'Only dates and types are saved in this browser. Undo removes the last entry.'
@@ -243,13 +271,13 @@ get('#star').onclick = () => record('memory');
 get('#habit').onclick = () => record('habit');
 get('#win').onclick = () => record('win');
 get('#undo').onclick = () => record('undo');
-date.oninput = () => {
-  playing = 0;
-  selectDay();
-};
-get('#play').onclick = () => {
+date.oninput = () => jump(Number(date.value));
+replay.onclick = () => {
+  if (still()) return jump(today);
+  if (playing) return jump(Number(date.value));
   playing = performance.now();
-  date.value = 0;
+  replay.textContent = 'Pause';
+  date.value = recordedDays[0];
   selectDay();
 };
 function chime(i) {
@@ -335,9 +363,12 @@ function render(ms) {
   }
   if (playing) {
     const f = clamp((ms - playing) / 9000);
-    date.value = Math.round(today * f);
-    if (f === 1) playing = 0;
-    selectDay();
+    const day = Math.round(recordedDays[0] + (today - recordedDays[0]) * f);
+    if (f === 1 || quiet) jump(quiet ? Number(date.value) : today);
+    else if (day !== Number(date.value)) {
+      date.value = day;
+      selectDay();
+    }
   }
   if (quiet) intro = 1;
   if (intro < 1) intro = clamp((ms - start) / 2700);
@@ -446,7 +477,23 @@ window.addEventListener('pageshow', (event) => {
 });
 function show(next) {
   if (flight) return;
-  playing = 0;
+  stopReplay();
+  if (next === album) {
+    const threads = get('#threads');
+    const local = here === 'family' && !standalone;
+    const link = local ? '' : worldDestination('family', 'threads');
+    threads.hidden = local ? !host.hasAttribute('data-threads') : !link;
+    threads.href = link || '#';
+    threads.target = local ? '_self' : anchors[keys.indexOf('family')].target;
+    threads.textContent = local ? 'Life Threads' : 'Life Threads ↗︎';
+    threads.onclick = local ? e => {
+      e.preventDefault();
+      show(null);
+      leave();
+      document.dispatchEvent(new Event('openthreads'));
+    } : null;
+    selectDay();
+  }
   if (panel === album && next !== album) {
     date.value = today;
     selectDay();
@@ -608,6 +655,18 @@ form.onsubmit = (e) => {
   }
   show(null);
 };
+get('#close').hidden = standalone;
+get('#close').onclick = () => {
+  show(null);
+  leave();
+};
+get('#open-day').hidden = here !== 'yutori' || standalone;
+get('#open-day').onclick = () => {
+  const day = isoDay(Number(date.value));
+  show(null);
+  leave();
+  document.dispatchEvent(new CustomEvent('rewindday', { detail: day }));
+};
 get('#zen').onclick = () => setZen(true);
 quick.onclick = () => show(panel === routes ? null : routes);
 get('#moon').onclick = rewind.onclick = () => show(panel === album ? null : album);
@@ -689,7 +748,10 @@ document.addEventListener('visibilitychange', () => {
   last = 0;
   refresh();
 });
-reduce.addEventListener('change', refresh);
+reduce.addEventListener('change', () => {
+  if (panel === album) jump(Number(date.value));
+  else refresh();
+});
 async function enter() {
   if (opened) return;
   const id = ++token;

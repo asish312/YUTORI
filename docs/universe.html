@@ -31,6 +31,21 @@ button:hover,a:hover{opacity:1;background:#abceff14}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 #quick svg{width:30px;height:22px;color:#ffeac0}
 #album,#routes{z-index:5;max-height:calc(100% - 128px);overflow-y:auto;overflow-x:hidden;position:absolute;left:50%;bottom:64px;transform:translateX(-50%);padding:18px 22px;width:min(92%,390px);border:1px solid #ffffff24;border-radius:22px;background:#060a14ee;box-shadow:0 15px 50px #0009}
+#album{font-size:14px;overscroll-behavior:contain}
+#album h2{font-size:24px;margin-bottom:10px}
+#day{font-size:16px;color:#ffebc2;margin:4px 0}
+#summary{margin:0 0 12px}
+#timeline{stroke:none}
+#album #date{margin-inline:0;padding-inline:0}
+#album .buttons:not(.actions){display:grid;grid-template-columns:1fr 1fr}
+#album button,#album a{min-height:42px;display:grid;place-items:center;text-align:center}
+#album button:disabled{opacity:.42;cursor:default}
+#album .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#album .steps button{padding:6px 2px;font-size:13px}
+#album .actions{margin:10px 0;border-block:1px solid #cfdeff24;padding:5px 0;justify-content:space-evenly;color:#aadaff}
+#album .actions:has(> [hidden]:first-child + [hidden]){display:none}
+#album .actions button{border:none;padding:0 4px}
+#album .buttons:not(.actions) button{flex:auto;padding:8px 10px}
 #routes{padding:8px;width:min(90%,260px)}
 #routes a{display:flex;align-items:center;gap:16px;border-radius:14px;padding:14px}
 #routes a:before{content:'';background:currentColor;box-shadow:0 0 12px;border-radius:50%;width:7px;height:7px}
@@ -57,7 +72,7 @@ small,output{display:block;color:#c0c9d9;margin:10px 0}
 #worlds span small{display:block;margin:0;position:absolute;top:calc(50% + .85em);font:9px/1.1 system-ui;letter-spacing:.11em;color:#b0bccb}
 #worlds a[data-lit] span,#worlds a:focus-visible span{opacity:1;pointer-events:auto;letter-spacing:.12em}
 header,footer{opacity:0;transition:opacity .4s}
-dialog[data-ready] :is(header,footer){opacity:.38}
+dialog[data-ready] :is(header,footer){opacity:.62}
 dialog[data-ready] :is(header,footer):is(:hover,:focus-within){opacity:1}
 dialog[data-ready] :is(header,footer) button{opacity:1}
 @media(max-width:550px),(max-height:499px){#worlds span{font-size:10px;letter-spacing:.12em}#worlds span small{font-size:8px}}
@@ -78,6 +93,7 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
  </div>
  <header>
   <button id="zen" aria-label="Zen mode" title="Zen mode"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="2"/></svg></button>
+  <button id="close" aria-label="Close Galaxy" title="Close Galaxy"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
   <button id="settings" aria-label="Universe settings" title="Universe settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11.4" ry="3" transform="rotate(-35 12 12)"/><circle cx="18" cy="4" r="1.3"/></svg></button>
  </header>
  <footer>
@@ -85,9 +101,22 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
   <button id="quick" aria-label="Switch worlds" aria-expanded="false" title="Switch worlds"><svg viewBox="0 0 32 20" fill="currentColor"><circle cx="5" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><circle cx="27" cy="10" r="2"/></svg></button>
  </footer>
  <nav id="routes" aria-label="Quick destinations" hidden></nav>
- <section id="album" hidden><h2>Rewind your year</h2>
-  <input type="range" id="date" min="0" aria-label="Day of year"><svg id="timeline" viewBox="0 0 320 26" style="width:100%;height:26px;display:block;margin:6px 0 0" aria-hidden="true"></svg><div style="display:flex;gap:12px;font-size:11px;color:#b8c4d9;margin:2px 0 6px" aria-hidden="true"><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#f6c473;margin-right:4px;vertical-align:middle"></i>Habit</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8de0ff;margin-right:4px;vertical-align:middle"></i>Memory</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffe699;margin-right:4px;vertical-align:middle"></i>Win</span></div><output id="day"></output>
-  <div class="buttons"><button id="play">Replay</button><button id="star">Add a memory</button><button id="habit">Habit</button><button id="win">Financial win</button><button id="undo">Undo</button></div>
+ <section id="album" hidden aria-label="Rewind your year"><h2>Rewind your year</h2>
+  <output for="date" id="day"></output>
+  <small id="summary"></small>
+  <input type="range" id="date" min="0" aria-label="Day of year"><svg id="timeline" viewBox="0 0 320 26" style="width:100%;height:26px;display:block;margin:6px 0 0" aria-hidden="true"></svg><div style="display:flex;gap:12px;font-size:11px;color:#b8c4d9;margin:2px 0 6px" aria-hidden="true"><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#f6c473;margin-right:4px;vertical-align:middle"></i>Habit</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8de0ff;margin-right:4px;vertical-align:middle"></i>Memory</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffe699;margin-right:4px;vertical-align:middle"></i>Win</span></div>
+  <div class="steps">
+    <button id="earlier" aria-label="Previous recorded day">‹ Earlier</button>
+    <button id="play">Replay</button>
+    <button id="later" aria-label="Next recorded day">Later ›</button>
+  </div>
+  <div class="buttons actions">
+    <button id="open-day" hidden>Open this day</button>
+    <a id="threads" hidden rel="noopener noreferrer">Life Threads ↗︎</a>
+  </div>
+  <div class="buttons" role="group" aria-label="Mark this date in this browser">
+    <button id="star">+ Memory</button><button id="habit">+ Habit</button><button id="win">+ Win</button><button id="undo">Undo</button>
+  </div>
   <small id="privacy"></small>
  </section>
  <form hidden>
@@ -1527,10 +1556,12 @@ events = events
 // Summary data is never written to local storage or a query string.
 const imported = [];
 for (const kind of ['habit', 'memory', 'win']) {
-  for (const iso of Array.isArray(linked[kind]) ? linked[kind] : []) {
+  for (const iso of new Set(Array.isArray(linked[kind]) ? linked[kind] : [])) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
     const day = (Date.parse(iso + 'T00:00:00Z') - epoch) / 86400000;
-    if (Number.isInteger(day) && day >= 0 && day <= today) imported.push({ kind, day });
+    if (Number.isInteger(day) && day >= 0 && day <= today &&
+        new Date(epoch + day * 86400000).toISOString().slice(0, 10) === iso)
+      imported.push({ kind, day });
   }
 }
 // Fictional session data makes Replay explorable on the review site alone.
@@ -1550,11 +1581,38 @@ if (preview) {
     imported.push({ kind, day: Math.floor(((i + 1) * today) / 11) });
   }
 }
-let history;
+let history, all, recordedDays;
+const earlier = get('#earlier'), later = get('#later'), replay = get('#play');
+const position = day => ((day / Math.max(1, today)) * 308 + 6).toFixed(1);
+const isoDay = day => new Date(epoch + day * 86400000).toISOString().slice(0, 10);
+// One mark per lane and date. Synced dates are evidence of activity, not record counts.
+function indexDays() {
+  const lanes = { habit: [7, '#f6c473'], memory: [13, '#8de0ff'], win: [19, '#ffe699'] };
+  const unique = new Map();
+  for (const event of [...imported, ...events]) unique.set(event.kind + event.day, event);
+  all = [...unique.values()].sort((a,b) => a.day - b.day);
+  recordedDays = [...new Set(all.map(event => event.day))];
+  const dots = all.map(({day,kind}) => {
+    const [y, color] = lanes[kind];
+    return '<circle cx="' + position(day) + '" cy="' + y + '" r="2.2" fill="' + color + '"/>';
+  });
+  get('#timeline').innerHTML =
+    '<path d="M6 7H314M6 13H314M6 19H314" stroke="#ffffff20"/>' + dots.join('') +
+    '<path id="cursor" d="M0 2V24" stroke="#ffe4a7" stroke-width="1.4"/>';
+}
+indexDays();
+function stopReplay() {
+  playing = 0;
+  replay.textContent = still() ? 'Today' : 'Replay';
+}
+function jump(day) {
+  stopReplay();
+  date.value = day;
+  selectDay();
+}
 function selectDay() {
-  const day = Number(date.value),
-    all = [...events, ...imported].sort((a, b) => a.day - b.day),
-    items = all.filter((e) => e.day <= day);
+  const day = Number(date.value);
+  const items = all.filter(e => e.day <= day);
   const stars = items.filter((e) => e.kind === 'memory');
   const habits = items.filter((e) => e.kind === 'habit').length;
   const wins = items.filter((e) => e.kind === 'win').length;
@@ -1573,38 +1631,37 @@ function selectDay() {
     day: 'numeric',
     year: 'numeric'
   });
-  const parts = [];
-  if (habits) parts.push(habits + (habits === 1 ? ' habit' : ' habits'));
-  if (stars.length) parts.push(stars.length + (stars.length === 1 ? ' memory' : ' memories'));
-  if (wins) parts.push(wins + (wins === 1 ? ' win' : ' wins'));
-  get('#day').textContent = formatted + ' · ' + (parts.length ? parts.join(' · ') : 'No moments yet');
-  const tl = get('#timeline');
-  if (tl) {
-    const span = Math.max(1, today);
-    const markerX = ((day / span) * 308 + 6).toFixed(1);
-    const lane = { habit: 7, memory: 13, win: 19 };
-    const hue = { habit: '#f6c473', memory: '#8de0ff', win: '#ffe699' };
-    const dots = all
-      .map((e) => {
-        const cx = ((e.day / span) * 308 + 6).toFixed(1);
-        const cy = lane[e.kind] || 13;
-        const op = e.day <= day ? '0.95' : '0.24';
-        return '<circle cx="' + cx + '" cy="' + cy + '" r="2.2" fill="' + (hue[e.kind] || '#dce9ff') + '" fill-opacity="' + op + '"/>';
-      })
-      .join('');
-    tl.innerHTML =
-      '<line x1="6" y1="13" x2="314" y2="13" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>' +
-      dots +
-      '<line x1="' + markerX + '" y1="2" x2="' + markerX + '" y2="24" stroke="rgba(255,228,167,0.85)" stroke-width="1.2"/>';
+  const kinds = items.filter(e => e.day === day).map(e => e.kind);
+  const detail = kinds.length ? kinds.join(' · ') : 'No marks';
+  const label = formatted + ' · ' + detail;
+  date.setAttribute('aria-valuetext', label);
+  get('#day').textContent = label;
+  get('#summary').textContent = 'Days through this date · Habit ' + habits +
+    ' · Memory ' + stars.length + ' · Win ' + wins;
+  get('#cursor').setAttribute('transform', 'translate(' + position(day) + ' 0)');
+  const previous = recordedDays.findLast(d => d < day);
+  const next = recordedDays.find(d => d > day);
+  earlier.disabled = previous === undefined;
+  later.disabled = next === undefined;
+  earlier.onclick = () => jump(previous);
+  later.onclick = () => jump(next);
+  replay.disabled = still() ? day === today : !recordedDays.length || !today;
+  get('#day').setAttribute('aria-live', playing ? 'off' : 'polite');
+  for (const kind of ['memory','habit','win']) {
+    const mark = get(kind === 'memory' ? '#star' : '#' + kind);
+    mark.disabled = kinds.includes(kind) || events.length >= 730;
+    mark.title = kinds.includes(kind) ? 'Already marked on this date' : 'Mark ' + kind + ' here';
   }
   get('#undo').disabled = !events.length;
   refresh();
 }
 function record(kind) {
+  stopReplay();
   revealUntil = t + 4;
   if (kind === 'undo') events.pop();
   else if (events.length < 730) events.push({ day: Number(date.value), kind });
   else return;
+  indexDays();
   const persistent = write(historyKey, events) && !demo;
   get('#privacy').textContent = persistent
     ? 'Only dates and types are saved in this browser. Undo removes the last entry.'
@@ -1623,13 +1680,13 @@ get('#star').onclick = () => record('memory');
 get('#habit').onclick = () => record('habit');
 get('#win').onclick = () => record('win');
 get('#undo').onclick = () => record('undo');
-date.oninput = () => {
-  playing = 0;
-  selectDay();
-};
-get('#play').onclick = () => {
+date.oninput = () => jump(Number(date.value));
+replay.onclick = () => {
+  if (still()) return jump(today);
+  if (playing) return jump(Number(date.value));
   playing = performance.now();
-  date.value = 0;
+  replay.textContent = 'Pause';
+  date.value = recordedDays[0];
   selectDay();
 };
 function chime(i) {
@@ -1715,9 +1772,12 @@ function render(ms) {
   }
   if (playing) {
     const f = clamp((ms - playing) / 9000);
-    date.value = Math.round(today * f);
-    if (f === 1) playing = 0;
-    selectDay();
+    const day = Math.round(recordedDays[0] + (today - recordedDays[0]) * f);
+    if (f === 1 || quiet) jump(quiet ? Number(date.value) : today);
+    else if (day !== Number(date.value)) {
+      date.value = day;
+      selectDay();
+    }
   }
   if (quiet) intro = 1;
   if (intro < 1) intro = clamp((ms - start) / 2700);
@@ -1826,7 +1886,23 @@ window.addEventListener('pageshow', (event) => {
 });
 function show(next) {
   if (flight) return;
-  playing = 0;
+  stopReplay();
+  if (next === album) {
+    const threads = get('#threads');
+    const local = here === 'family' && !standalone;
+    const link = local ? '' : worldDestination('family', 'threads');
+    threads.hidden = local ? !host.hasAttribute('data-threads') : !link;
+    threads.href = link || '#';
+    threads.target = local ? '_self' : anchors[keys.indexOf('family')].target;
+    threads.textContent = local ? 'Life Threads' : 'Life Threads ↗︎';
+    threads.onclick = local ? e => {
+      e.preventDefault();
+      show(null);
+      leave();
+      document.dispatchEvent(new Event('openthreads'));
+    } : null;
+    selectDay();
+  }
   if (panel === album && next !== album) {
     date.value = today;
     selectDay();
@@ -1988,6 +2064,18 @@ form.onsubmit = (e) => {
   }
   show(null);
 };
+get('#close').hidden = standalone;
+get('#close').onclick = () => {
+  show(null);
+  leave();
+};
+get('#open-day').hidden = here !== 'yutori' || standalone;
+get('#open-day').onclick = () => {
+  const day = isoDay(Number(date.value));
+  show(null);
+  leave();
+  document.dispatchEvent(new CustomEvent('rewindday', { detail: day }));
+};
 get('#zen').onclick = () => setZen(true);
 quick.onclick = () => show(panel === routes ? null : routes);
 get('#moon').onclick = rewind.onclick = () => show(panel === album ? null : album);
@@ -2069,7 +2157,10 @@ document.addEventListener('visibilitychange', () => {
   last = 0;
   refresh();
 });
-reduce.addEventListener('change', refresh);
+reduce.addEventListener('change', () => {
+  if (panel === album) jump(Number(date.value));
+  else refresh();
+});
 async function enter() {
   if (opened) return;
   const id = ++token;

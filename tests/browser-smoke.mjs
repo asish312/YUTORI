@@ -76,6 +76,7 @@ try {
   });
   const errors = [];
   tour.on('pageerror', (e) => errors.push(e.message));
+  await tour.clock.setFixedTime(new Date('2026-05-10T12:00:00Z'));
   await tour.goto(url + '?view=universe');
   const galaxy = tour.locator('#living-universe dialog');
   await galaxy.waitFor();
@@ -115,7 +116,33 @@ try {
   await tour.locator('.continuum-actions').getByText('Galaxy').tap();
   await galaxy.locator('#rewind').tap();
   await galaxy.locator('#star').tap();
-  assert.match(await galaxy.locator('#day').innerText(), /1 memory/);
+  const range = galaxy.locator('#date');
+  const end = await range.inputValue();
+  assert.match(await galaxy.locator('#day').innerText(), /memory/);
+  assert.ok(await galaxy.locator('#star').isDisabled());
+  assert.equal(await galaxy.locator('#play').innerText(), 'Today');
+  assert.match(await galaxy.locator('#threads').getAttribute('href'), /\?intent=threads$/);
+  await range.press('Home');
+  assert.match(await galaxy.locator('#day').innerText(), /No marks/);
+  await galaxy.locator('#habit').tap();
+  await galaxy.locator('#later').tap();
+  assert.equal(await range.inputValue(), end);
+  assert.doesNotMatch(await galaxy.locator('#day').innerText(), /habit/);
+  assert.match(await galaxy.locator('#summary').innerText(), /Habit 1 · Memory 1/);
+  await galaxy.locator('#earlier').tap();
+  assert.equal(await range.inputValue(), '0');
+  await galaxy.locator('#undo').tap();
+  assert.equal(await galaxy.locator('#timeline circle').count(), 1);
+  assert.ok(
+    await galaxy.locator('#album').evaluate((node) => node.scrollWidth <= node.clientWidth)
+  );
+  await galaxy.locator('#open-day').tap();
+  await galaxy.waitFor({ state: 'hidden' });
+  await tour.locator('main[data-day="2026-01-01"]').waitFor();
+  assert.equal(tour.url(), url + '/?view=universe');
+  await tour.locator('.continuum-actions').getByText('Galaxy').tap();
+  await galaxy.locator('#close').tap();
+  await galaxy.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
   await tour.close();
 

@@ -38,7 +38,7 @@ for (const [w, h, inset = 6] of [
   const widths = w > 1100 ? [107, 198, 102] : [82, 139, 82];
   const ui = {
     footer: { x: h < 500 ? w * 0.03 + 45.5 : w / 2, y: h - inset - 22, w: 91, h: 44 },
-    header: { x: w * 0.97 - 45.5, y: 31, w: 91, h: 44 }
+    header: { x: w * 0.97 - 69, y: 31, w: 138, h: 44 }
   };
   const overlaps = (l, o, offset = 0) =>
     Math.abs(l.y - o.y) < (l.h + o.h) / 2 - offset &&

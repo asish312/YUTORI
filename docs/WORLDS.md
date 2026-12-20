@@ -2,9 +2,12 @@
 
 Use the ringed planet in any app's top bar to open the galaxy. Select the Sun for YUTORI, Earth for GrowingTogether or the golden ringed world for FINORA. The three dots offer stationary shortcuts. Your current world resumes in place. Selecting another world uses the same tab. Save any unfinished edits before switching. The sandboxed private app uses a top-level link activated directly by your tap.
 
-YUTORI begins on black and opens the galaxy. Private access checks still run before entry. Use `?view=today` to go straight to the desk. Direct app views take precedence. Tap, scroll or press a key to skip the 2.7-second eclipse opening. Repeat visits in this tab fade in over 600 ms. Hover, focus, or tap empty space to reveal world names. Drag the sky to move the planets. Choose the framed circle for Zen mode and tap anywhere to come back. System reduced motion is respected.
+YUTORI opens Today. Private access checks still run before entry. Select Galaxy or use `?view=universe` to zoom out. Close Galaxy to return to the same screen. Direct app views take precedence. Tap, scroll or press a key to skip the 2.7-second eclipse opening. Repeat visits in this tab fade in over 600 ms. Hover, focus, or tap empty space to reveal world names. Drag the sky to move the planets. Choose the framed circle for Zen mode and tap anywhere to come back. System reduced motion is respected.
 
-The silver Moon opens Rewind. Pick a date to add a manual memory, habit or financial win. The clock offers the same shortcut. Replay runs from January through today. Only dates and categories enter the sky. Each private app stores manual entries in that browser origin, where another person using the profile could see them. The demos use tab storage. The Cloud review also includes ten example moments.
+The silver Moon and the clock both open **Rewind**. Drag the slider or use Earlier and Later to skip to recorded dates. The first line shows marks on the selected date. The totals count distinct days per category from January through that date. Replay starts at the first marked day. With reduced motion, Today returns to the end without animation.
+
+- **Open this day** loads the date inside YUTORI. **Life Threads** opens the family view without passing the selected date. A current care reminder on Today links to Care instead. An unconfigured private shortcut opens Galaxy.
+- **+ Memory**, **+ Habit** and **+ Win** mark a day locally. Undo affects only local additions. Private marks persist in this browser profile and may be visible to others who share it. Demos use tab storage. These controls never write to a workbook.
 
 | Home for each record | What belongs here |
 | --- | --- |
@@ -51,28 +54,25 @@ This feature starts disabled. Navigation works independently. The source workboo
 
 1. In the library's Script Properties set `WORLD_SYNC_EMAIL` to the one Google account authorized to see all three worlds. Save a version. Share the library only with the trusted owner.
 2. Add that version to each participating app under **Libraries** with the identifier `UniverseSky`. Set `WORLD_SYNC_EMAIL` in each participating app to the same account. Leave it unset on any project that should stay independent.
-3. Stage each app using its normal permissions. Load YUTORI in a write-enabled staging workbook, the GrowingTogether home view with personal information enabled, and a full current-period FINORA dashboard with income visible. Reload the universe to read the latest available dates.
-4. To disable sync remove the property or library. Delete `SKY_habit`, `SKY_memory` and `SKY_win` in the library's properties to erase prior snapshots. Removing an app's permission does not erase earlier contributions. A year change filters earlier dates on read.
+3. Stage YUTORI with a write-enabled staging workbook and GrowingTogether with personal information enabled. Reload to read the latest available dates. Leave FINORA unchanged while Gate 0 is closed.
+4. To disable sync remove the property or library. Delete `SKY_habit`, `SKY_memory`, `SKY_win`, `PULSE_yutori`, `PULSE_family` and `PULSE_finora` in the library's properties to erase prior snapshots. Removing an app's permission does not erase earlier contributions. A year change filters earlier dates on read.
 
-The library keeps a deduplicated list of dates for each category and the account owning the snapshot. It records completed activity days, dated family memories, and the first day a fully funded reserve goal was observed. No titles, notes, health values, amounts or record IDs are sent. A missing library, missing Google identity or mismatched address skips sync. If using the library, make sure all participating project editors are trusted. Verify access with both the owner and a denied account before rollout.
+The library keeps a deduplicated list of dates for each category and the account owning the snapshot. The current integration shares activity and family memory dates. The optional daily status includes an activity flag, open count and care reminder flag. Only status stamped with the current UTC date is read. FINORA status publication is deferred. No titles, notes, health values, amounts or record IDs are sent. A missing library, missing Google identity or mismatched address skips sync. If using the library, make sure all participating project editors are trusted. Verify access with both the owner and a denied account before rollout.
 
 ## Maintain one component
 
 Edit the files in `YUTORI/universe/`. They provide the map, link settings, JavaScript and server helpers. The [imagery credits and rendering notes](../universe/textures/README.md) cover NASA, ESO and Solar System Scope. Each app embeds a generated copy so a remote script cannot inspect private records or unexpectedly change a release. The only handwritten integration in each app is the trigger, settings entry and server connection.
 
-With all three repositories checked out side by side, run these commands from YUTORI.
+With YUTORI and GrowingTogether checked out side by side, run these commands from YUTORI. Use the family-only sync while Gate 0 is closed.
 
 ```sh
 npm run build
-node scripts/universe.mjs --siblings --write
-node scripts/universe.mjs --siblings
+node scripts/universe.mjs --family --write
+node scripts/universe.mjs --family
 npm run validate
-node universe/orbits.test.mjs
-node universe/bridge.test.mjs
 (cd ../GrowingTogether && npm test && npm run validate && node scripts/build-demo.mjs)
-(cd ../FINORA-Living-World && node tests/mobile-app/companion.test.js && node --test tests/demo/*.test.cjs && node scripts/build-demo.cjs)
 ```
 
-The command without `--write` detects drift. Each repository can still build independently. Review the generated diffs and release the apps separately. For private staging, update each project's complete deployment files together, using YUTORI's `apps-script/`, GrowingTogether's `src/` and FINORA's `src/mobile-app/`. Keep the existing workbooks and deployment scopes. No migration is needed.
+The command without `--write` detects drift. Each repository can still build independently. Review the generated diffs and release the apps separately. For private staging, update each project's complete deployment files together, using YUTORI's `apps-script/`, GrowingTogether's `src/`. Keep the existing workbooks and deployment scopes. No migration is needed.
 
 Check an allowed and a denied account in staging. Verify a denied direct link cannot load data, changing a list revokes the next request, and restore defaults returns the expected destinations. A Google deployment that withholds the active email cannot use a restrictive list. Keep public preview data fictional.

@@ -215,6 +215,16 @@ export function mount(transport, launchView = async () => '') {
   actions.append(fab);
   floating.append(companion);
   root.append(top, nav, scopebar, ribbon, feedback, main, floating);
+  // This event stays inside the app. Cross-world links carry only a fixed intent.
+  document.addEventListener('rewindday', (event) => {
+    if (!(event instanceof CustomEvent) || mutating || !snapshot()) return;
+    const day = event.detail;
+    if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    const parsed = new Date(day + 'T00:00:00Z');
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) return;
+    navigate('today');
+    void store.load(day);
+  });
   scope.addEventListener('change', () => {
     if (!mutating && scope.value) void store.load(scope.value);
   });
