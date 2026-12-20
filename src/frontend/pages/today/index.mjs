@@ -5,8 +5,8 @@ import { dayBrief } from '../../widgets/day-brief/index.mjs';
 import { mandala } from './mandala.mjs';
 import { el, button } from '../../shared/ui/index.mjs';
 import { formatValue, applicable, formatDay } from '../../shared/presentation/index.mjs';
-/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal */
-export function todayPage(snapshot, capture, desk, priority, correct, explore, complete, journal) {
+/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] */
+export function todayPage(snapshot, capture, desk, priority, correct, explore, complete, journal, location = null, particles = 'full') {
   const page = el('div', '', 'page today-grid');
   page.addEventListener('open-desk', desk);
   const intro = el('header', '', 'day-heading');
@@ -40,11 +40,12 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
       ? livingContinuum(
           snapshot,
           computeLivingSignals(snapshot),
-          horizonClock(new Date()),
+          horizonClock(new Date(), location),
           capture,
           desk,
           explore,
-          journal
+          journal,
+          particles
         )
       : document.documentElement.dataset.world === 'Garden'
         ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>

@@ -14,8 +14,8 @@ import { formatDay } from '../../shared/presentation/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 
-/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight */
-function mountProceduralField(canvas, signals, daylight) {
+/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles */
+function mountProceduralField(canvas, signals, daylight, particles) {
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -227,7 +227,8 @@ function mountProceduralField(canvas, signals, daylight) {
       gl.uniform1f(ptProg.u.uDaylight, clamp01(daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
       gl.uniform2f(ptProg.u.uPointer, pointerX, pointerY);
-      gl.drawArrays(gl.POINTS, 0, width < 700 ? 280 : 640);
+      const count = particles === 'off' ? 0 : particles === 'soft' ? (width < 700 ? 120 : 240) : width < 700 ? 280 : 640;
+      if (count > 0) gl.drawArrays(gl.POINTS, 0, count);
     } else if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, height);
       grad.addColorStop(0, '#040814');
@@ -235,7 +236,9 @@ function mountProceduralField(canvas, signals, daylight) {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = '#dce8ff';
-      for (const s of stars2d) {
+      const limit = particles === 'off' ? 0 : particles === 'soft' ? 48 : stars2d.length;
+      for (let i = 0; i < limit; i++) {
+        const s = stars2d[i];
         const px = ((s.x + elapsed * (0.006 + signals.movement.intensity * 0.01) * s.z) % 1) * width;
         const py = s.y * height;
         ctx.globalAlpha = 0.22 + s.z * 0.52;
@@ -319,8 +322,9 @@ function readEcosystemData() {
  * @param {()=>void} desk
  * @param {()=>void} patterns
  * @param {()=>void} journal
+ * @param {'off'|'soft'|'full'} [particles]
  */
-export function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journal) {
+export function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journal, particles = 'full') {
   document.documentElement.setAttribute('data-revealed', '');
   const root = el('section', '', 'continuum');
   root.setAttribute('aria-label', 'Living Continuum');
@@ -466,6 +470,6 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
-  mountProceduralField(canvas, signals, sky.daylight);
+  mountProceduralField(canvas, signals, sky.daylight, particles);
   return root;
 }

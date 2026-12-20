@@ -10741,7 +10741,9 @@ function mount(transport, launchView = async () => '') {
                 changeCommitment(client, { id, status: 'COMPLETED', expectedRevision })
               );
             },
-            () => navigate('journal')
+            () => navigate('journal'),
+            prefs.location,
+            prefs.particles
           )
         : route === 'life'
           ? lifePage(
@@ -12398,8 +12400,8 @@ const { dayBrief } = load("src/frontend/widgets/day-brief/index.mjs");
 const { mandala } = load("src/frontend/pages/today/mandala.mjs");
 const { el, button } = load("src/frontend/shared/ui/index.mjs");
 const { formatValue, applicable, formatDay } = load("src/frontend/shared/presentation/index.mjs");
-/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal */
-function todayPage(snapshot, capture, desk, priority, correct, explore, complete, journal) {
+/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] */
+function todayPage(snapshot, capture, desk, priority, correct, explore, complete, journal, location = null, particles = 'full') {
   const page = el('div', '', 'page today-grid');
   page.addEventListener('open-desk', desk);
   const intro = el('header', '', 'day-heading');
@@ -12433,11 +12435,12 @@ function todayPage(snapshot, capture, desk, priority, correct, explore, complete
       ? livingContinuum(
           snapshot,
           computeLivingSignals(snapshot),
-          horizonClock(new Date()),
+          horizonClock(new Date(), location),
           capture,
           desk,
           explore,
-          journal
+          journal,
+          particles
         )
       : document.documentElement.dataset.world === 'Garden'
         ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>
@@ -15501,8 +15504,8 @@ const { formatDay } = load("src/frontend/shared/presentation/index.mjs");
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 
-/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight */
-function mountProceduralField(canvas, signals, daylight) {
+/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles */
+function mountProceduralField(canvas, signals, daylight, particles) {
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -15714,7 +15717,8 @@ function mountProceduralField(canvas, signals, daylight) {
       gl.uniform1f(ptProg.u.uDaylight, clamp01(daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
       gl.uniform2f(ptProg.u.uPointer, pointerX, pointerY);
-      gl.drawArrays(gl.POINTS, 0, width < 700 ? 280 : 640);
+      const count = particles === 'off' ? 0 : particles === 'soft' ? (width < 700 ? 120 : 240) : width < 700 ? 280 : 640;
+      if (count > 0) gl.drawArrays(gl.POINTS, 0, count);
     } else if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, height);
       grad.addColorStop(0, '#040814');
@@ -15722,7 +15726,9 @@ function mountProceduralField(canvas, signals, daylight) {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = '#dce8ff';
-      for (const s of stars2d) {
+      const limit = particles === 'off' ? 0 : particles === 'soft' ? 48 : stars2d.length;
+      for (let i = 0; i < limit; i++) {
+        const s = stars2d[i];
         const px = ((s.x + elapsed * (0.006 + signals.movement.intensity * 0.01) * s.z) % 1) * width;
         const py = s.y * height;
         ctx.globalAlpha = 0.22 + s.z * 0.52;
@@ -15806,8 +15812,9 @@ function readEcosystemData() {
  * @param {()=>void} desk
  * @param {()=>void} patterns
  * @param {()=>void} journal
+ * @param {'off'|'soft'|'full'} [particles]
  */
-function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journal) {
+function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journal, particles = 'full') {
   document.documentElement.setAttribute('data-revealed', '');
   const root = el('section', '', 'continuum');
   root.setAttribute('aria-label', 'Living Continuum');
@@ -15953,7 +15960,7 @@ function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journa
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
-  mountProceduralField(canvas, signals, sky.daylight);
+  mountProceduralField(canvas, signals, sky.daylight, particles);
   return root;
 }
 

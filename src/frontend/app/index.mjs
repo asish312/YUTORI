@@ -657,7 +657,9 @@ export function mount(transport, launchView = async () => '') {
                 changeCommitment(client, { id, status: 'COMPLETED', expectedRevision })
               );
             },
-            () => navigate('journal')
+            () => navigate('journal'),
+            prefs.location,
+            prefs.particles
           )
         : route === 'life'
           ? lifePage(
