@@ -7,7 +7,144 @@
   };
   for (const type of ['pointerdown','keydown','wheel'])
     window.addEventListener(type,skip,{once:true,passive:true});
-})()</script><style>:root {
+})()</script><style>/* =====================================================================
+   YUTORI UNIVERSE · SHARED CINEMATIC TOKENS (Single Source of Truth)
+   Consumed by YUTORI directly; syncable to GrowingTogether & FINORA.
+   Pure CSS GPU motion only — honors prefers-reduced-motion.
+   ===================================================================== */
+:root {
+  --y-bg: #050914;
+  --y-gold-rgb: 245, 200, 107;
+  --y-emerald-rgb: 75, 227, 181;
+  --y-sky-rgb: 120, 200, 255;
+  --y-amber-rgb: 247, 178, 103;
+  --y-rose-rgb: 242, 181, 200;
+  --y-violet-rgb: 194, 155, 255;
+  --y-chapter-rgb: var(--y-gold-rgb);
+  --y-hairline: rgba(255, 255, 255, 0.09);
+  --y-hairline-soft: rgba(255, 255, 255, 0.055);
+  --y-glass: rgba(8, 13, 26, 0.72);
+  --y-glass-border: rgba(255, 255, 255, 0.14);
+}
+@keyframes yOrbDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4vw, -3vh, 0) scale(1.12); }
+  100% { transform: translate3d(-3vw, 4vh, 0) scale(0.94); }
+}
+@keyframes yMagicReveal {
+  from { opacity: 0; transform: translateY(16px) scale(0.99); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes yBpSpin { to { transform: rotate(360deg); } }
+@keyframes yBpDash { to { stroke-dashoffset: -72; } }
+@keyframes yBpPulse {
+  0%, 100% { transform: scale(1); opacity: 0.78; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+@keyframes yBpDraw {
+  from { stroke-dashoffset: 640; opacity: 0.3; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes yBpFloat {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.5); }
+  30% { opacity: 0.95; }
+  70% { opacity: 0.75; }
+  100% { opacity: 0; transform: translate(16px, -18px) scale(1.2); }
+}
+/* Shared Celestial Drafting-Star Boot Loader */
+.y-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(ellipse 60% 45% at 50% 45%, rgba(245, 200, 107, 0.08), transparent 70%), #050914;
+  color: rgba(244, 238, 224, 0.92);
+  pointer-events: none;
+}
+html[data-boot]:not([data-skip-opening]) .y-boot-overlay {
+  display: flex;
+}
+.y-boot-svg {
+  width: min(500px, 90vw);
+  height: auto;
+  overflow: visible;
+}
+.y-boot-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: yBpSpin 28s linear infinite;
+}
+.y-boot-ring.r2 { animation-duration: 18s; animation-direction: reverse; }
+.y-boot-ring.r3 { animation-duration: 36s; }
+.y-boot-axis { animation: yBpDash 12s linear infinite; }
+.y-boot-axis-d { animation-duration: 16s; animation-direction: reverse; }
+.y-boot-glow, .y-boot-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: yBpPulse 3s ease-in-out infinite;
+}
+.y-boot-star {
+  stroke-dasharray: 640;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 14px rgba(245, 200, 107, 0.3));
+  animation: yBpDraw 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.y-boot-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: yBpFloat 4s ease-in-out infinite;
+}
+.y-boot-dot.d2 { animation-delay: -0.9s; }
+.y-boot-dot.d3 { animation-delay: -1.8s; }
+.y-boot-dot.d4 { animation-delay: -2.6s; }
+.y-boot-dot.d5 { animation-delay: -3.3s; }
+.y-boot-label {
+  font: 500 13px/1.4 Georgia, serif;
+  letter-spacing: 0.08em;
+  color: rgba(232, 224, 206, 0.72);
+}
+/* Shared Ambient Bokeh Field */
+.y-magic-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.y-magic-field i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(74px);
+  opacity: 0.22;
+  will-change: transform;
+  animation: yOrbDrift 28s ease-in-out infinite alternate;
+}
+.y-magic-field i:nth-child(1) { width: 32vw; height: 32vw; top: -8vw; left: 20vw; background: rgba(var(--y-chapter-rgb), 0.52); }
+.y-magic-field i:nth-child(2) { width: 24vw; height: 24vw; bottom: 2vw; right: -4vw; background: rgba(var(--y-emerald-rgb), 0.38); animation-duration: 34s; animation-delay: -9s; }
+.y-magic-field i:nth-child(3) { width: 22vw; height: 22vw; top: 36vh; left: -6vw; background: rgba(var(--y-violet-rgb), 0.34); animation-duration: 32s; animation-delay: -14s; }
+.y-magic-field i:nth-child(4) { width: 14vw; height: 14vw; top: 18vh; right: 20vw; background: rgba(var(--y-gold-rgb), 0.36); filter: blur(46px); animation-duration: 24s; animation-delay: -6s; }
+:root[data-route='today'] .y-magic-field { opacity: 0.35; }
+:root[data-motion='false'] .y-magic-field i,
+:root[data-motion='false'] .y-boot-ring,
+:root[data-motion='false'] .y-boot-axis,
+:root[data-motion='false'] .y-boot-star,
+:root[data-motion='false'] .y-boot-dot,
+:root[data-motion='false'] .y-boot-glow,
+:root[data-motion='false'] .y-boot-core {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .y-magic-field i, .y-boot-ring, .y-boot-axis, .y-boot-star, .y-boot-dot, .y-boot-glow, .y-boot-core {
+    animation: none !important;
+  }
+}
+
+:root {
   color-scheme: dark;
   --bg: #080a0e;
   --panel: #121821;
@@ -5714,6 +5851,124 @@ dialog.compact-sheet.daylight :focus-visible {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* =====================================================================
+   BOX-FREE CELESTIAL SYSTEM (Matches GrowingTogether Shared Design Core)
+   ===================================================================== */
+:root[data-route='today'] { --y-chapter-rgb: var(--y-gold-rgb); }
+:root[data-route='life'] { --y-chapter-rgb: var(--y-amber-rgb); }
+:root[data-route='rhythm'] { --y-chapter-rgb: var(--y-sky-rgb); }
+:root[data-route='journal'] { --y-chapter-rgb: var(--y-rose-rgb); }
+:root[data-route='settings'] { --y-chapter-rgb: var(--y-emerald-rgb); }
+
+:root:not([data-route='today']) body {
+  background:
+    radial-gradient(ellipse 68% 42% at 52% -6%, rgba(var(--y-chapter-rgb), 0.14), transparent 68%),
+    radial-gradient(ellipse 52% 45% at 88% 100%, rgba(56, 132, 198, 0.1), transparent 65%),
+    var(--y-bg);
+}
+:root:not([data-route='today']) .page {
+  position: relative;
+  z-index: 1;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding-bottom: 148px;
+}
+/* Open box-free panels with luminous horizontal hairlines */
+:root:not([data-route='today']) .panel {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--y-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 20px 4px;
+}
+:root:not([data-route='today']) .page-intro {
+  border-bottom: 1px solid rgba(var(--y-chapter-rgb), 0.34);
+  padding: 26px 4px 20px;
+  margin-bottom: 10px;
+}
+:root:not([data-route='today']) .page-intro h1 {
+  background: linear-gradient(135deg, #fffdf6 12%, rgb(var(--y-chapter-rgb)) 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgba(var(--y-chapter-rgb), 0.22));
+}
+:root:not([data-route='today']) .page-intro .eyebrow {
+  color: rgb(var(--y-chapter-rgb));
+  letter-spacing: 0.16em;
+}
+:root:not([data-route='today']) .page > * {
+  animation: yMagicReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+:root:not([data-route='today']) .page > :nth-child(2) { animation-delay: 55ms; }
+:root:not([data-route='today']) .page > :nth-child(3) { animation-delay: 110ms; }
+:root:not([data-route='today']) .page > :nth-child(4) { animation-delay: 165ms; }
+:root[data-motion='false'] .page > * { animation: none !important; filter: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .page > * { animation: none !important; filter: none !important; }
+}
+/* Floating Celestial Bottom Pill Dock on Desktop Secondary Pages */
+@media (min-width: 1024px) {
+  :root:not([data-route='today']) #primary-navigation {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 18px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: calc(100vw - 32px) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 6px 10px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--y-glass-border) !important;
+    border-top-color: rgba(255, 255, 255, 0.26) !important;
+    background: rgba(8, 13, 26, 0.78) !important;
+    backdrop-filter: blur(26px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 32px rgba(var(--y-chapter-rgb), 0.14) !important;
+    z-index: 45 !important;
+  }
+  :root:not([data-route='today']) #primary-navigation button {
+    border-radius: 999px !important;
+    padding: 8px 15px !important;
+    white-space: nowrap !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    min-height: 36px !important;
+    width: auto !important;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s, box-shadow 0.25s !important;
+  }
+  :root:not([data-route='today']) #primary-navigation button:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.07) !important;
+  }
+  :root:not([data-route='today']) #primary-navigation button[aria-current='page'] {
+    background: linear-gradient(135deg, rgba(var(--y-chapter-rgb), 0.36), rgba(var(--y-chapter-rgb), 0.14)) !important;
+    border-color: rgba(var(--y-chapter-rgb), 0.76) !important;
+    color: #fffdf8 !important;
+    box-shadow: 0 0 24px rgba(var(--y-chapter-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  }
+  :root:not([data-route='today']) .nav-toggle {
+    display: none !important;
+  }
+}
+/* Quiet Living Continuum hero typography polish */
+:root[data-world='Continuum'][data-route='today'] .continuum-hero h1 {
+  background: linear-gradient(135deg, #fffdf6 18%, #f5c86b 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 28px rgba(245, 200, 107, 0.22));
+}
 .horizon-art{background-image:url(./assets/horizon.webp?v=4bb75a4ff010d2)}
 .canopy-art{background-image:url(./assets/canopy.webp?v=debf1bcfdd1461)}
 .portrait-art{background-image:url(./assets/portrait.webp?v=9721e0464237dc)}
@@ -8021,7 +8276,7 @@ if (standalone || (here === 'yutori' && demo && entry === 'universe')) enter();
 
 })();
 </script>
-<img hidden alt="" id="art-day" data-src="./assets/day.webp?v=42ae433fe7d7d7"><img hidden alt="" id="art-day-tall" data-src="./assets/day-tall.webp?v=d085329a01be90"><img hidden alt="" id="art-earth" src="./assets/earth.webp?v=7a58a1e99a14db"><img hidden alt="" id="art-storms" data-src="./assets/storms.webp?v=2fb41bf3fe677e"><img hidden alt="" id="art-vishnu" data-src="./assets/vishnu.webp?v=c3fe41da3c99f8"><img hidden alt="" id="art-shiva" data-src="./assets/shiva.webp?v=4636ffafeddf94"><img hidden alt="" id="art-confluence" data-src="./assets/confluence.webp?v=d83ab94fec2cf0"><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>// Generated from src/ by scripts/build.mjs. Do not edit.
+<img hidden alt="" id="art-day" data-src="./assets/day.webp?v=42ae433fe7d7d7"><img hidden alt="" id="art-day-tall" data-src="./assets/day-tall.webp?v=d085329a01be90"><img hidden alt="" id="art-earth" src="./assets/earth.webp?v=7a58a1e99a14db"><img hidden alt="" id="art-storms" data-src="./assets/storms.webp?v=2fb41bf3fe677e"><img hidden alt="" id="art-vishnu" data-src="./assets/vishnu.webp?v=c3fe41da3c99f8"><img hidden alt="" id="art-shiva" data-src="./assets/shiva.webp?v=4636ffafeddf94"><img hidden alt="" id="art-confluence" data-src="./assets/confluence.webp?v=d83ab94fec2cf0"><div class="y-magic-field" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="y-boot-overlay" aria-hidden="true"><svg class="y-boot-svg" viewBox="0 0 560 280" fill="none"><defs><pattern id="y-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,244,218,0.34)" stroke-width="1"/></pattern><radialGradient id="y-star-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,236,184,0.65)"/><stop offset="55%" stop-color="rgba(245,200,107,0.16)"/><stop offset="100%" stop-color="rgba(245,200,107,0)"/></radialGradient><linearGradient id="y-comet" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="rgba(255,238,200,0.08)"/><stop offset="72%" stop-color="rgba(255,242,212,0.58)"/><stop offset="100%" stop-color="rgba(255,250,236,0.92)"/></linearGradient></defs><circle cx="332" cy="146" r="88" fill="url(#y-star-glow)" class="y-boot-glow"/><line x1="92" y1="146" x2="468" y2="146" stroke="rgba(226,236,252,0.22)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-axis"/><line x1="292" y1="258" x2="386" y2="28" stroke="rgba(226,236,252,0.24)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-axis y-boot-axis-d"/><circle cx="196" cy="168" r="46" stroke="rgba(226,236,252,0.22)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-ring"/><circle cx="212" cy="108" r="24" stroke="rgba(226,236,252,0.20)" stroke-width="1" stroke-dasharray="3 4" class="y-boot-ring r2"/><circle cx="280" cy="124" r="62" stroke="rgba(245,200,107,0.26)" stroke-width="1" stroke-dasharray="4 6" class="y-boot-ring r3"/><circle cx="336" cy="146" r="48" stroke="rgba(226,236,252,0.28)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-ring r2"/><path class="y-boot-star" d="M196 146 L312 137 C322 136 328 128 336 105 C339 98 342 98 343 106 C345 129 351 139 368 143 C374 144.5 374 148 368 149.5 C350 153 343 161 334 184 C331 190 328 190 327 183 C325 162 318 153 305 151 L196 148.5 Z" fill="url(#y-hatch)" stroke="url(#y-comet)" stroke-width="1.35" stroke-linejoin="round"/><circle cx="336" cy="146" r="3" fill="#fffaf0" class="y-boot-core"/><circle cx="152" cy="158" r="1.8" fill="#ffe6ab" class="y-boot-dot"/><circle cx="222" cy="88" r="1.5" fill="#9de8ff" class="y-boot-dot d2"/><circle cx="268" cy="196" r="1.6" fill="#ffe6ab" class="y-boot-dot d3"/><circle cx="388" cy="96" r="1.7" fill="#b8f2e6" class="y-boot-dot d4"/><circle cx="422" cy="166" r="1.4" fill="#ffe6ab" class="y-boot-dot d5"/></svg><span class="y-boot-label">Gathering your universe…</span></div><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>// Generated from src/ by scripts/build.mjs. Do not edit.
 (function(){
 const factories=Object.create(null),modules=Object.create(null),active=new Set();
 function define(id,factory){if(factories[id])throw Error("Duplicate module "+id);factories[id]=factory;}

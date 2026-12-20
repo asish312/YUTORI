@@ -48,6 +48,8 @@ const shell = readFileSync('src/frontend/app/shell.html', 'utf8').replace(
     () => '<body>' + fragment + sprites
   ),
   css =
+    readFileSync('universe/tokens.css', 'utf8') +
+    '\n' +
     ['styles', 'world']
       .map((name) => readFileSync('src/frontend/app/' + name + '.css', 'utf8'))
       .join('\n') +
