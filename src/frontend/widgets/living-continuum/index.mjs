@@ -288,17 +288,26 @@ function mountProceduralField(canvas, signals, daylight) {
   raf = requestAnimationFrame(render);
 }
 
-/** @returns {{family?:{careDueSoon?:boolean},finora?:{status?:string,reviewCount?:number},yutori?:{openCount?:number,habitObservedToday?:boolean}}} */
-function readLifePulse() {
+/** @returns {{pulse:{family?:{careDueSoon?:boolean},finora?:{status?:string,reviewCount?:number},yutori?:{openCount?:number,habitObservedToday?:boolean}},links:{family?:string,finora?:string}}} */
+function readEcosystemData() {
   try {
     const host = document.getElementById('living-universe');
     const raw = host?.dataset.links;
-    if (!raw) return {};
+    if (!raw) return { pulse: {}, links: {} };
     const parsed = JSON.parse(decodeURIComponent(raw));
     const pulse = parsed?.sky?.pulse;
-    return pulse && typeof pulse === 'object' ? pulse : {};
+    /** @type {{family?:string,finora?:string}} */
+    const links = {};
+    for (const key of ['family', 'finora']) {
+      const val = String(parsed?.[key] || '').trim();
+      if (/^https:\/\//i.test(val)) links[key] = val;
+    }
+    return {
+      pulse: pulse && typeof pulse === 'object' ? pulse : {},
+      links
+    };
   } catch {
-    return {};
+    return { pulse: {}, links: {} };
   }
 }
 
@@ -400,16 +409,26 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
   }
 
   // Quiet 3-layer Ecosystem Life Pulse (owner-only redacted bridge; zero amounts/notes)
-  const pulse = readLifePulse();
+  const { pulse, links } = readEcosystemData();
   const ecosystem = el('div', '', 'continuum-pulse');
   ecosystem.setAttribute('aria-label', 'Connected life layers');
   const finStatus = pulse.finora?.status;
   const finLabel = finStatus === 'review' ? 'Review' : finStatus === 'watch' ? 'Watch' : finStatus === 'calm' ? 'Calm' : 'Linked';
   const famLabel = pulse.family?.careDueSoon ? 'Care soon' : pulse.family ? 'Present' : 'Linked';
+  /** @param {string|undefined} url @param {string} intent */
+  const openWorld = (url, intent) => {
+    if (url) {
+      const sep = url.includes('?') ? '&' : '?';
+      window.open(url + sep + 'intent=' + encodeURIComponent(intent), '_blank', 'noopener,noreferrer');
+    } else {
+      document.dispatchEvent(new Event('universeopen'));
+    }
+  };
+  /** @type {[string, string, ()=>void][]} */
   const layers = [
     ['Action · YUTORI', signals.coverage.observed ? signals.coverage.observed + ' logged' : 'Ready', () => desk()],
-    ['Meaning · GrowingTogether', famLabel, () => document.dispatchEvent(new Event('universeopen'))],
-    ['Resources · FINORA', finLabel, () => document.dispatchEvent(new Event('universeopen'))]
+    ['Meaning · GrowingTogether', famLabel, () => openWorld(links.family, 'memories')],
+    ['Resources · FINORA', finLabel, () => openWorld(links.finora, 'review')]
   ];
   for (const [name, status, fn] of layers) {
     const pill = button('', () => fn(), 'continuum-pulse-item');

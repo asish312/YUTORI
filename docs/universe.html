@@ -30,7 +30,7 @@ button:hover,a:hover{opacity:1;background:#abceff14}
 #worlds a:hover{background:none}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 #quick svg{width:30px;height:22px;color:#ffeac0}
-#album,#routes{z-index:5;max-height:calc(100% - 128px);overflow:auto;position:absolute;left:50%;bottom:64px;transform:translateX(-50%);padding:18px 22px;width:min(92%,370px);border:1px solid #ffffff24;border-radius:22px;background:#060a14ee;box-shadow:0 15px 50px #0009}
+#album,#routes{z-index:5;max-height:calc(100% - 128px);overflow-y:auto;overflow-x:hidden;position:absolute;left:50%;bottom:64px;transform:translateX(-50%);padding:18px 22px;width:min(92%,390px);border:1px solid #ffffff24;border-radius:22px;background:#060a14ee;box-shadow:0 15px 50px #0009}
 #routes{padding:8px;width:min(90%,260px)}
 #routes a{display:flex;align-items:center;gap:16px;border-radius:14px;padding:14px}
 #routes a:before{content:'';background:currentColor;box-shadow:0 0 12px;border-radius:50%;width:7px;height:7px}
@@ -86,7 +86,7 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
  </footer>
  <nav id="routes" aria-label="Quick destinations" hidden></nav>
  <section id="album" hidden><h2>Rewind your year</h2>
-  <input type="range" id="date" min="0" aria-label="Day of year"><output id="day"></output>
+  <input type="range" id="date" min="0" aria-label="Day of year"><svg id="timeline" viewBox="0 0 320 26" style="width:100%;height:26px;display:block;margin:6px 0 0" aria-hidden="true"></svg><div style="display:flex;gap:12px;font-size:11px;color:#b8c4d9;margin:2px 0 6px" aria-hidden="true"><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#f6c473;margin-right:4px;vertical-align:middle"></i>Habit</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8de0ff;margin-right:4px;vertical-align:middle"></i>Memory</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffe699;margin-right:4px;vertical-align:middle"></i>Win</span></div><output id="day"></output>
   <div class="buttons"><button id="play">Replay</button><button id="star">Add a memory</button><button id="habit">Habit</button><button id="win">Financial win</button><button id="undo">Undo</button></div>
   <small id="privacy"></small>
  </section>
@@ -1544,13 +1544,16 @@ if (preview) {
 let history;
 function selectDay() {
   const day = Number(date.value),
-    items = [...events, ...imported].filter((e) => e.day <= day).sort((a, b) => a.day - b.day);
+    all = [...events, ...imported].sort((a, b) => a.day - b.day),
+    items = all.filter((e) => e.day <= day);
   const stars = items.filter((e) => e.kind === 'memory');
+  const habits = items.filter((e) => e.kind === 'habit').length;
+  const wins = items.filter((e) => e.kind === 'win').length;
   history = {
     date: epoch + day * 86400000 + 43200000,
     points: stars.map((e, i) => e.day * 7 + i),
-    habit: Math.min(1, items.filter((e) => e.kind === 'habit').length / 7),
-    win: items.some((e) => e.kind === 'win') ? 1 : 0,
+    habit: Math.min(1, habits / 7),
+    win: wins > 0 ? 1 : 0,
     activity: ['habit', 'memory', 'win'].map((kind) =>
       Math.min(1, items.filter((e) => e.kind === kind && day - e.day < 30).length / 5)
     )
@@ -1561,8 +1564,30 @@ function selectDay() {
     day: 'numeric',
     year: 'numeric'
   });
-  get('#day').textContent =
-    formatted + ' · ' + items.length + (items.length === 1 ? ' moment' : ' moments');
+  const parts = [];
+  if (habits) parts.push(habits + (habits === 1 ? ' habit' : ' habits'));
+  if (stars.length) parts.push(stars.length + (stars.length === 1 ? ' memory' : ' memories'));
+  if (wins) parts.push(wins + (wins === 1 ? ' win' : ' wins'));
+  get('#day').textContent = formatted + ' · ' + (parts.length ? parts.join(' · ') : 'No moments yet');
+  const tl = get('#timeline');
+  if (tl) {
+    const span = Math.max(1, today);
+    const markerX = ((day / span) * 308 + 6).toFixed(1);
+    const lane = { habit: 7, memory: 13, win: 19 };
+    const hue = { habit: '#f6c473', memory: '#8de0ff', win: '#ffe699' };
+    const dots = all
+      .map((e) => {
+        const cx = ((e.day / span) * 308 + 6).toFixed(1);
+        const cy = lane[e.kind] || 13;
+        const op = e.day <= day ? '0.95' : '0.24';
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="2.2" fill="' + (hue[e.kind] || '#dce9ff') + '" fill-opacity="' + op + '"/>';
+      })
+      .join('');
+    tl.innerHTML =
+      '<line x1="6" y1="13" x2="314" y2="13" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>' +
+      dots +
+      '<line x1="' + markerX + '" y1="2" x2="' + markerX + '" y2="24" stroke="rgba(255,228,167,0.85)" stroke-width="1.2"/>';
+  }
   get('#undo').disabled = !events.length;
   refresh();
 }

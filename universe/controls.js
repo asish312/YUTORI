@@ -164,13 +164,16 @@ if (preview) {
 let history;
 function selectDay() {
   const day = Number(date.value),
-    items = [...events, ...imported].filter((e) => e.day <= day).sort((a, b) => a.day - b.day);
+    all = [...events, ...imported].sort((a, b) => a.day - b.day),
+    items = all.filter((e) => e.day <= day);
   const stars = items.filter((e) => e.kind === 'memory');
+  const habits = items.filter((e) => e.kind === 'habit').length;
+  const wins = items.filter((e) => e.kind === 'win').length;
   history = {
     date: epoch + day * 86400000 + 43200000,
     points: stars.map((e, i) => e.day * 7 + i),
-    habit: Math.min(1, items.filter((e) => e.kind === 'habit').length / 7),
-    win: items.some((e) => e.kind === 'win') ? 1 : 0,
+    habit: Math.min(1, habits / 7),
+    win: wins > 0 ? 1 : 0,
     activity: ['habit', 'memory', 'win'].map((kind) =>
       Math.min(1, items.filter((e) => e.kind === kind && day - e.day < 30).length / 5)
     )
@@ -181,8 +184,30 @@ function selectDay() {
     day: 'numeric',
     year: 'numeric'
   });
-  get('#day').textContent =
-    formatted + ' · ' + items.length + (items.length === 1 ? ' moment' : ' moments');
+  const parts = [];
+  if (habits) parts.push(habits + (habits === 1 ? ' habit' : ' habits'));
+  if (stars.length) parts.push(stars.length + (stars.length === 1 ? ' memory' : ' memories'));
+  if (wins) parts.push(wins + (wins === 1 ? ' win' : ' wins'));
+  get('#day').textContent = formatted + ' · ' + (parts.length ? parts.join(' · ') : 'No moments yet');
+  const tl = get('#timeline');
+  if (tl) {
+    const span = Math.max(1, today);
+    const markerX = ((day / span) * 308 + 6).toFixed(1);
+    const lane = { habit: 7, memory: 13, win: 19 };
+    const hue = { habit: '#f6c473', memory: '#8de0ff', win: '#ffe699' };
+    const dots = all
+      .map((e) => {
+        const cx = ((e.day / span) * 308 + 6).toFixed(1);
+        const cy = lane[e.kind] || 13;
+        const op = e.day <= day ? '0.95' : '0.24';
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="2.2" fill="' + (hue[e.kind] || '#dce9ff') + '" fill-opacity="' + op + '"/>';
+      })
+      .join('');
+    tl.innerHTML =
+      '<line x1="6" y1="13" x2="314" y2="13" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>' +
+      dots +
+      '<line x1="' + markerX + '" y1="2" x2="' + markerX + '" y2="24" stroke="rgba(255,228,167,0.85)" stroke-width="1.2"/>';
+  }
   get('#undo').disabled = !events.length;
   refresh();
 }

@@ -30,12 +30,12 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 ### Phase 2 — Owner-Only "Life Pulse" Bridge & Deep Links
 - [x] Extended `universe/bridge/Code.gs` + `universe/access.gs` with strictly redacted owner-only `publishPulse(world, raw)` / `worldPulse_()` (`yutori`, `family`, `finora`) + PII-stripping tests in `universe/bridge.test.mjs` — `fddef1e`.
 - [x] Rendered quiet 3-layer `Life Pulse` bar (`Action · YUTORI` · `Meaning · GrowingTogether` · `Resources · FINORA`) inside `Living Continuum` Today (`d4a4d24`).
-- [ ] Wire live `worldPulse_()` emission from `YUTORI`, `GrowingTogether`, and `FINORA` (after Gate 0) + allowlisted deep-link intents (`?view=plan`, `?view=review`, `?view=memories`).
-- [ ] Enhance **Rewind** (Moon in Galaxy Zoom-Out) so scrubbing any date displays factual multi-world date dots (`habit`, `memory`, `win`) without leaking private records.
+- [x] Wired live `worldPulse_()` emission from `YUTORI/apps-script/Today.gs` (`e7e92cc`) and `GrowingTogether/src/DataService.gs` (`86068e7`), plus HTTPS-validated allowlisted deep-link intents (`?intent=memories`, `?intent=review`) in `living-continuum/index.mjs` (falls back cleanly to `Galaxy` zoom-out when unconfigured). `FINORA` emission remains deferred behind Gate 0.
+- [x] Enhanced **Rewind** (`universe/scene.html` + `universe/controls.js`): added multi-lane inline SVG year timeline (`Habit` amber / `Memory` cyan / `Win` gold) with vertical day marker, legend, factual breakdown text (`X habit · Y memory · Z win`), and zero horizontal scrollbar (verified live at `1280×720`, `0` console errors).
 
 ### Handoff Checkpoint (2026-12-20)
-- `YUTORI` commits: `dbffc83` (TODO plan) → `fddef1e` (bridge + signals + WebGL2 core) → `d4a4d24` (default `Continuum` Today).
-- `GrowingTogether` commits: `04960d4` (TODO plan) → Life Threads constellation shipped inside `src/Journal.html` (verified live, `0` console errors).
+- `YUTORI` commits: `dbffc83` (TODO plan) → `fddef1e` (bridge + signals + WebGL2 core) → `d4a4d24` (default `Continuum` Today) → `cdf6b36` (confirmed-write pulse + immediate top bar) → `e7e92cc` (live `yutori` `worldPulse_` + smooth scroll fold) → Life Pulse deep-links & Rewind multi-world timeline.
+- `GrowingTogether` commits: `04960d4` (TODO plan) → `bdc33af`/`4b1bcdf`/`c34d36b` (fullscreen `Life Threads` constellation) → `55e630b` (sheet link + universal row editing + first-run banner) → `fcb996d` (`FAMILY_MEMBERS` sheet registry) → `86068e7` (owner-only `family` `worldPulse_`) → `8d090f5` (unified role-scoped `Family Log` drawer & `One Family Home` shortcuts).
 - `FINORA-Living-World` commits: `a822007` (deferred ecosystem notes behind Gate 0 — feature freeze respected).
 - **Local checkout note:** `node_modules` not installed locally in `YUTORI` or `GrowingTogether`, so `tsc`, Prettier, and `story-shell.test.mjs` (Playwright) remain to run in CI or after `npm ci`.
 
