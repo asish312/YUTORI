@@ -10,7 +10,7 @@
     "boundaries": "node scripts/check-boundaries.mjs",
     "build": "node scripts/build.mjs --write",
     "build:verify": "node scripts/build.mjs",
-    "test": "node tests/backend.test.cjs && node tests/staging.test.cjs && node tests/architecture.test.mjs && node tests/preview.test.mjs && node tests/presentation.test.mjs",
+    "test": "node tests/backend.test.cjs && node tests/staging.test.cjs && node tests/architecture.test.mjs && node tests/preview.test.mjs && node tests/presentation.test.mjs && node universe/bridge.test.mjs && node universe/orbits.test.mjs",
     "validate": "npm run format:check && npm run typecheck && npm run boundaries && npm run test && npm run build:verify",
     "format": "node scripts/format.mjs --write",
     "format:check": "node scripts/format.mjs"

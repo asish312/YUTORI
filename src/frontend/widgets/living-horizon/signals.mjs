@@ -11,7 +11,7 @@
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
-/** @typedef {import('../../../contracts/api.mjs').ActivitySummary} ActivitySummary */
+/** @typedef {Snapshot['activities'][number]} ActivitySummary */
 
 /** @typedef {{observed:boolean,zero:boolean,missed:boolean,intensity:number,count:number}} EnvironmentalChannel */
 /** @typedef {{id:string,label:string,hue:number,observed:number,total:number,zeroCount:number,missedCount:number}} DomainSignal */
@@ -123,9 +123,7 @@ export function mapLivingSignals(snapshot) {
 
   for (const name of /** @type {const} */ (['sleep', 'movement', 'hydration', 'nourishment'])) {
     const list = samples[name];
-    channels[name].intensity = list.length
-      ? list.reduce((sum, v) => sum + v, 0) / list.length
-      : 0;
+    channels[name].intensity = list.length ? list.reduce((sum, v) => sum + v, 0) / list.length : 0;
   }
 
   return {

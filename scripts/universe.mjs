@@ -29,11 +29,13 @@ function sync(path, begin, end, value) {
 export function syncAccess(path) {
   sync(path, '// BEGIN YUTORI ACCESS', '// END YUTORI ACCESS', '// ' + notice + '\n' + access);
 }
-if (process.argv.includes('--siblings')) {
+const familyOnly = process.argv.includes('--family');
+if (familyOnly || process.argv.includes('--siblings')) {
   for (const [id, folder, server] of [
     ['family', 'GrowingTogether/src', 'Security.gs'],
     ['finora', 'FINORA-Living-World/src/mobile-app', 'MobileDataService.gs']
   ]) {
+    if (familyOnly && id !== 'family') continue;
     const dir = resolve('..', folder);
     syncAccess(resolve(dir, server));
     sync(

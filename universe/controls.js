@@ -65,11 +65,20 @@ const valid = (s) => {
     return '';
   }
 };
+const configured = new Set();
 let linked = {};
 try {
   const links = JSON.parse(decodeURIComponent(host.dataset.links || '%7B%7D'));
   if (!demo && links.sky) linked = links.sky;
-  for (const k of keys) defaults[k] = valid(links[k]) || defaults[k];
+  if (!demo) {
+    for (const k of keys) {
+      const destination = valid(links[k]);
+      if (destination) {
+        defaults[k] = destination;
+        configured.add(k);
+      }
+    }
+  }
 } catch {}
 const saved = read('options', {});
 let options = { ...defaults, sound: false, touch: false, still: false };
@@ -500,6 +509,19 @@ function choose(i, event) {
   flight = { index: i, url, start: performance.now() };
   refresh();
 }
+// Only navigation intent crosses origins. Never send a selected day, record or pulse.
+// Private shortcuts must have an explicit destination, even when Galaxy offers public demos.
+function worldDestination(key, intent) {
+  const allowed = {family: ['threads', 'memories', 'care'], finora: ['review'], yutori: ['today']};
+  if (!keys.includes(key) || !allowed[key].includes(intent)) return '';
+  if (!demo && !standalone && !configured.has(key) && options[key] === defaults[key]) return '';
+  const target = anchors[keys.indexOf(key)];
+  const url = new URL(target.href);
+  url.searchParams.set(key === 'yutori' ? 'view' : 'intent', intent);
+  return url.href;
+}
+host.worldDestination = worldDestination;
+
 function updateLinks() {
   for (const [i, a] of anchors.entries()) {
     const alt = routes.children[i];

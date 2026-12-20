@@ -18,11 +18,11 @@ function requireWorldAccess_() {
 }
 
 // Return only destinations and opted-in dates/redacted pulses, never identities or credentials.
-function worldLinks_() {
+function worldLinks_(hideSky) {
   const properties = PropertiesService.getScriptProperties();
   return encodeURIComponent(
     JSON.stringify({
-      sky: worldSync_(),
+      sky: hideSky ? {} : worldSync_(),
       yutori: properties.getProperty('YUTORI_URL'),
       family: properties.getProperty('GROWINGTOGETHER_URL'),
       finora: properties.getProperty('FINORA_URL')
@@ -42,7 +42,7 @@ function worldSync_(kind, collect) {
       .toLowerCase();
     if (!address || address !== String(Session.getActiveUser().getEmail()).trim().toLowerCase())
       return {};
-    if (!kind) return UniverseSky.snapshot();
+    if (!kind) return worldSnapshot_(UniverseSky.snapshot());
     const dates = collect();
     if (Array.isArray(dates)) UniverseSky.publish(kind, dates);
   } catch (_) {
@@ -72,4 +72,47 @@ function worldPulse_(world, collect) {
     console.warn('Universe pulse unavailable. Check library permissions and settings.');
   }
   return false;
+}
+
+// Check the library boundary again before any data reaches a template or guide.
+// Old or malformed library versions cannot add arbitrary fields to the page.
+function worldSnapshot_(raw) {
+  const result = {};
+  const today = new Date().toISOString().slice(0, 10);
+  function validDay(day) {
+    if (
+      typeof day !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+      day.slice(0, 4) !== today.slice(0, 4)
+    )
+      return false;
+    const date = new Date(day + 'T00:00:00Z');
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+  }
+  for (const kind of ['habit', 'memory', 'win']) {
+    if (Array.isArray(raw?.[kind])) result[kind] = [...new Set(raw[kind].filter(validDay))].sort();
+  }
+  const pulse = {};
+  const count = (n) => Number.isInteger(n) && n >= 0 && n <= 9999;
+  const { family, yutori, finora } = raw?.pulse || {};
+  if (family?.updatedAt === today && typeof family.careDueSoon === 'boolean')
+    pulse.family = { updatedAt: today, careDueSoon: family.careDueSoon };
+  if (
+    yutori?.updatedAt === today &&
+    typeof yutori.habitObservedToday === 'boolean' &&
+    count(yutori.openCount)
+  )
+    pulse.yutori = {
+      updatedAt: today,
+      habitObservedToday: yutori.habitObservedToday,
+      openCount: yutori.openCount
+    };
+  if (
+    finora?.updatedAt === today &&
+    ['calm', 'watch', 'review'].includes(finora.status) &&
+    count(finora.reviewCount)
+  )
+    pulse.finora = { updatedAt: today, status: finora.status, reviewCount: finora.reviewCount };
+  if (Object.keys(pulse).length) result.pulse = pulse;
+  return result;
 }

@@ -24,6 +24,7 @@ function mountProceduralField(canvas, signals, daylight, particles) {
     powerPreference: 'low-power'
   });
   const ctx = gl ? null : canvas.getContext('2d');
+  /** @param {number} v */
   const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
   const still = () => media.matches || document.documentElement.dataset.motion === 'false';
 
@@ -40,8 +41,12 @@ function mountProceduralField(canvas, signals, daylight, particles) {
   let pulse = 0;
   let lastBloom = document.documentElement.dataset.bloom || '';
 
+  /** @typedef {{p:WebGLProgram,u:Record<string,WebGLUniformLocation|null>}} FieldProgram */
+  /** @type {FieldProgram|null} */
   let bgProg = null;
+  /** @type {FieldProgram|null} */
   let ptProg = null;
+  /** @type {WebGLVertexArrayObject|null} */
   let emptyVao = null;
 
   if (gl) {
@@ -185,12 +190,18 @@ function mountProceduralField(canvas, signals, daylight, particles) {
     canvas.height = Math.ceil(height * dpr);
     if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    onVis();
   }
 
   /** @param {number} ms */
   function render(ms) {
     raf = 0;
-    if (disposed || document.hidden || !canvas.isConnected) {
+    if (
+      disposed ||
+      document.hidden ||
+      document.documentElement.hasAttribute('data-universe-open') ||
+      !canvas.isConnected
+    ) {
       if (!canvas.isConnected) dispose();
       return;
     }
@@ -227,7 +238,16 @@ function mountProceduralField(canvas, signals, daylight, particles) {
       gl.uniform1f(ptProg.u.uDaylight, clamp01(daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
       gl.uniform2f(ptProg.u.uPointer, pointerX, pointerY);
-      const count = particles === 'off' ? 0 : particles === 'soft' ? (width < 700 ? 120 : 240) : width < 700 ? 280 : 640;
+      const count =
+        particles === 'off'
+          ? 0
+          : particles === 'soft'
+            ? width < 700
+              ? 120
+              : 240
+            : width < 700
+              ? 280
+              : 640;
       if (count > 0) gl.drawArrays(gl.POINTS, 0, count);
     } else if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, height);
@@ -239,7 +259,8 @@ function mountProceduralField(canvas, signals, daylight, particles) {
       const limit = particles === 'off' ? 0 : particles === 'soft' ? 48 : stars2d.length;
       for (let i = 0; i < limit; i++) {
         const s = stars2d[i];
-        const px = ((s.x + elapsed * (0.006 + signals.movement.intensity * 0.01) * s.z) % 1) * width;
+        const px =
+          ((s.x + elapsed * (0.006 + signals.movement.intensity * 0.01) * s.z) % 1) * width;
         const py = s.y * height;
         ctx.globalAlpha = 0.22 + s.z * 0.52;
         ctx.fillRect(px, py, 1 + s.z, 1 + s.z);
@@ -259,6 +280,8 @@ function mountProceduralField(canvas, signals, daylight, particles) {
     if (!document.hidden && !raf && !disposed) raf = requestAnimationFrame(render);
   }
   const bloomObserver = new MutationObserver(() => {
+    if (!canvas.isConnected) return dispose();
+    onVis();
     const next = document.documentElement.dataset.bloom || '';
     if (next && next !== lastBloom) {
       lastBloom = next;
@@ -268,7 +291,7 @@ function mountProceduralField(canvas, signals, daylight, particles) {
   });
   bloomObserver.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-bloom']
+    attributeFilter: ['data-bloom', 'data-motion', 'data-route']
   });
   function dispose() {
     disposed = true;
@@ -277,6 +300,8 @@ function mountProceduralField(canvas, signals, daylight, particles) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointer);
     document.removeEventListener('visibilitychange', onVis);
+    document.removeEventListener('universechange', onVis);
+    media.removeEventListener('change', onVis);
     if (gl) {
       if (bgProg) gl.deleteProgram(bgProg.p);
       if (ptProg) gl.deleteProgram(ptProg.p);
@@ -287,31 +312,34 @@ function mountProceduralField(canvas, signals, daylight, particles) {
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointer, { passive: true });
   document.addEventListener('visibilitychange', onVis);
+  document.addEventListener('universechange', onVis);
+  media.addEventListener('change', onVis);
   resize();
-  raf = requestAnimationFrame(render);
 }
 
-/** @returns {{pulse:{family?:{careDueSoon?:boolean},finora?:{status?:string,reviewCount?:number},yutori?:{openCount?:number,habitObservedToday?:boolean}},links:{family?:string,finora?:string}}} */
+// Only today's owner-authorized snapshot can describe a current condition.
 function readEcosystemData() {
+  const host =
+    /** @type {(HTMLElement & {worldDestination?:(key:string,intent:string)=>string})|null} */ (
+      document.getElementById('living-universe')
+    );
+  const today = new Date().toISOString().slice(0, 10);
+  let family = '',
+    finora = '';
   try {
-    const host = document.getElementById('living-universe');
-    const raw = host?.dataset.links;
-    if (!raw) return { pulse: {}, links: {} };
-    const parsed = JSON.parse(decodeURIComponent(raw));
-    const pulse = parsed?.sky?.pulse;
-    /** @type {{family?:string,finora?:string}} */
-    const links = {};
-    for (const key of ['family', 'finora']) {
-      const val = String(parsed?.[key] || '').trim();
-      if (/^https:\/\//i.test(val)) links[key] = val;
+    if (document.documentElement.dataset.runtime === 'private' && host?.dataset.links) {
+      const pulse = JSON.parse(decodeURIComponent(host.dataset.links))?.sky?.pulse;
+      const care = pulse?.family;
+      if (care?.updatedAt === today && typeof care.careDueSoon === 'boolean')
+        family = care.careDueSoon ? 'Care soon' : 'Life Threads';
+      const funds = pulse?.finora;
+      if (funds?.updatedAt === today && ['calm', 'watch', 'review'].includes(funds.status))
+        finora = String(funds.status);
     }
-    return {
-      pulse: pulse && typeof pulse === 'object' ? pulse : {},
-      links
-    };
   } catch {
-    return { pulse: {}, links: {} };
+    /* A missing bridge leaves navigation usable. */
   }
+  return { host, family, finora };
 }
 
 /**
@@ -324,7 +352,16 @@ function readEcosystemData() {
  * @param {()=>void} journal
  * @param {'off'|'soft'|'full'} [particles]
  */
-export function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journal, particles = 'full') {
+export function livingContinuum(
+  snapshot,
+  signals,
+  sky,
+  capture,
+  desk,
+  patterns,
+  journal,
+  particles = 'full'
+) {
   document.documentElement.setAttribute('data-revealed', '');
   const root = el('section', '', 'continuum');
   root.setAttribute('aria-label', 'Living Continuum');
@@ -342,11 +379,7 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
       formatDay(snapshot.day, { weekday: 'long', month: 'long', day: 'numeric' }),
       'continuum-date'
     ),
-    el(
-      'span',
-      sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%',
-      'continuum-sky'
-    )
+    el('span', sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%', 'continuum-sky')
   );
 
   // One calm hero intention + primary action
@@ -365,9 +398,19 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
   const canWrite = snapshot.writesEnabled && snapshot.day <= snapshot.today;
   const addBtn = button('+ Capture', () => capture(''), 'continuum-cta');
   addBtn.disabled = !snapshot.writesEnabled || (!snapshot.tasksEnabled && !canWrite);
-  const galaxyBtn = button('Galaxy', () => document.dispatchEvent(new Event('universeopen')), 'continuum-link');
+  const galaxyBtn = button(
+    'Galaxy',
+    () => document.dispatchEvent(new Event('universeopen')),
+    'continuum-link'
+  );
   galaxyBtn.prepend(glyph('orbit'));
-  actions.append(addBtn, button('Life Desk', desk, 'continuum-link'), button('Observatory', patterns, 'continuum-link'), button('Journal', journal, 'continuum-link'), galaxyBtn);
+  actions.append(
+    addBtn,
+    button('Life Desk', desk, 'continuum-link'),
+    button('Observatory', patterns, 'continuum-link'),
+    button('Journal', journal, 'continuum-link'),
+    galaxyBtn
+  );
   hero.append(meta, title, sub, actions);
 
   // Orbiting configured Activity_Config domain chips (always discoverable & keyboard-accessible)
@@ -375,9 +418,13 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
   domainWrap.setAttribute('role', 'list');
   domainWrap.setAttribute('aria-label', 'Configured life domains');
   for (const dom of signals.domains) {
-    const chip = button('', () => {
-      root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: dom.label }));
-    }, 'continuum-domain' + (dom.observed === 0 ? ' is-unknown' : ''));
+    const chip = button(
+      '',
+      () => {
+        root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: dom.label }));
+      },
+      'continuum-domain' + (dom.observed === 0 ? ' is-unknown' : '')
+    );
     chip.setAttribute('role', 'listitem');
     chip.style.setProperty('--dom-hue', String(dom.hue));
     chip.append(
@@ -399,13 +446,7 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
     ['Meals', 'Warmth', signals.nourishment]
   ];
   for (const [label, effect, ch] of defs) {
-    const stateText = ch.missed
-      ? 'Missed'
-      : ch.zero
-        ? '0'
-        : ch.observed
-          ? 'Recorded'
-          : 'Unknown';
+    const stateText = ch.missed ? 'Missed' : ch.zero ? '0' : ch.observed ? 'Recorded' : 'Unknown';
     const item = el('div', '', 'continuum-sig' + (ch.observed && !ch.missed ? ' is-lit' : ''));
     item.title = label + ' → atmosphere ' + effect.toLowerCase() + ' (' + stateText + ')';
     item.append(el('strong', label), el('small', stateText));
@@ -413,32 +454,43 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
   }
 
   // Quiet 3-layer Ecosystem Life Pulse (owner-only redacted bridge; zero amounts/notes)
-  const { pulse, links } = readEcosystemData();
+  const { host, family, finora } = readEcosystemData();
   const ecosystem = el('div', '', 'continuum-pulse');
   ecosystem.setAttribute('aria-label', 'Connected life layers');
-  const finStatus = pulse.finora?.status;
-  const finLabel = finStatus === 'review' ? 'Review' : finStatus === 'watch' ? 'Watch' : finStatus === 'calm' ? 'Calm' : 'Linked';
-  const famLabel = pulse.family?.careDueSoon ? 'Care soon' : pulse.family ? 'Present' : 'Linked';
-  /** @param {string|undefined} url @param {string} intent */
-  const openWorld = (url, intent) => {
-    if (url) {
-      const sep = url.includes('?') ? '&' : '?';
-      window.open(url + sep + 'intent=' + encodeURIComponent(intent), '_blank', 'noopener,noreferrer');
-    } else {
-      document.dispatchEvent(new Event('universeopen'));
-    }
-  };
-  /** @type {[string, string, ()=>void][]} */
-  const layers = [
-    ['Action · YUTORI', signals.coverage.observed ? signals.coverage.observed + ' logged' : 'Ready', () => desk()],
-    ['Meaning · GrowingTogether', famLabel, () => openWorld(links.family, 'memories')],
-    ['Resources · FINORA', finLabel, () => openWorld(links.finora, 'review')]
-  ];
-  for (const [name, status, fn] of layers) {
-    const pill = button('', () => fn(), 'continuum-pulse-item');
+  /** @param {string} name @param {string} status @param {()=>void} action */
+  const layer = (name, status, action) => {
+    const pill = button('', action, 'continuum-pulse-item');
     pill.append(el('span', name), el('small', status));
     ecosystem.append(pill);
+    return pill;
+  };
+  layer(
+    'Action · YUTORI',
+    signals.coverage.observed ? signals.coverage.observed + ' logged' : 'Life Desk',
+    desk
+  );
+  /** @param {string} key @param {string} title @param {string} intent @param {string} label */
+  function destination(key, title, intent, label) {
+    const resolve = () => host?.worldDestination?.(key, intent);
+    const pill = layer(title, resolve() ? label : 'Open Galaxy', () => {
+      const url = resolve();
+      if (!url) document.dispatchEvent(new Event('universeopen'));
+      else window.open(url, '_blank', 'noopener,noreferrer');
+    });
+    pill.title = resolve() ? 'Open ' + label + ' in a new tab' : 'Choose a destination in Galaxy';
   }
+  destination(
+    'family',
+    'Meaning · GrowingTogether',
+    family === 'Care soon' ? 'care' : 'threads',
+    family || 'Life Threads'
+  );
+  destination(
+    'finora',
+    'Resources · FINORA',
+    'review',
+    finora ? finora[0].toUpperCase() + finora.slice(1) : 'Open FINORA'
+  );
 
   // Quiet 1-line dismissible Transparent Context Lens (only when guide exists; collapsed by default)
   const guide = snapshot.guide;
@@ -457,7 +509,9 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
     if (guide.goal && guide.action) body.append(el('p', guide.action, 'continuum-lens-action'));
     const lensBtns = el('div', '', 'continuum-lens-btns');
     if (guide.activity && canWrite) {
-      lensBtns.append(button('Log this', () => capture(guide.activity || ''), 'continuum-lens-cta'));
+      lensBtns.append(
+        button('Log this', () => capture(guide.activity || ''), 'continuum-lens-cta')
+      );
     }
     const dismiss = button('Dismiss', () => lens.remove(), 'continuum-lens-dismiss');
     lensBtns.append(dismiss);

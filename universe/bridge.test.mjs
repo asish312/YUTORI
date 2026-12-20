@@ -94,3 +94,19 @@ identity = 'second@example.test';
 assert.equal(app.worldPulse_('family', () => ({ careDueSoon: false })), false);
 assert.deepEqual(read().sky, {});
 console.log('Owner-only bridge, date validation, Life Pulse redaction, consent and access tests passed.');
+
+identity = settings.WORLD_SYNC_EMAIL;
+settings.WORLD_ALLOWED_USERS = identity;
+libraryConfig.SKY_habit = '{corrupt';
+libraryConfig.PULSE_family = JSON.stringify({owner:identity,updatedAt:'2000-01-01',value:{careDueSoon:true}});
+assert.equal(read().sky.pulse.family, undefined);
+assert.deepEqual(read().sky.memory, [first]);
+const today = new Date().toISOString().slice(0,10);
+app.UniverseSky = {snapshot:()=>({
+  note:'Private', memory:[first, first, year+'-02-31', 'Private'],
+  pulse: {family:{updatedAt:today,careDueSoon:false,name:'Private'},yutori:{updatedAt:today,openCount:'Private'}}
+})};
+assert.deepEqual(read().sky, {memory:[first],pulse:{family:{updatedAt:today,careDueSoon:false}}});
+assert.deepEqual(JSON.parse(decodeURIComponent(app.worldLinks_(true))).sky, {});
+delete settings.WORLD_SYNC_EMAIL;
+assert.deepEqual(read().sky, {});

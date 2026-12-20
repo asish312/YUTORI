@@ -21,7 +21,7 @@ try {
   const home = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const homeErrors = [];
   home.on('pageerror', (e) => homeErrors.push(e.message));
-  await home.goto(url);
+  await home.goto(url + '?world=Garden');
   const tree = home.locator('.garden canvas');
   await tree.waitFor();
   assert.equal(await home.locator('.view-picker').count(), 0);
@@ -60,7 +60,7 @@ try {
   await home.locator('.garden-dock').getByRole('button', { name: 'Goals' }).click();
   assert.equal(await home.locator('.realm-map').evaluate((n) => n.open), true);
   for (const [i, route] of ['life', 'rhythm', 'journal'].entries()) {
-    await home.goto(url);
+    await home.goto(url + '?world=Garden');
     await tree.waitFor();
     await home.mouse.click(10, 160);
     await home.locator('.garden-nav button').nth(i).click();
@@ -105,17 +105,17 @@ try {
   );
   await links.first().tap();
   await galaxy.waitFor({ state: 'hidden' });
-  await tour.locator('.garden canvas').waitFor();
-  assert.equal(await tour.locator('.garden-menu').isVisible(), false);
-  assert.equal(await tour.evaluate(() => document.documentElement.scrollHeight), 844);
-  await tour.locator('.garden .flower').tap();
+  await tour.locator('.continuum-canvas').waitFor();
+  assert.equal(await tour.locator('.continuum-pulse-item').count(), 3);
+  assert.equal(await tour.evaluate(() => document.documentElement.scrollWidth), 390);
+  await tour.locator('.continuum-cta').tap();
   await tour.locator('.quick-list').waitFor();
   await tour.keyboard.press('Escape');
   await tour.touchscreen.tap(8, 160);
-  await tour.getByRole('button', { name: 'YUTORI universe home' }).tap();
+  await tour.locator('.continuum-actions').getByText('Galaxy').tap();
   await galaxy.locator('#rewind').tap();
   await galaxy.locator('#star').tap();
-  assert.match(await galaxy.locator('#day').innerText(), /1 moments?/);
+  assert.match(await galaxy.locator('#day').innerText(), /1 memory/);
   assert.deepEqual(errors, []);
   await tour.close();
 
@@ -522,7 +522,8 @@ try {
     };
   }, JSON.stringify(mock));
   await page.goto(url + '/private');
-  await page.locator('.coverage-orbit').waitFor({ state: 'attached' });
+  await page.locator('.continuum-canvas').waitFor({ state: 'attached' });
+  assert.match(await page.locator('.continuum-pulse-item').nth(1).innerText(), /Open Galaxy/i);
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);
   await page.keyboard.press('c');
   await page.locator('.quick-list .result').filter({ hasText: 'Reading' }).click();
@@ -537,6 +538,50 @@ try {
   assert.equal(writes[0].value, 17);
   assert.ok(writes[0].requestId);
   assert.deepEqual(writes[0], writes[1]);
+  // Simulate owner-only data embedded by the Apps Script template.
+  for (const fresh of [true, false]) {
+    const updatedAt = fresh ? new Date().toISOString().slice(0, 10) : '2001-01-01';
+    const links = {
+      family: 'https://family.test/exec?launch=1&intent=home#app',
+      finora: 'https://user:pass@finance.test/',
+      sky: { pulse: { family: { updatedAt, careDueSoon: true } } }
+    };
+    await page.route(
+      url + '/private',
+      (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: privateHtml
+            .toString()
+            .replace(
+              'data-links=""',
+              () => 'data-links="' + encodeURIComponent(JSON.stringify(links)) + '"'
+            )
+        }),
+      { times: 1 }
+    );
+    await page.goto(url + '/private');
+    const pills = page.locator('.continuum-pulse-item');
+    assert.match(await pills.nth(1).innerText(), fresh ? /Care soon/i : /Life Threads/i);
+    assert.match(await pills.nth(2).innerText(), /Open Galaxy/i);
+    assert.equal(
+      await page
+        .locator('#living-universe')
+        .evaluate((host) => host.worldDestination('family', 'untrusted')),
+      ''
+    );
+    await page.evaluate(() => {
+      window.open = (...args) => {
+        window.destination = args;
+      };
+    });
+    await pills.nth(1).click();
+    assert.deepEqual(await page.evaluate(() => window.destination), [
+      'https://family.test/exec?launch=1&intent=' + (fresh ? 'care' : 'threads') + '#app',
+      '_blank',
+      'noopener,noreferrer'
+    ]);
+  }
   await page.goto(url + '/private?invalid=1');
   await page.getByText(/Could not load data \(INVALID_RESPONSE\)/).waitFor();
   await page.getByRole('button', { name: 'Retry connection' }).waitFor();

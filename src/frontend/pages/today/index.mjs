@@ -6,7 +6,18 @@ import { mandala } from './mandala.mjs';
 import { el, button } from '../../shared/ui/index.mjs';
 import { formatValue, applicable, formatDay } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] */
-export function todayPage(snapshot, capture, desk, priority, correct, explore, complete, journal, location = null, particles = 'full') {
+export function todayPage(
+  snapshot,
+  capture,
+  desk,
+  priority,
+  correct,
+  explore,
+  complete,
+  journal,
+  location = null,
+  particles = 'full'
+) {
   const page = el('div', '', 'page today-grid');
   page.addEventListener('open-desk', desk);
   const intro = el('header', '', 'day-heading');
@@ -52,29 +63,29 @@ export function todayPage(snapshot, capture, desk, priority, correct, explore, c
             page.querySelector('.passage')?.scrollIntoView()
           )
         : dailyJourney(
-          snapshot,
-          explore,
-          capture,
-          (id) => {
-            const track = page.querySelector('.passage');
-            if (!track) return;
-            const input = track.querySelector('select');
-            if (id && input && input.value !== id) {
-              input.value = id;
-              input.dispatchEvent(new Event('change'));
-            }
-            track.scrollIntoView({
-              block: 'start',
-              behavior:
-                document.documentElement.dataset.motion === 'false' ||
-                matchMedia('(prefers-reduced-motion:reduce)').matches
-                  ? 'instant'
-                  : 'smooth'
-            });
-            input?.focus({ preventScroll: true });
-          },
-          journal
-        )
+            snapshot,
+            explore,
+            capture,
+            (id) => {
+              const track = page.querySelector('.passage');
+              if (!track) return;
+              const input = track.querySelector('select');
+              if (id && input && input.value !== id) {
+                input.value = id;
+                input.dispatchEvent(new Event('change'));
+              }
+              track.scrollIntoView({
+                block: 'start',
+                behavior:
+                  document.documentElement.dataset.motion === 'false' ||
+                  matchMedia('(prefers-reduced-motion:reduce)').matches
+                    ? 'instant'
+                    : 'smooth'
+              });
+              input?.focus({ preventScroll: true });
+            },
+            journal
+          )
   );
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');

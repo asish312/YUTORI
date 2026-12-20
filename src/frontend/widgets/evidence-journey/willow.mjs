@@ -356,7 +356,7 @@ export function livingTree(canvas, stage, count) {
     );
   }
   const observer = new IntersectionObserver((entries) => {
-    visible = entries[0].isIntersecting;
+    visible = entries[entries.length - 1].isIntersecting;
     refresh();
   });
   const size = new ResizeObserver(() => {

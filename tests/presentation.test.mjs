@@ -184,7 +184,10 @@ assert.equal(
   21
 );
 import { sleepMinutes } from '../src/frontend/features/log-activity/index.mjs';
-import { computeLivingSignals, stableDomainHue } from '../src/frontend/widgets/living-horizon/index.mjs';
+import {
+  computeLivingSignals,
+  stableDomainHue
+} from '../src/frontend/widgets/living-horizon/index.mjs';
 assert.equal(sleepMinutes('22:30', '06:15'), 465);
 assert.equal(sleepMinutes('13:12', '13:32'), 20);
 
@@ -197,10 +200,42 @@ assert.deepEqual(emptySignals.domains, []);
 const daySignals = computeLivingSignals({
   activities: [
     { id: 'sleep', name: 'Sleep', aliases: '', dimension: 'Health', count: 1, value: 7, target: 8 },
-    { id: 'walk', name: 'Daily walk', aliases: 'steps', dimension: 'Health', count: 1, value: 0, target: 30 },
-    { id: 'water', name: 'Water intake', aliases: '', dimension: 'Health', count: 0, value: null, target: 8 },
-    { id: 'meal', name: 'Breakfast', aliases: 'food', dimension: 'Nourishment', count: 1, value: 'MISSED_CONFIRMED', target: null },
-    { id: 'piano', name: 'Piano practice', aliases: '', dimension: 'Craft', count: 1, value: 20, target: 30 }
+    {
+      id: 'walk',
+      name: 'Daily walk',
+      aliases: 'steps',
+      dimension: 'Health',
+      count: 1,
+      value: 0,
+      target: 30
+    },
+    {
+      id: 'water',
+      name: 'Water intake',
+      aliases: '',
+      dimension: 'Health',
+      count: 0,
+      value: null,
+      target: 8
+    },
+    {
+      id: 'meal',
+      name: 'Breakfast',
+      aliases: 'food',
+      dimension: 'Nourishment',
+      count: 1,
+      value: 'MISSED_CONFIRMED',
+      target: null
+    },
+    {
+      id: 'piano',
+      name: 'Piano practice',
+      aliases: '',
+      dimension: 'Craft',
+      count: 1,
+      value: 20,
+      target: 30
+    }
   ]
 });
 assert.equal(daySignals.natureBaseline, 1);

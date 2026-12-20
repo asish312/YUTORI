@@ -85,18 +85,27 @@ function publishPulse(world, raw) {
   if (store.getProperty(key) !== next) store.setProperty(key, next);
 }
 
+function readOwnerPacket_(store, key, owner) {
+  try {
+    const data = JSON.parse(store.getProperty(key) || 'null');
+    return data && data.owner === owner ? data : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function snapshot() {
   const { store, owner } = ownerStore_();
   const year = String(new Date().getUTCFullYear());
   const result = {};
   for (const kind of ['habit', 'memory', 'win']) {
-    const data = JSON.parse(store.getProperty('SKY_' + kind) || 'null');
-    if (data && data.owner === owner) result[kind] = dates_(data.days, year);
+    const data = readOwnerPacket_(store, 'SKY_' + kind, owner);
+    if (Array.isArray(data?.days)) result[kind] = dates_(data.days, year);
   }
   const pulse = {};
   for (const world of ['yutori', 'family', 'finora']) {
-    const data = JSON.parse(store.getProperty('PULSE_' + world) || 'null');
-    if (data && data.owner === owner && data.value && typeof data.value === 'object') {
+    const data = readOwnerPacket_(store, 'PULSE_' + world, owner);
+    if (data && data.updatedAt === new Date().toISOString().slice(0, 10)) {
       try {
         pulse[world] = {
           updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt.slice(0, 10) : '',
