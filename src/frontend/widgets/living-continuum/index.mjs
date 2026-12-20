@@ -14,8 +14,8 @@ import { formatDay } from '../../shared/presentation/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 
-/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles */
-function mountProceduralField(canvas, signals, daylight, particles) {
+/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
+function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -293,8 +293,16 @@ function mountProceduralField(canvas, signals, daylight, particles) {
     attributes: true,
     attributeFilter: ['data-bloom', 'data-motion', 'data-route']
   });
+  // Reduced motion can leave the animation loop idle when a new snapshot replaces Today.
+  const removed = new MutationObserver(() => {
+    if (!canvas.isConnected) dispose();
+  });
+  removed.observe(document.querySelector('main') || document.body, { childList: true });
   function dispose() {
+    if (disposed) return;
     disposed = true;
+    removed.disconnect();
+    lifetime.abort();
     bloomObserver.disconnect();
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
@@ -454,6 +462,7 @@ export function livingContinuum(
   }
 
   // Quiet 3-layer Ecosystem Life Pulse (owner-only redacted bridge; zero amounts/notes)
+  const lifetime = new AbortController();
   const { host, family, finora } = readEcosystemData();
   const ecosystem = el('div', '', 'continuum-pulse');
   ecosystem.setAttribute('aria-label', 'Connected life layers');
@@ -477,7 +486,14 @@ export function livingContinuum(
       if (!url) document.dispatchEvent(new Event('universeopen'));
       else window.open(url, '_blank', 'noopener,noreferrer');
     });
-    pill.title = resolve() ? 'Open ' + label + ' in a new tab' : 'Choose a destination in Galaxy';
+    function displayDestination() {
+      const connected = !!resolve();
+      const status = pill.querySelector('small');
+      if (status) status.textContent = connected ? label : 'Open Galaxy';
+      pill.title = connected ? 'Open ' + label + ' in a new tab' : 'Choose a destination in Galaxy';
+    }
+    displayDestination();
+    host?.addEventListener('worldlinkschange', displayDestination, { signal: lifetime.signal });
   }
   destination(
     'family',
@@ -524,6 +540,6 @@ export function livingContinuum(
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
-  mountProceduralField(canvas, signals, sky.daylight, particles);
+  mountProceduralField(canvas, signals, sky.daylight, particles, lifetime);
   return root;
 }

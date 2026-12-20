@@ -2769,6 +2769,28 @@ dialog.compact-sheet.daylight :focus-visible {
   max-width: none;
   width: 100%;
 }
+/* A transformed opening would contain the fixed sky and clip the expanded guide. */
+:root[data-world='Continuum'][data-route='today'] .opening {
+  left: auto;
+  height: auto;
+  min-height: 100svh;
+  transform: none;
+  overflow: visible;
+  background: none;
+}
+:root[data-world='Continuum'][data-route='today'] .review {
+  scroll-margin-top: var(--bar);
+}
+.continuum-review {
+  min-height: 44px;
+  color: #c0d3ef;
+  font-size: 13px;
+  background: none;
+  border: 0;
+}
+.continuum-review:is(:hover, :focus-visible) {
+  color: #ffdc9b;
+}
 :root[data-world='Continuum'][data-route='today'] .fab:not(.companion) {
   display: none;
 }
@@ -2817,6 +2839,9 @@ dialog.compact-sheet.daylight :focus-visible {
 .continuum-stage {
   position: relative;
   z-index: 2;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  min-width: 0;
   width: min(980px, 100%);
   padding: calc(var(--bar) + 42px) clamp(20px, 5vw, 48px) 56px;
   display: grid;
@@ -3095,6 +3120,9 @@ dialog.compact-sheet.daylight :focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.continuum-lens[open] .continuum-lens-text {
+  white-space: normal;
 }
 .continuum-lens-why {
   flex-shrink: 0;

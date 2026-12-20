@@ -90,6 +90,25 @@ export function todayPage(
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');
   review.tabIndex = -1;
+  const stage = opening.querySelector('.continuum-stage');
+  if (stage) {
+    if (title) title.textContent = 'Daily review';
+    review.setAttribute('role', 'region');
+    review.setAttribute('aria-label', 'Daily review');
+    stage.append(
+      button(
+        'Review day ↓',
+        () => {
+          review.focus({ preventScroll: true });
+          const quiet =
+            document.documentElement.dataset.motion === 'false' ||
+            matchMedia('(prefers-reduced-motion:reduce)').matches;
+          review.scrollIntoView({ block: 'start', behavior: quiet ? 'instant' : 'smooth' });
+        },
+        'continuum-review'
+      )
+    );
+  }
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus'), brief);
   if (summary) overview.append(summary);

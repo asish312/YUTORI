@@ -5306,6 +5306,28 @@ dialog.compact-sheet.daylight :focus-visible {
   max-width: none;
   width: 100%;
 }
+/* A transformed opening would contain the fixed sky and clip the expanded guide. */
+:root[data-world='Continuum'][data-route='today'] .opening {
+  left: auto;
+  height: auto;
+  min-height: 100svh;
+  transform: none;
+  overflow: visible;
+  background: none;
+}
+:root[data-world='Continuum'][data-route='today'] .review {
+  scroll-margin-top: var(--bar);
+}
+.continuum-review {
+  min-height: 44px;
+  color: #c0d3ef;
+  font-size: 13px;
+  background: none;
+  border: 0;
+}
+.continuum-review:is(:hover, :focus-visible) {
+  color: #ffdc9b;
+}
 :root[data-world='Continuum'][data-route='today'] .fab:not(.companion) {
   display: none;
 }
@@ -5354,6 +5376,9 @@ dialog.compact-sheet.daylight :focus-visible {
 .continuum-stage {
   position: relative;
   z-index: 2;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  min-width: 0;
   width: min(980px, 100%);
   padding: calc(var(--bar) + 42px) clamp(20px, 5vw, 48px) 56px;
   display: grid;
@@ -5632,6 +5657,9 @@ dialog.compact-sheet.daylight :focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.continuum-lens[open] .continuum-lens-text {
+  white-space: normal;
 }
 .continuum-lens-why {
   flex-shrink: 0;
@@ -6020,7 +6048,45 @@ function surfaceMaps(art) {
     air[i * 3 + 1] = (149 + tone * 1.28) * flow;
     air[i * 3 + 2] = (92 + tone * 1.11) * flow;
   }
-  return { earth, hot, dust, cloud, city, air, width, height };
+  return { earth, hot, dust, cloud, city, air, width, height, nebula: nebulaMap(noise) };
+}
+
+// Integrate three layers of turbulent dust once, sharing the surface noise grid.
+// The renderer only moves the cached texture, including on the Canvas fallback.
+function nebulaMap(noise) {
+  const plate = buffer(320, 160);
+  const ctx = plate.getContext('2d');
+  const image = ctx.createImageData(plate.width, plate.height);
+  function fbm(x, y) {
+    let sum = 0, gain = 0.52;
+    for (let i = 0; i < 5; i++) {
+      sum += gain * noise(x, y);
+      [x, y] = [1.65 * x - 1.21 * y + 5, 1.21 * x + 1.65 * y + 13];
+      gain *= 0.5;
+    }
+    return sum;
+  }
+  for (let y = 0; y < plate.height; y++) {
+    for (let x = 0; x < plate.width; x++) {
+      const u = x / plate.width, v = y / plate.height;
+      const bend = fbm(u * 5, v * 3);
+      const axis = v - 0.5 + (bend - 0.5) * 0.42;
+      const edge = ease(5 * Math.min(u, v, 1 - u, 1 - v));
+      let intensity = 0;
+      for (let z = 0; z < 3; z++) {
+        const n = fbm(u * 11 + z * 2.7, v * 7 + bend * 2 + z * 0.35);
+        const depth = Math.exp(-((axis * 5 + (z - 1) * 0.43) ** 2));
+        intensity += (1 - intensity) * depth * ease((n - 0.35) * 2.2);
+      }
+      const i = (y * plate.width + x) * 4;
+      image.data[i] = 27 + 50 * bend;
+      image.data[i + 1] = 52 + 38 * (1 - bend);
+      image.data[i + 2] = 138;
+      image.data[i + 3] = 135 * edge * intensity ** 1.7;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return plate;
 }
 function lunarLight(angle, phase) {
   const radial = Math.abs(sin(phase));
@@ -6941,6 +7007,13 @@ function universeRenderer(art, scene, sky, light) {
     const [s, e, m] = bodies;
     c.clearRect(0, 0, w, h);
     trace = ease((intro - 0.26) / 0.45);
+    const span = Math.hypot(w, h) * 1.14;
+    c.save();
+    c.translate(w / 2 + pan.x * 14, h / 2 + (model.motion ? sin(t * 0.03) * u * 0.018 : 0));
+    c.rotate(-0.36);
+    c.globalAlpha = trace * (low ? 0.52 : 0.8);
+    c.drawImage(maps.nebula, -span / 2, -span / 4, span, span / 2);
+    c.restore();
     const dt = clamp(t - lastSceneTime, 0, 0.12);
     for (let i = 0; i < 3; i++)
       focus[i] += ((hover === i ? 1 : 0) - focus[i]) * (model.motion ? 1 - Math.exp(-dt * 5) : 1);
@@ -7547,7 +7620,8 @@ function render(ms) {
     const f = ease((ms - flight.start) / 790),
       p = points[flight.index];
     space.style.transformOrigin = p.x + 'px ' + p.y + 'px';
-    space.style.transform = 'scale(' + (1 + f * f * 6) + ')';
+    const x = (w / 2 - p.x) * f, y = (h / 2 - p.y) * f;
+    space.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + Math.pow(7, f) + ')';
     space.style.opacity = 1 - ease((f - 0.72) / 0.28);
     if (f >= 1) {
       const url = flight.url;
@@ -7704,8 +7778,9 @@ for (const [i, a] of anchors.entries()) {
   detail.setAttribute('aria-hidden', 'true');
   detail.textContent = ['Personal growth', 'Family life', 'Financial life'][i];
   a.lastElementChild.append(detail);
-  a.onpointerenter = (e) => {
-    if (e.pointerType !== 'touch') {
+  // The worlds begin stacked at the origin before layout. Only real pointer motion reveals a label.
+  a.onpointermove = (e) => {
+    if (e.pointerType !== 'touch' && hover !== i) {
       hover = i;
       held = 0;
       refresh();
@@ -7747,6 +7822,7 @@ form.onsubmit = (e) => {
   for (const k of ['still', 'touch', 'sound']) values[k] = form.elements[k].checked;
   options = values;
   updateLinks();
+  host.dispatchEvent(new Event('worldlinkschange'));
   chime(1);
   const overrides = { ...options };
   for (const k of keys) if (defaults[k] === options[k]) delete overrides[k];
@@ -12608,6 +12684,25 @@ function todayPage(
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');
   review.tabIndex = -1;
+  const stage = opening.querySelector('.continuum-stage');
+  if (stage) {
+    if (title) title.textContent = 'Daily review';
+    review.setAttribute('role', 'region');
+    review.setAttribute('aria-label', 'Daily review');
+    stage.append(
+      button(
+        'Review day ↓',
+        () => {
+          review.focus({ preventScroll: true });
+          const quiet =
+            document.documentElement.dataset.motion === 'false' ||
+            matchMedia('(prefers-reduced-motion:reduce)').matches;
+          review.scrollIntoView({ block: 'start', behavior: quiet ? 'instant' : 'smooth' });
+        },
+        'continuum-review'
+      )
+    );
+  }
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus'), brief);
   if (summary) overview.append(summary);
@@ -15638,8 +15733,8 @@ const { formatDay } = load("src/frontend/shared/presentation/index.mjs");
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 
-/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles */
-function mountProceduralField(canvas, signals, daylight, particles) {
+/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
+function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -15917,8 +16012,16 @@ function mountProceduralField(canvas, signals, daylight, particles) {
     attributes: true,
     attributeFilter: ['data-bloom', 'data-motion', 'data-route']
   });
+  // Reduced motion can leave the animation loop idle when a new snapshot replaces Today.
+  const removed = new MutationObserver(() => {
+    if (!canvas.isConnected) dispose();
+  });
+  removed.observe(document.querySelector('main') || document.body, { childList: true });
   function dispose() {
+    if (disposed) return;
     disposed = true;
+    removed.disconnect();
+    lifetime.abort();
     bloomObserver.disconnect();
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
@@ -16078,6 +16181,7 @@ function livingContinuum(
   }
 
   // Quiet 3-layer Ecosystem Life Pulse (owner-only redacted bridge; zero amounts/notes)
+  const lifetime = new AbortController();
   const { host, family, finora } = readEcosystemData();
   const ecosystem = el('div', '', 'continuum-pulse');
   ecosystem.setAttribute('aria-label', 'Connected life layers');
@@ -16101,7 +16205,14 @@ function livingContinuum(
       if (!url) document.dispatchEvent(new Event('universeopen'));
       else window.open(url, '_blank', 'noopener,noreferrer');
     });
-    pill.title = resolve() ? 'Open ' + label + ' in a new tab' : 'Choose a destination in Galaxy';
+    function displayDestination() {
+      const connected = !!resolve();
+      const status = pill.querySelector('small');
+      if (status) status.textContent = connected ? label : 'Open Galaxy';
+      pill.title = connected ? 'Open ' + label + ' in a new tab' : 'Choose a destination in Galaxy';
+    }
+    displayDestination();
+    host?.addEventListener('worldlinkschange', displayDestination, { signal: lifetime.signal });
   }
   destination(
     'family',
@@ -16148,7 +16259,7 @@ function livingContinuum(
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
-  mountProceduralField(canvas, signals, sky.daylight, particles);
+  mountProceduralField(canvas, signals, sky.daylight, particles, lifetime);
   return root;
 }
 

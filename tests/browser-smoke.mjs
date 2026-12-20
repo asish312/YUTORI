@@ -79,7 +79,8 @@ try {
   await tour.clock.setFixedTime(new Date('2026-05-10T12:00:00Z'));
   await tour.goto(url + '?view=universe');
   const galaxy = tour.locator('#living-universe dialog');
-  await galaxy.waitFor();
+  await tour.mouse.move(12, 12);
+  await tour.locator('#living-universe dialog[data-ready]').waitFor();
   assert.equal(await tour.locator('html').getAttribute('data-universe-open'), '');
   assert.equal(await tour.getByText('Opening your space…').count(), 0);
   assert.equal(await galaxy.locator('#portal').count(), 0);
@@ -517,6 +518,14 @@ try {
     input: { day: null }
   });
   mock.data.mode = 'live';
+  mock.data.guide = {
+    goal: 'Read a chapter this evening',
+    why: 'A short chapter fits the time you set aside.',
+    action: 'Choose a book from your shelf.',
+    ai: false,
+    activity: 'READING',
+    principles: ['Stay curious']
+  };
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.addInitScript((payload) => {
     const runner = {
@@ -552,6 +561,28 @@ try {
   await page.locator('.continuum-canvas').waitFor({ state: 'attached' });
   assert.match(await page.locator('.continuum-pulse-item').nth(1).innerText(), /Open Galaxy/i);
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator('.continuum-lens-summary').click();
+  assert.match(await page.locator('.continuum-lens-body').innerText(), /Choose a book/);
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.querySelector('.continuum-lens').getBoundingClientRect().bottom <=
+          document.querySelector('.opening').getBoundingClientRect().bottom &&
+        document.documentElement.scrollWidth <= innerWidth
+    )
+  );
+  await page.locator('.continuum-review').click();
+  assert.ok(await page.locator('.review').evaluate((el) => el === document.activeElement));
+  assert.equal(
+    await page.locator('.continuum-canvas').evaluate((el) => el.getBoundingClientRect().top),
+    0
+  );
+  await page.locator('.continuum-lens-dismiss').click();
+  assert.equal(await page.locator('.continuum-lens').count(), 0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.keyboard.press('c');
   await page.locator('.quick-list .result').filter({ hasText: 'Reading' }).click();
   await page.locator('.amount-dial input').fill('17');

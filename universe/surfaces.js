@@ -190,7 +190,45 @@ function surfaceMaps(art) {
     air[i * 3 + 1] = (149 + tone * 1.28) * flow;
     air[i * 3 + 2] = (92 + tone * 1.11) * flow;
   }
-  return { earth, hot, dust, cloud, city, air, width, height };
+  return { earth, hot, dust, cloud, city, air, width, height, nebula: nebulaMap(noise) };
+}
+
+// Integrate three layers of turbulent dust once, sharing the surface noise grid.
+// The renderer only moves the cached texture, including on the Canvas fallback.
+function nebulaMap(noise) {
+  const plate = buffer(320, 160);
+  const ctx = plate.getContext('2d');
+  const image = ctx.createImageData(plate.width, plate.height);
+  function fbm(x, y) {
+    let sum = 0, gain = 0.52;
+    for (let i = 0; i < 5; i++) {
+      sum += gain * noise(x, y);
+      [x, y] = [1.65 * x - 1.21 * y + 5, 1.21 * x + 1.65 * y + 13];
+      gain *= 0.5;
+    }
+    return sum;
+  }
+  for (let y = 0; y < plate.height; y++) {
+    for (let x = 0; x < plate.width; x++) {
+      const u = x / plate.width, v = y / plate.height;
+      const bend = fbm(u * 5, v * 3);
+      const axis = v - 0.5 + (bend - 0.5) * 0.42;
+      const edge = ease(5 * Math.min(u, v, 1 - u, 1 - v));
+      let intensity = 0;
+      for (let z = 0; z < 3; z++) {
+        const n = fbm(u * 11 + z * 2.7, v * 7 + bend * 2 + z * 0.35);
+        const depth = Math.exp(-((axis * 5 + (z - 1) * 0.43) ** 2));
+        intensity += (1 - intensity) * depth * ease((n - 0.35) * 2.2);
+      }
+      const i = (y * plate.width + x) * 4;
+      image.data[i] = 27 + 50 * bend;
+      image.data[i + 1] = 52 + 38 * (1 - bend);
+      image.data[i + 2] = 138;
+      image.data[i + 3] = 135 * edge * intensity ** 1.7;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return plate;
 }
 function lunarLight(angle, phase) {
   const radial = Math.abs(sin(phase));

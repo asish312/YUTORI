@@ -378,6 +378,13 @@ function universeRenderer(art, scene, sky, light) {
     const [s, e, m] = bodies;
     c.clearRect(0, 0, w, h);
     trace = ease((intro - 0.26) / 0.45);
+    const span = Math.hypot(w, h) * 1.14;
+    c.save();
+    c.translate(w / 2 + pan.x * 14, h / 2 + (model.motion ? sin(t * 0.03) * u * 0.018 : 0));
+    c.rotate(-0.36);
+    c.globalAlpha = trace * (low ? 0.52 : 0.8);
+    c.drawImage(maps.nebula, -span / 2, -span / 4, span, span / 2);
+    c.restore();
     const dt = clamp(t - lastSceneTime, 0, 0.12);
     for (let i = 0; i < 3; i++)
       focus[i] += ((hover === i ? 1 : 0) - focus[i]) * (model.motion ? 1 - Math.exp(-dt * 5) : 1);

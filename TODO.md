@@ -1,10 +1,10 @@
 # YUTORI progress and next steps
 
 > **START HERE (Fresh Session Handoff — no chat history needed)**
-> - **Branch & sync:** `main` synced with `origin/main` (latest code commit `d414f19`, TODO checkpoint `c08d4fb`).
+> - Continue on `main`. Use the [shared Phase 2 progress log](https://github.com/asish312/GrowingTogether/blob/main/TODO.md#ecosystem-phase-2) for commits, tests and remaining release checks.
 > - **Three-repo ecosystem:** **YUTORI** = `HOW` (daily activity records, pure-procedural `Living Continuum` default `Today` view); **GrowingTogether** = `WHY` (family, `Life Threads`, `One Family Home`); **FINORA-Living-World** = `FUEL` (strictly frozen `v1.0.0` behind Gate 0 — **do not edit**).
-> - **Next tasks:** (1) Deploy `apps-script/` & verify live staging workbook + Script Properties (`WORLD_SYNC_EMAIL`, `YUTORI_URL`, `GROWINGTOGETHER_URL`, `FINORA_URL`), (2) verify real phones & `snapshot.guide` rendering in the Transparent Context Lens, (3) once user approves `Continuum` as permanent default, retire unused legacy static `.webp` plates in `scripts/build.mjs` (shrinks `apps-script/Index.html` from ~3.8 MB), (4) follow the [shared progress log for Living Relationships and Living Human Threads](https://github.com/asish312/GrowingTogether/blob/main/TODO.md#living-relationships) for implementation, verification and remaining work.
-> - **Build & verify (no `node_modules` needed):** `node scripts/check-boundaries.mjs && node scripts/build.mjs --write && node scripts/build.mjs` then run all 7 Node suites (`tests/backend.test.cjs`, `tests/staging.test.cjs`, `tests/architecture.test.mjs`, `tests/preview.test.mjs`, `tests/presentation.test.mjs`, `universe/orbits.test.mjs`, `universe/bridge.test.mjs`).
+> - Private staging and physical device checks remain open. Keep legacy assets until the owner approves retirement. [Living Human Threads and Living Relationships](https://github.com/asish312/GrowingTogether/blob/main/TODO.md#living-relationships) share the same log.
+> - Run `npm ci` and `npm run validate`. After changing shared code, regenerate with `npm run build` and `node scripts/universe.mjs --family --write`. Verify with `node scripts/universe.mjs --family`. See [Worlds](docs/WORLDS.md).
 > - **Bundler rule:** `scripts/module-bundle.mjs` forbids bare npm imports, CDNs, `export ... from`, and `import { a as b }`. Use plain static named imports/exports. No cartoons, deity/wallpaper tabs, or static AI paintings.
 
 [Try the fictional preview](https://asish312.github.io/YUTORI/) · [Experience guide](docs/UI_EXPERIENCE.md) · [README](README.md)
@@ -31,10 +31,12 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 - [x] Wired `src/frontend/widgets/living-continuum/index.mjs` as default `Today` (`d4a4d24`), verified live at `1280×720` and `390×844` (`0` console errors, `0` overflow, Capture & Galaxy zoom-out verified).
 - [x] Wired confirmed-write convergence pulse inside `Living Continuum` (`MutationObserver` on `data-bloom` — triggers strictly on accepted non-duplicate writes).
 - [x] Top bar immediately visible on fresh load (`data-revealed` on mount) and duplicate bottom-right `+ Capture` FAB removed (verified live `1280×720`, `0` console errors, `captureCount: 1`, sky transitioned `DUSK` → `NIGHT · MOON 84%` automatically).
-- [ ] Remove legacy scroll-fold seam between `.continuum` and `.review`, and retire unused static `.webp` plates from `scripts/build.mjs` once `Continuum` is owner-approved to shrink `apps-script/Index.html`.
-- [ ] Upgrade shared `YUTORI/universe/` Galaxy Zoom-Out hub purely procedurally (AgX solar plasma, deeper volumetric FBM nebula, 3D ring dust, smooth camera flight) and sync to siblings via `node scripts/universe.mjs --siblings --write`.
+- [x] Keep Today’s sky visible into Daily review and allow the guide to expand on narrow screens. Legacy assets still follow Phase 0.
+- [x] Added procedural nebula layers and camera tracking to Galaxy in YUTORI and GrowingTogether. Future FINORA sync remains gated.
 
 ### Phase 2 — Owner-Only "Life Pulse" Bridge & Deep Links
+
+[Current progress and verification](https://github.com/asish312/GrowingTogether/blob/main/TODO.md#ecosystem-phase-2) · Original milestones below.
 - [x] Extended `universe/bridge/Code.gs` + `universe/access.gs` with strictly redacted owner-only `publishPulse(world, raw)` / `worldPulse_()` (`yutori`, `family`, `finora`) + PII-stripping tests in `universe/bridge.test.mjs` — `fddef1e`.
 - [x] Rendered quiet 3-layer `Life Pulse` bar (`Action · YUTORI` · `Meaning · GrowingTogether` · `Resources · FINORA`) inside `Living Continuum` Today (`d4a4d24`).
 - [x] Wired live `worldPulse_()` emission from `YUTORI/apps-script/Today.gs` (`e7e92cc`) and `GrowingTogether/src/DataService.gs` (`86068e7`), plus HTTPS-validated allowlisted deep-link intents (`?intent=memories`, `?intent=review`) in `living-continuum/index.mjs` (falls back cleanly to `Galaxy` zoom-out when unconfigured). `FINORA` emission remains deferred behind Gate 0.
@@ -44,7 +46,6 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 - `YUTORI` commits: `dbffc83` (TODO plan) → `fddef1e` (bridge + signals + WebGL2 core) → `d4a4d24` (default `Continuum` Today) → `cdf6b36` (confirmed-write pulse + immediate top bar) → `e7e92cc` (live `yutori` `worldPulse_` + smooth scroll fold) → `b9e2355` (Life Pulse deep-link intents + Rewind multi-world timeline) → `57cfa81` (starlight filament) → `5565be4` (Transparent Context Lens) → `d414f19` (honor `Settings` location & `particles` prefs in `Living Continuum`).
 - `GrowingTogether` commits: `04960d4` (TODO plan) → `bdc33af`/`4b1bcdf`/`c34d36b` (fullscreen `Life Threads` constellation) → `55e630b` (sheet link + universal row editing + first-run banner) → `fcb996d` (`FAMILY_MEMBERS` sheet registry) → `86068e7` (owner-only `family` `worldPulse_`) → `8d090f5` (unified role-scoped `Family Log` drawer & `One Family Home` shortcuts) → `e9ce32f` (Rewind sync + child-safe `?intent=`) → `55d5d73` (WebGL2 volumetric FBM nebula) → `0ade5d7`/`642bc9c`/`922fc3c`/`81eb4af` (header width, color picker, caption scrim, mobile nav, calm ambient lines + opaque fullscreen backdrop).
 - `FINORA-Living-World` commits: `a822007` (deferred ecosystem notes behind Gate 0 — feature freeze respected).
-- **Local checkout note:** `node_modules` not installed locally in `YUTORI` or `GrowingTogether`, so `tsc`, Prettier, and `story-shell.test.mjs` (Playwright) remain to run in CI or after `npm ci`.
 
 ### Phase 3 — Proactive Gemini & Agentic Evolution (Approval-Gated)
 - [ ] Keep Gemini optional, read-only/draft-first, reusing `Manual_Entry` and existing approval receipts. No autonomous writes, fabricated evidence, or medical diagnoses.

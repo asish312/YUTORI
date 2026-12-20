@@ -446,7 +446,8 @@ function render(ms) {
     const f = ease((ms - flight.start) / 790),
       p = points[flight.index];
     space.style.transformOrigin = p.x + 'px ' + p.y + 'px';
-    space.style.transform = 'scale(' + (1 + f * f * 6) + ')';
+    const x = (w / 2 - p.x) * f, y = (h / 2 - p.y) * f;
+    space.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + Math.pow(7, f) + ')';
     space.style.opacity = 1 - ease((f - 0.72) / 0.28);
     if (f >= 1) {
       const url = flight.url;
@@ -603,8 +604,9 @@ for (const [i, a] of anchors.entries()) {
   detail.setAttribute('aria-hidden', 'true');
   detail.textContent = ['Personal growth', 'Family life', 'Financial life'][i];
   a.lastElementChild.append(detail);
-  a.onpointerenter = (e) => {
-    if (e.pointerType !== 'touch') {
+  // The worlds begin stacked at the origin before layout. Only real pointer motion reveals a label.
+  a.onpointermove = (e) => {
+    if (e.pointerType !== 'touch' && hover !== i) {
       hover = i;
       held = 0;
       refresh();
@@ -646,6 +648,7 @@ form.onsubmit = (e) => {
   for (const k of ['still', 'touch', 'sound']) values[k] = form.elements[k].checked;
   options = values;
   updateLinks();
+  host.dispatchEvent(new Event('worldlinkschange'));
   chime(1);
   const overrides = { ...options };
   for (const k of keys) if (defaults[k] === options[k]) delete overrides[k];
