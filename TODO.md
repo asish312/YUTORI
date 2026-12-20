@@ -1,5 +1,12 @@
 # YUTORI progress and next steps
 
+> **START HERE (Fresh Session Handoff — no chat history needed)**
+> - **Branch & sync:** `main` synced with `origin/main` (latest code commit `d414f19`, TODO checkpoint `c08d4fb`).
+> - **Three-repo ecosystem:** **YUTORI** = `HOW` (daily activity records, pure-procedural `Living Continuum` default `Today` view); **GrowingTogether** = `WHY` (family, `Life Threads`, `One Family Home`); **FINORA-Living-World** = `FUEL` (strictly frozen `v1.0.0` behind Gate 0 — **do not edit**).
+> - **Next tasks:** (1) Deploy `apps-script/` & verify live staging workbook + Script Properties (`WORLD_SYNC_EMAIL`, `YUTORI_URL`, `GROWINGTOGETHER_URL`, `FINORA_URL`), (2) verify real phones & `snapshot.guide` rendering in the Transparent Context Lens, (3) once user approves `Continuum` as permanent default, retire unused legacy static `.webp` plates in `scripts/build.mjs` (shrinks `apps-script/Index.html` from ~3.8 MB), (4) sync `GrowingTogether` Phase 1.5 ("Living Human Threads") from `../GrowingTogether/TODO.md`.
+> - **Build & verify (no `node_modules` needed):** `node scripts/check-boundaries.mjs && node scripts/build.mjs --write && node scripts/build.mjs` then run all 7 Node suites (`tests/backend.test.cjs`, `tests/staging.test.cjs`, `tests/architecture.test.mjs`, `tests/preview.test.mjs`, `tests/presentation.test.mjs`, `universe/orbits.test.mjs`, `universe/bridge.test.mjs`).
+> - **Bundler rule:** `scripts/module-bundle.mjs` forbids bare npm imports, CDNs, `export ... from`, and `import { a as b }`. Use plain static named imports/exports. No cartoons, deity/wallpaper tabs, or static AI paintings.
+
 [Try the fictional preview](https://asish312.github.io/YUTORI/) · [Experience guide](docs/UI_EXPERIENCE.md) · [README](README.md)
 
 Continue on `main`. Keep the public demo session-only and the private app connected to the existing workbook. Update this list when a change ships. Leave an item open until its check has actually run.
