@@ -31,7 +31,7 @@ const core = part(read(corePaths)),
       ...files.filter((p) => p.startsWith('src/preview/'))
     ])
   );
-const sprites = ['day', 'day-tall', 'earth', 'storms', 'vishnu', 'shiva', 'confluence']
+const sprites = ['day', 'day-tall', 'earth', 'storms']
   .map(
     (name) =>
       '<img hidden alt="" id="art-' +

@@ -3200,6 +3200,14 @@ dialog.compact-sheet.daylight :focus-visible {
   margin: 0 auto;
   padding-bottom: 148px;
 }
+@media (min-width: 1024px) {
+  :root:is([data-route='journal'], [data-route='life']) main > .page {
+    margin-left: max(28px, 4vw);
+    margin-right: auto;
+    width: min(46%, 560px);
+    padding-top: 28px;
+  }
+}
 /* Open box-free panels with luminous horizontal hairlines */
 :root:not([data-route='today']) .panel {
   background: transparent;

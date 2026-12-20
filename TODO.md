@@ -23,7 +23,8 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 ### Phase 0 — Cleanup & Build Hygiene
 - [x] Removed isolated reference-baked prototype (`docs/continuum-3d.html`, `docs/assets/3d/`, `scripts/bake-3d-assets.ps1`) and stopped local preview server.
 - [x] Resolved Windows CRLF false drift in `scripts/universe.mjs` and synced `apps-script/Repository.gs` (`fddef1e`, `d4a4d24`).
-- [ ] Retire legacy static AI-painted backdrop plates and invisible hotspot buttons (`garden.mjs` / `willow.mjs` / `.webp` sprites) from `scripts/build.mjs` once `Continuum` is owner-approved, shrinking embedded `apps-script/Index.html`.
+- [x] Retired unused legacy deity plates (`vishnu.webp`, `shiva.webp`, `confluence.webp`) from embedded `scripts/build.mjs` (`apps-script/Index.html` shrank **3,819 KB → 3,268.8 KB**, −550 KB; `vision.mjs` skips gracefully when absent).
+- [x] Created shared `universe/tokens.css`, added celestial drafting-star boot overlay (`shell.html`), box-free open editorial chapters (`Life Desk`, `Life Patterns`, `Journal`, `Settings`), and floating bottom celestial pill dock (`9c133b0` + left-column alignment fix verified live at `1280×800`, `0` console errors).
 
 ### Phase 1 — Pure Procedural Living World (Data-Driven, Zero Clutter)
 - [x] Built `universe/continuum-core.js` (pure-procedural WebGL2 + Canvas 2D fallback, zero external deps, DPR <= 1.75, hidden-tab pause, reduced motion) — `fddef1e`.
