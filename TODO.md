@@ -41,7 +41,8 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 
 ### Phase 3 — Proactive Gemini & Agentic Evolution (Approval-Gated)
 - [ ] Keep Gemini optional, read-only/draft-first, reusing `Manual_Entry` and existing approval receipts. No autonomous writes, fabricated evidence, or medical diagnoses.
-- [ ] Build evidence-grounded proactive metrics: practical weekly blocker analysis, cue + manageable minimum alternative, recovery after misses, and **Transparent Context Lens** (*one contextual action + short "Why?" explanation*).
+- [x] Added quiet, collapsed-by-default, dismissible **Transparent Context Lens** (`Next step … Why?`) inside `src/frontend/widgets/living-continuum/index.mjs` + `world.css` (renders strictly when `snapshot.guide` exists; expands concise `why` + action + `Log this` + `Dismiss`; stays completely hidden when empty/demo).
+- [ ] Build evidence-grounded proactive metrics: practical weekly blocker analysis, cue + manageable minimum alternative, recovery after misses.
 - [ ] Help the user learn faster and act independently outside the app (*"The rest happens out there."*).
 
 ### Phase 4 — Real-World Verification Gates (Still Open)

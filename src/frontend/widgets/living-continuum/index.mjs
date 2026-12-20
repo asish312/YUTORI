@@ -436,7 +436,34 @@ export function livingContinuum(snapshot, signals, sky, capture, desk, patterns,
     ecosystem.append(pill);
   }
 
+  // Quiet 1-line dismissible Transparent Context Lens (only when guide exists; collapsed by default)
+  const guide = snapshot.guide;
+  /** @type {HTMLElement|null} */
+  let lensEl = null;
+  if (guide && (guide.action || guide.goal)) {
+    const lens = el('details', '', 'continuum-lens');
+    const summary = el('summary', '', 'continuum-lens-summary');
+    summary.append(
+      el('span', guide.ai ? 'Gemini · Next step' : 'Next step', 'continuum-lens-tag'),
+      el('span', guide.goal || guide.action, 'continuum-lens-text'),
+      el('small', 'Why?', 'continuum-lens-why')
+    );
+    const body = el('div', '', 'continuum-lens-body');
+    if (guide.why) body.append(el('p', guide.why, 'continuum-lens-reason'));
+    if (guide.goal && guide.action) body.append(el('p', guide.action, 'continuum-lens-action'));
+    const lensBtns = el('div', '', 'continuum-lens-btns');
+    if (guide.activity && canWrite) {
+      lensBtns.append(button('Log this', () => capture(guide.activity || ''), 'continuum-lens-cta'));
+    }
+    const dismiss = button('Dismiss', () => lens.remove(), 'continuum-lens-dismiss');
+    lensBtns.append(dismiss);
+    body.append(lensBtns);
+    lens.append(summary, body);
+    lensEl = lens;
+  }
+
   stage.append(hero, domainWrap, sigRow, ecosystem);
+  if (lensEl) stage.append(lensEl);
   root.append(stage);
 
   mountProceduralField(canvas, signals, sky.daylight);
