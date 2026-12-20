@@ -184,5 +184,36 @@ assert.equal(
   21
 );
 import { sleepMinutes } from '../src/frontend/features/log-activity/index.mjs';
+import { computeLivingSignals, stableDomainHue } from '../src/frontend/widgets/living-horizon/index.mjs';
 assert.equal(sleepMinutes('22:30', '06:15'), 465);
 assert.equal(sleepMinutes('13:12', '13:32'), 20);
+
+const emptySignals = computeLivingSignals(null);
+assert.equal(emptySignals.natureBaseline, 1);
+assert.equal(emptySignals.sleep.observed, false);
+assert.equal(emptySignals.movement.intensity, 0);
+assert.deepEqual(emptySignals.domains, []);
+
+const daySignals = computeLivingSignals({
+  activities: [
+    { id: 'sleep', name: 'Sleep', aliases: '', dimension: 'Health', count: 1, value: 7, target: 8 },
+    { id: 'walk', name: 'Daily walk', aliases: 'steps', dimension: 'Health', count: 1, value: 0, target: 30 },
+    { id: 'water', name: 'Water intake', aliases: '', dimension: 'Health', count: 0, value: null, target: 8 },
+    { id: 'meal', name: 'Breakfast', aliases: 'food', dimension: 'Nourishment', count: 1, value: 'MISSED_CONFIRMED', target: null },
+    { id: 'piano', name: 'Piano practice', aliases: '', dimension: 'Craft', count: 1, value: 20, target: 30 }
+  ]
+});
+assert.equal(daySignals.natureBaseline, 1);
+assert.equal(daySignals.sleep.observed, true);
+assert.equal(daySignals.sleep.intensity, 0.875);
+assert.equal(daySignals.movement.observed, true);
+assert.equal(daySignals.movement.zero, true);
+assert.equal(daySignals.movement.intensity, 0);
+assert.equal(daySignals.hydration.observed, false);
+assert.equal(daySignals.nourishment.observed, true);
+assert.equal(daySignals.nourishment.missed, true);
+assert.equal(stableDomainHue('Craft'), stableDomainHue('craft'));
+assert.equal(daySignals.domains.length, 3);
+assert.equal(daySignals.coverage.observed, 4);
+assert.equal(daySignals.coverage.total, 5);
+console.log('Living world signal invariants passed');

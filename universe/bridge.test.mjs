@@ -54,4 +54,43 @@ identity = settings.WORLD_SYNC_EMAIL;
 settings.WORLD_ALLOWED_USERS = 'owner@example.test,*';
 assert.throws(() => app.requireWorldAccess_());
 assert.throws(() => lib.publish('memory', {}));
-console.log('Owner-only bridge, date validation, consent, redaction and access tests passed.');
+
+// Redacted owner-only Life Pulse contract tests
+identity = settings.WORLD_SYNC_EMAIL;
+assert.equal(
+  app.worldPulse_('family', () => ({ careDueSoon: true, childName: 'Secret', note: 'Private' })),
+  true
+);
+assert.equal(
+  app.worldPulse_('finora', () => ({
+    status: 'review',
+    reviewCount: 2,
+    amount: 42000,
+    merchant: 'Hidden'
+  })),
+  true
+);
+assert.equal(
+  app.worldPulse_('yutori', () => ({
+    openCount: 3,
+    habitObservedToday: true,
+    title: 'Private task'
+  })),
+  true
+);
+const pulsed = read().sky.pulse;
+assert.equal(pulsed.family.careDueSoon, true);
+assert.equal(pulsed.finora.status, 'review');
+assert.equal(pulsed.finora.reviewCount, 2);
+assert.equal(pulsed.yutori.openCount, 3);
+assert.equal(pulsed.yutori.habitObservedToday, true);
+const serialized = JSON.stringify(pulsed);
+for (const leaked of ['Secret', 'Private', '42000', 'Hidden', 'childName', 'amount', 'merchant'])
+  assert.ok(!serialized.includes(leaked), 'Unexpected PII leak: ' + leaked);
+assert.throws(() => lib.publishPulse('finora', { status: 'bad', reviewCount: 0 }));
+assert.throws(() => lib.publishPulse('finora', { status: 'calm', reviewCount: -1 }));
+assert.throws(() => lib.publishPulse('family', { careDueSoon: 'yes' }));
+identity = 'second@example.test';
+assert.equal(app.worldPulse_('family', () => ({ careDueSoon: false })), false);
+assert.deepEqual(read().sky, {});
+console.log('Owner-only bridge, date validation, Life Pulse redaction, consent and access tests passed.');

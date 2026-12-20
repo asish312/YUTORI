@@ -1,3 +1,5 @@
+export { computeLivingSignals, stableDomainHue } from './signals.mjs';
+
 const rad = Math.PI / 180;
 /** Low precision solar and lunar elements around J2000. Local civil time is
  * only used for the display and the fallback meridian. Never pass a record date.

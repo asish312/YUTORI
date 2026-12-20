@@ -17,7 +17,7 @@ function requireWorldAccess_() {
   }
 }
 
-// Return only destinations and opted-in dates, never identities or service credentials.
+// Return only destinations and opted-in dates/redacted pulses, never identities or credentials.
 function worldLinks_() {
   const properties = PropertiesService.getScriptProperties();
   return encodeURIComponent(
@@ -49,4 +49,27 @@ function worldSync_(kind, collect) {
     console.warn('Universe sync unavailable. Check library permissions and settings.');
   }
   return {};
+}
+
+// Optional owner-only redacted Life Pulse publisher (status/booleans/counts only).
+function worldPulse_(world, collect) {
+  try {
+    if (typeof UniverseSky === 'undefined' || typeof UniverseSky.publishPulse !== 'function')
+      return false;
+    const address = String(
+      PropertiesService.getScriptProperties().getProperty('WORLD_SYNC_EMAIL') || ''
+    )
+      .trim()
+      .toLowerCase();
+    if (!address || address !== String(Session.getActiveUser().getEmail()).trim().toLowerCase())
+      return false;
+    const payload = collect();
+    if (payload && typeof payload === 'object') {
+      UniverseSky.publishPulse(world, payload);
+      return true;
+    }
+  } catch (_) {
+    console.warn('Universe pulse unavailable. Check library permissions and settings.');
+  }
+  return false;
 }
