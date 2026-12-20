@@ -4,7 +4,7 @@
 > - Continue on `main`. Use the [shared Phase 2 progress log](https://github.com/asish312/GrowingTogether/blob/main/TODO.md#ecosystem-phase-2) for commits, tests and remaining release checks.
 > - **Three-repo ecosystem:** **YUTORI** = `HOW` (daily activity records, pure-procedural `Living Continuum` default `Today` view); **GrowingTogether** = `WHY` (family, `Life Threads`, `One Family Home`); **FINORA-Living-World** = `FUEL` (strictly frozen `v1.0.0` behind Gate 0 — **do not edit**).
 > - Private staging and physical device checks remain open. Keep legacy assets until the owner approves retirement. [Living Human Threads and Living Relationships](https://github.com/asish312/GrowingTogether/blob/main/TODO.md#living-relationships) share the same log.
-> - Run `npm ci` and `npm run validate`. After changing shared code, regenerate with `npm run build` and `node scripts/universe.mjs --family --write`. Verify with `node scripts/universe.mjs --family`. See [Worlds](docs/WORLDS.md).
+> - Run `npm install --ignore-scripts` and `npm run validate`. After changing shared code, regenerate with `npm run build` and `node scripts/universe.mjs --family --write`. Verify with `node scripts/universe.mjs --family`. See [Worlds](docs/WORLDS.md).
 > - **Bundler rule:** `scripts/module-bundle.mjs` forbids bare npm imports, CDNs, `export ... from`, and `import { a as b }`. Use plain static named imports/exports. No cartoons, deity/wallpaper tabs, or static AI paintings.
 
 [Try the fictional preview](https://asish312.github.io/YUTORI/) · [Experience guide](docs/UI_EXPERIENCE.md) · [README](README.md)
