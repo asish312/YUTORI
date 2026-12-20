@@ -37,6 +37,8 @@ function mountProceduralField(canvas, signals, daylight) {
   let pointerX = 0;
   let pointerY = 0;
   let scrollDepth = 0;
+  let pulse = 0;
+  let lastBloom = document.documentElement.dataset.bloom || '';
 
   let bgProg = null;
   let ptProg = null;
@@ -78,7 +80,7 @@ function mountProceduralField(canvas, signals, daylight) {
          gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
        }`,
       `in vec2 vUv;
-       uniform float uTime, uAspect, uDaylight, uSleep, uHydration, uNourish, uScroll;
+       uniform float uTime, uAspect, uDaylight, uSleep, uHydration, uNourish, uScroll, uPulse;
        uniform vec2 uPointer;
        out vec4 outCol;
 
@@ -121,8 +123,11 @@ function mountProceduralField(canvas, signals, daylight) {
          float coreGlow = exp(-coreR * coreR * 2.4) * (0.14 + uNourish * 0.12 + uSleep * 0.06);
          float horizonRim = exp(-pow((h - 0.18) * 5.6, 2.0)) * (0.06 + uHydration * 0.1)
                           * (0.72 + 0.28 * sin(s.x * 4.5 - uTime * 0.55 + haze * 3.0));
+         // Confirmed-write convergence ripple (triggers strictly on accepted new records)
+         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.34;
          vec3 col = sky + nebula * (1.0 - h * 0.3) + mix(colB, colA, 0.45) * coreGlow
-                  + vec3(0.46, 0.84, 0.94) * horizonRim;
+                  + vec3(0.46, 0.84, 0.94) * horizonRim
+                  + vec3(0.96, 0.82, 0.52) * pulseWave;
          float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.011;
          outCol = vec4(max(col + grain, 0.0), 1.0);
        }`
@@ -193,6 +198,7 @@ function mountProceduralField(canvas, signals, daylight) {
     lastMs = ms;
     const quiet = still();
     if (!quiet) elapsed += dt;
+    if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.85);
     scrollDepth = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
 
     if (gl && bgProg && ptProg) {
@@ -206,6 +212,7 @@ function mountProceduralField(canvas, signals, daylight) {
       gl.uniform1f(bgProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(bgProg.u.uNourish, clamp01(signals.nourishment.intensity));
       gl.uniform1f(bgProg.u.uScroll, scrollDepth);
+      gl.uniform1f(bgProg.u.uPulse, quiet ? 0 : pulse);
       gl.uniform2f(bgProg.u.uPointer, pointerX, pointerY);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -248,8 +255,21 @@ function mountProceduralField(canvas, signals, daylight) {
     lastMs = 0;
     if (!document.hidden && !raf && !disposed) raf = requestAnimationFrame(render);
   }
+  const bloomObserver = new MutationObserver(() => {
+    const next = document.documentElement.dataset.bloom || '';
+    if (next && next !== lastBloom) {
+      lastBloom = next;
+      pulse = 1;
+      if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(render);
+    }
+  });
+  bloomObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-bloom']
+  });
   function dispose() {
     disposed = true;
+    bloomObserver.disconnect();
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointer);
@@ -292,6 +312,7 @@ function readLifePulse() {
  * @param {()=>void} journal
  */
 export function livingContinuum(snapshot, signals, sky, capture, desk, patterns, journal) {
+  document.documentElement.setAttribute('data-revealed', '');
   const root = el('section', '', 'continuum');
   root.setAttribute('aria-label', 'Living Continuum');
   const canvas = el('canvas', '', 'continuum-canvas');

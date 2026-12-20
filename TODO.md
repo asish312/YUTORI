@@ -22,8 +22,9 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 - [x] Built `universe/continuum-core.js` (pure-procedural WebGL2 + Canvas 2D fallback, zero external deps, DPR <= 1.75, hidden-tab pause, reduced motion) — `fddef1e`.
 - [x] Built `src/frontend/widgets/living-horizon/signals.mjs` (deterministic sleep/movement/water/meals + dynamic `Activity_Config` domains; unknown ≠ zero ≠ confirmed miss; `natureBaseline === 1`) + unit tests in `tests/presentation.test.mjs` — `fddef1e`.
 - [x] Wired `src/frontend/widgets/living-continuum/index.mjs` as default `Today` (`d4a4d24`), verified live at `1280×720` and `390×844` (`0` console errors, `0` overflow, Capture & Galaxy zoom-out verified).
-- [ ] Wire confirmed-write convergence pulse inside `Today` (trigger `confirmPulse()` strictly after accepted save receipt).
-- [ ] Make top bar cleanly subtle on initial fresh load without waiting for scroll/interaction, and remove scroll-fold seam between `.continuum` and `.review`.
+- [x] Wired confirmed-write convergence pulse inside `Living Continuum` (`MutationObserver` on `data-bloom` — triggers strictly on accepted non-duplicate writes).
+- [x] Top bar immediately visible on fresh load (`data-revealed` on mount) and duplicate bottom-right `+ Capture` FAB removed (verified live `1280×720`, `0` console errors, `captureCount: 1`, sky transitioned `DUSK` → `NIGHT · MOON 84%` automatically).
+- [ ] Remove legacy scroll-fold seam between `.continuum` and `.review`, and retire unused static `.webp` plates from `scripts/build.mjs` once `Continuum` is owner-approved to shrink `apps-script/Index.html`.
 - [ ] Upgrade shared `YUTORI/universe/` Galaxy Zoom-Out hub purely procedurally (AgX solar plasma, deeper volumetric FBM nebula, 3D ring dust, smooth camera flight) and sync to siblings via `node scripts/universe.mjs --siblings --write`.
 
 ### Phase 2 — Owner-Only "Life Pulse" Bridge & Deep Links
