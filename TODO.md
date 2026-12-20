@@ -15,27 +15,28 @@ Continue on `main`. Keep the public demo session-only and the private app connec
 
 ### Phase 0 — Cleanup & Build Hygiene
 - [x] Removed isolated reference-baked prototype (`docs/continuum-3d.html`, `docs/assets/3d/`, `scripts/bake-3d-assets.ps1`) and stopped local preview server.
-- [ ] Resolve pre-existing drift flagged by `node scripts/build.mjs`: `Stale universe in apps-script/Repository.gs` vs. `universe/access.gs`.
-- [ ] Confirm and plan retirement of legacy static AI-painted backdrop plates and invisible hotspot buttons (`garden.mjs` / `willow.mjs`) from the default `Today` critical path to shrink embedded `apps-script/Index.html`.
+- [x] Resolved Windows CRLF false drift in `scripts/universe.mjs` and synced `apps-script/Repository.gs` (`fddef1e`, `d4a4d24`).
+- [ ] Retire legacy static AI-painted backdrop plates and invisible hotspot buttons (`garden.mjs` / `willow.mjs` / `.webp` sprites) from `scripts/build.mjs` once `Continuum` is owner-approved, shrinking embedded `apps-script/Index.html`.
 
 ### Phase 1 — Pure Procedural Living World (Data-Driven, Zero Clutter)
-- [ ] Replace default static backdrop in `Today` with one continuous pure-procedural WebGL2 atmosphere driven by three independent clocks: **Cosmic Time** (`horizonClock`, device TZ default + optional coarse lat/lon, no hardcoded IST), **Living Time** (always-running wind/drift/particles), and **Personal Time** (accepted `Activity_Config` evidence only).
-- [ ] Add **calm, truthful environmental signals driven by real accepted records** (never fake scores, streaks, or health diagnoses; missing = unknown/quiet, zero = valid faint observation, never punish/decay on absence):
-  - **Consistent sleep** → steadier, clearer atmospheric depth / serene dawn horizon luminance.
-  - **Daily walking / movement** → gentle rhythmic forward current / trail clarity.
-  - **Water intake** → subtle lucid surface shimmer / calm ripple clarity.
-  - **Mindful / healthy meals** → restrained warm nourishment glow near the day's core anchor.
-  - **New configured activities** (via `Activity_Config`) automatically map deterministically with hue, capture path, and history view — zero code changes per activity.
-- [ ] Show a restrained convergence pulse **only** after a write/ingestion is confirmed (never on clicks, retries, or app opens).
+- [x] Built `universe/continuum-core.js` (pure-procedural WebGL2 + Canvas 2D fallback, zero external deps, DPR <= 1.75, hidden-tab pause, reduced motion) — `fddef1e`.
+- [x] Built `src/frontend/widgets/living-horizon/signals.mjs` (deterministic sleep/movement/water/meals + dynamic `Activity_Config` domains; unknown ≠ zero ≠ confirmed miss; `natureBaseline === 1`) + unit tests in `tests/presentation.test.mjs` — `fddef1e`.
+- [x] Wired `src/frontend/widgets/living-continuum/index.mjs` as default `Today` (`d4a4d24`), verified live at `1280×720` and `390×844` (`0` console errors, `0` overflow, Capture & Galaxy zoom-out verified).
+- [ ] Wire confirmed-write convergence pulse inside `Today` (trigger `confirmPulse()` strictly after accepted save receipt).
+- [ ] Make top bar cleanly subtle on initial fresh load without waiting for scroll/interaction, and remove scroll-fold seam between `.continuum` and `.review`.
 - [ ] Upgrade shared `YUTORI/universe/` Galaxy Zoom-Out hub purely procedurally (AgX solar plasma, deeper volumetric FBM nebula, 3D ring dust, smooth camera flight) and sync to siblings via `node scripts/universe.mjs --siblings --write`.
 
 ### Phase 2 — Owner-Only "Life Pulse" Bridge & Deep Links
-- [ ] Extend `universe/bridge/Code.gs` (strictly owner-matched `WORLD_SYNC_EMAIL`, **zero** currency amounts, merchants, notes, or child identities; child/secondary accounts never receive cross-world signals):
-  - `YUTORI` → `habitDates[]`
-  - `GrowingTogether` → `memoryDates[]`, optional `careDueSoon: boolean`
-  - `FINORA` → `status: 'calm' | 'watch' | 'review'`, `reviewCount: number`, `reserveHitDates[]`
-- [ ] Render those three quiet signals as one subtle 3-layer morning pulse inside `YUTORI` (Action · Meaning · Resources) linking directly to the owning app via allowlisted deep-link intents (e.g., review commitment → `FINORA`, family moment → `GrowingTogether`).
+- [x] Extended `universe/bridge/Code.gs` + `universe/access.gs` with strictly redacted owner-only `publishPulse(world, raw)` / `worldPulse_()` (`yutori`, `family`, `finora`) + PII-stripping tests in `universe/bridge.test.mjs` — `fddef1e`.
+- [x] Rendered quiet 3-layer `Life Pulse` bar (`Action · YUTORI` · `Meaning · GrowingTogether` · `Resources · FINORA`) inside `Living Continuum` Today (`d4a4d24`).
+- [ ] Wire live `worldPulse_()` emission from `YUTORI`, `GrowingTogether`, and `FINORA` (after Gate 0) + allowlisted deep-link intents (`?view=plan`, `?view=review`, `?view=memories`).
 - [ ] Enhance **Rewind** (Moon in Galaxy Zoom-Out) so scrubbing any date displays factual multi-world date dots (`habit`, `memory`, `win`) without leaking private records.
+
+### Handoff Checkpoint (2026-12-20)
+- `YUTORI` commits: `dbffc83` (TODO plan) → `fddef1e` (bridge + signals + WebGL2 core) → `d4a4d24` (default `Continuum` Today).
+- `GrowingTogether` commits: `04960d4` (TODO plan) → Life Threads constellation shipped inside `src/Journal.html` (verified live, `0` console errors).
+- `FINORA-Living-World` commits: `a822007` (deferred ecosystem notes behind Gate 0 — feature freeze respected).
+- **Local checkout note:** `node_modules` not installed locally in `YUTORI` or `GrowingTogether`, so `tsc`, Prettier, and `story-shell.test.mjs` (Playwright) remain to run in CI or after `npm ci`.
 
 ### Phase 3 — Proactive Gemini & Agentic Evolution (Approval-Gated)
 - [ ] Keep Gemini optional, read-only/draft-first, reusing `Manual_Entry` and existing approval receipts. No autonomous writes, fabricated evidence, or medical diagnoses.
