@@ -1,6 +1,6 @@
 # YUTORI
 
-[Plain-language guide](docs/GUIDE.md) · [Personal goals setup](docs/PERSONAL_GUIDE.md) · [Now & Next TODO](TODO.md)
+[One Ordinary Day (The Story)](STORY.md) · [Plain-language guide](docs/GUIDE.md) · [Personal goals setup](docs/PERSONAL_GUIDE.md) · [Now & Next TODO](TODO.md)
 
 **A universe that grows with you.**
 

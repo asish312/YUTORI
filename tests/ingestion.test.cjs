@@ -237,4 +237,47 @@ assert.equal(slp.outcome, 'INSERTED');
 assert.equal(slp.results[0].record.duration_hours, 7.5);
 assert.equal(slp.results[0].record.local_date, '2026-12-20');
 
-console.log('All 7 YUTORI ingestion checks passed.');
+// 8. Idempotent event_id replay skips duplicate insert
+const beforeMeals = sheets.Meals.rows.length;
+const idemp1 = call({ api_key: SECRET, event_id: 'fixed-meal-001', event_type: 'meal_log', local_date: '2026-12-21', meal_type: 'SNACK', description: 'Apple' });
+const idemp2 = call({ api_key: SECRET, event_id: 'fixed-meal-001', event_type: 'meal_log', local_date: '2026-12-21', meal_type: 'SNACK', description: 'Apple' });
+assert.equal(idemp1.outcome, 'INSERTED');
+assert.equal(idemp2.outcome, 'DUPLICATE_REJECTED');
+assert.equal(sheets.Meals.rows.length, beforeMeals + 1);
+
+// 9. Batch mode handles mixed valid + invalid events cleanly without aborting valid rows
+const beforeHabits = sheets.Habits.rows.length;
+const batch = call({
+  api_key: SECRET,
+  action: 'INGEST_BATCH',
+  events: [
+    { event_type: 'habit_log', local_date: '2026-12-21', activity_id: 'READING', status: 'DONE' },
+    { event_type: 'unknown_tracker', local_date: '2026-12-21' }
+  ]
+});
+assert.equal(batch.outcome, 'BATCH');
+assert.equal(batch.summary.inserted, 1);
+assert.equal(batch.summary.errors, 1);
+assert.equal(sheets.Habits.rows.length, beforeHabits + 1);
+
+// 10. Dry-run writes zero rows
+const beforeTasks = sheets.Tasks.rows.length;
+const dry = call({ api_key: SECRET, dry_run: true, event_type: 'task_commitment', local_date: '2026-12-21', title: 'Dry run item' });
+assert.equal(dry.outcome, 'DRY_RUN_OK');
+assert.equal(sheets.Tasks.rows.length, beforeTasks);
+
+// 11. Future date blocked by policy
+const fut = call({ api_key: SECRET, event_type: 'habit_log', local_date: '2099-01-01', activity_id: 'WALK', status: 'DONE' });
+assert.equal(fut.outcome, 'FUTURE_DATE_BLOCKED');
+
+// 12. Backfill older than max_backfill_days (90) blocked
+const old = call({ api_key: SECRET, event_type: 'habit_log', local_date: '2020-01-01', activity_id: 'WALK', status: 'DONE' });
+assert.equal(old.outcome, 'BACKFILL_TOO_OLD');
+
+// 13. CHECK_STATUS reports existing record without writing
+const chk = call({ api_key: SECRET, action: 'CHECK_STATUS', event_type: 'walking_steps', local_date: '2026-12-21' });
+assert.equal(chk.status, 'OK');
+assert.equal(chk.exists, true);
+assert.match(chk.ui_message, /3,777 steps/);
+
+console.log('All 13 YUTORI ingestion checks passed.');
