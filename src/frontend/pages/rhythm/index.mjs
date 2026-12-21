@@ -446,8 +446,6 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
         );
     }
   }
-  metric.addEventListener('change', load);
-  range.addEventListener('change', load);
   if (enabled) void load();
   else result.append(el('p', 'Refresh the selected snapshot to explore history.', 'sub'));
   return page;
