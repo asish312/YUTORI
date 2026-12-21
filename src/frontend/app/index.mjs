@@ -1,3 +1,4 @@
+import { startFirstLight } from '../widgets/living-continuum/index.mjs';
 import { horizonClock } from '../widgets/living-horizon/index.mjs';
 import { space } from './space.mjs';
 import { createClient } from '../shared/api/index.mjs';
@@ -93,6 +94,7 @@ export function mount(transport, launchView = async () => '') {
     root.dataset.water = String(prefs.water);
     root.dataset.organic = String(prefs.organic);
     updateWorld.setSky(now);
+    document.dispatchEvent(new CustomEvent('skytime', { detail: now }));
     clock.title =
       (now.illustrative ? 'Illustrative sky' : 'Approximate sky') +
       ' · Moon ' +
@@ -767,6 +769,13 @@ export function mount(transport, launchView = async () => '') {
   store.subscribe(render);
   render();
   const demo = document.documentElement.dataset.runtime === 'demo';
+  const page = document.documentElement.dataset;
+  if (
+    page.world === 'Continuum' &&
+    page.entering === 'true' &&
+    (!demo || (new URLSearchParams(location.search).get('view') || 'today') === 'today')
+  )
+    startFirstLight();
   const intent = demo
     ? Promise.resolve(new URLSearchParams(location.search).get('view') || '')
     : launchView().catch(() => '');

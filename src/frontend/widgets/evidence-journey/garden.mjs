@@ -120,7 +120,7 @@ export function gardenHome(snapshot, groups, desk, patterns, journal, capture, c
     actions.append(row);
   }
   const visions = el('div', '', 'garden-visions');
-  for (const [i, name] of ['Vishnu', 'Shiva', 'Confluence'].entries())
+  for (const [i, name] of ['Blue spiral', 'Solar halo', 'Confluence'].entries())
     visions.append(button(name, () => sky(i)));
   menu.append(nav, dock, visions, choices);
   if (actions.childElementCount > 1) menu.append(actions);

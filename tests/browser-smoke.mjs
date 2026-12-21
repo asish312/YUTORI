@@ -18,6 +18,73 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ headless: true });
 try {
+  const skyPage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2
+  });
+  const skyErrors = [];
+  skyPage.on('pageerror', (e) => skyErrors.push(e.message));
+  await skyPage.addInitScript(() => {
+    // Exercise the non-WebGL path even on GPU-enabled machines.
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      return kind === 'webgl2' ? null : get.call(this, kind, ...args);
+    };
+    document.addEventListener('firstlightend', () => {
+      window.ended = true;
+    });
+  });
+  await skyPage.goto(url + '?view=today');
+  const intro = skyPage.locator('#first-light');
+  const replay = skyPage.locator('.sky-replay');
+  const field = skyPage.locator('.continuum-light');
+  const pixels = () =>
+    field.evaluate((canvas) => {
+      const sample = document.createElement('canvas');
+      sample.width = 120;
+      sample.height = 240;
+      sample.getContext('2d').drawImage(canvas, 0, 0, 120, 240);
+      return sample.toDataURL();
+    });
+  await skyPage.waitForFunction(() => window.ended);
+  assert.equal(await intro.isVisible(), false);
+  assert.equal(await field.evaluate((c) => c.width), 390);
+  const moving = await pixels();
+  await skyPage.waitForTimeout(300);
+  assert.notEqual(moving, await pixels());
+  await replay.click();
+  await intro.waitFor({ state: 'visible' });
+  await skyPage.keyboard.press('Escape');
+  await intro.waitFor({ state: 'hidden' });
+  await skyPage.emulateMedia({ reducedMotion: 'reduce' });
+  await skyPage.locator('.sky-replay:disabled').waitFor();
+  const stillSky = await pixels();
+  await skyPage.waitForTimeout(300);
+  assert.equal(stillSky, await pixels());
+  await skyPage.locator('.continuum-domain').last().hover();
+  await skyPage.waitForTimeout(100);
+  assert.notEqual(stillSky, await pixels(), 'Hover reveals the domain even while the sky is still');
+  await skyPage.getByRole('button', { name: 'Settings', exact: true }).click();
+  await skyPage.getByRole('button', { name: /Appearance/ }).click();
+  await skyPage.getByLabel('Horizon').selectOption('natural');
+  await skyPage.getByText('Water, wind and performance').click();
+  await skyPage.getByLabel('Particles').selectOption('off');
+  await skyPage.getByLabel('Rendering').selectOption('high');
+  await skyPage.reload();
+  await field.waitFor();
+  await skyPage.locator('.sky-replay:disabled').waitFor();
+  assert.equal(await intro.isVisible(), false);
+  assert.equal(await field.evaluate((c) => c.width), 780);
+  assert.equal(await skyPage.locator('html').getAttribute('data-sky'), 'natural');
+  assert.equal(await skyPage.locator('html').getAttribute('data-particles'), 'off');
+  assert.notEqual(stillSky, await pixels());
+  const noParticles = await pixels();
+  await skyPage.locator('.continuum-domain').first().hover();
+  await skyPage.waitForTimeout(100);
+  assert.equal(noParticles, await pixels(), 'Particles off also disables activity trails');
+  assert.deepEqual(skyErrors, []);
+  await skyPage.close();
+  console.log('First Light, replay, reduced motion, fallback and sky settings passed');
   const home = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const homeErrors = [];
   home.on('pageerror', (e) => homeErrors.push(e.message));

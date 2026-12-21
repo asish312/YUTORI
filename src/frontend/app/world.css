@@ -2756,6 +2756,10 @@ dialog.compact-sheet.daylight :focus-visible {
   background: linear-gradient(180deg, rgba(4, 8, 18, 0.78), rgba(4, 8, 18, 0));
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
+:root[data-world='Continuum'][data-route='today'][data-travelling='true'] .top {
+  background: #070e20;
+  backdrop-filter: none;
+}
 :root[data-world='Continuum'][data-route='today'] #app {
   padding: 0;
   max-width: none;
@@ -2827,7 +2831,8 @@ dialog.compact-sheet.daylight :focus-visible {
   justify-items: center;
   color: #eef4ff;
 }
-.continuum-canvas {
+.continuum-canvas,
+.continuum-light {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -3181,11 +3186,21 @@ dialog.compact-sheet.daylight :focus-visible {
 /* =====================================================================
    BOX-FREE CELESTIAL SYSTEM (Matches GrowingTogether Shared Design Core)
    ===================================================================== */
-:root[data-route='today'] { --y-chapter-rgb: var(--y-gold-rgb); }
-:root[data-route='life'] { --y-chapter-rgb: var(--y-amber-rgb); }
-:root[data-route='rhythm'] { --y-chapter-rgb: var(--y-sky-rgb); }
-:root[data-route='journal'] { --y-chapter-rgb: var(--y-rose-rgb); }
-:root[data-route='settings'] { --y-chapter-rgb: var(--y-emerald-rgb); }
+:root[data-route='today'] {
+  --y-chapter-rgb: var(--y-gold-rgb);
+}
+:root[data-route='life'] {
+  --y-chapter-rgb: var(--y-amber-rgb);
+}
+:root[data-route='rhythm'] {
+  --y-chapter-rgb: var(--y-sky-rgb);
+}
+:root[data-route='journal'] {
+  --y-chapter-rgb: var(--y-rose-rgb);
+}
+:root[data-route='settings'] {
+  --y-chapter-rgb: var(--y-emerald-rgb);
+}
 
 :root:not([data-route='today']) body {
   background:
@@ -3238,12 +3253,24 @@ dialog.compact-sheet.daylight :focus-visible {
 :root:not([data-route='today']) .page > * {
   animation: yMagicReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-:root:not([data-route='today']) .page > :nth-child(2) { animation-delay: 55ms; }
-:root:not([data-route='today']) .page > :nth-child(3) { animation-delay: 110ms; }
-:root:not([data-route='today']) .page > :nth-child(4) { animation-delay: 165ms; }
-:root[data-motion='false'] .page > * { animation: none !important; filter: none !important; }
+:root:not([data-route='today']) .page > :nth-child(2) {
+  animation-delay: 55ms;
+}
+:root:not([data-route='today']) .page > :nth-child(3) {
+  animation-delay: 110ms;
+}
+:root:not([data-route='today']) .page > :nth-child(4) {
+  animation-delay: 165ms;
+}
+:root[data-motion='false'] .page > * {
+  animation: none !important;
+  filter: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .page > * { animation: none !important; filter: none !important; }
+  .page > * {
+    animation: none !important;
+    filter: none !important;
+  }
 }
 /* Floating Celestial Bottom Pill Dock on Desktop Secondary Pages */
 @media (min-width: 1024px) {
@@ -3268,7 +3295,9 @@ dialog.compact-sheet.daylight :focus-visible {
     background: rgba(8, 13, 26, 0.78) !important;
     backdrop-filter: blur(26px) saturate(140%) !important;
     -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 32px rgba(var(--y-chapter-rgb), 0.14) !important;
+    box-shadow:
+      0 18px 50px rgba(0, 0, 0, 0.55),
+      0 0 32px rgba(var(--y-chapter-rgb), 0.14) !important;
     z-index: 45 !important;
   }
   :root:not([data-route='today']) #primary-navigation button {
@@ -3279,20 +3308,26 @@ dialog.compact-sheet.daylight :focus-visible {
     background: transparent !important;
     min-height: 36px !important;
     width: auto !important;
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s, box-shadow 0.25s !important;
+    transition:
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.22s,
+      box-shadow 0.25s !important;
   }
   :root:not([data-route='today']) #primary-navigation button:hover {
     transform: translateY(-2px);
     background: rgba(255, 255, 255, 0.07) !important;
   }
   :root:not([data-route='today']) #primary-navigation button[aria-current='page'] {
-    background: linear-gradient(135deg, rgba(var(--y-chapter-rgb), 0.36), rgba(var(--y-chapter-rgb), 0.14)) !important;
+    background: linear-gradient(
+      135deg,
+      rgba(var(--y-chapter-rgb), 0.36),
+      rgba(var(--y-chapter-rgb), 0.14)
+    ) !important;
     border-color: rgba(var(--y-chapter-rgb), 0.76) !important;
     color: #fffdf8 !important;
-    box-shadow: 0 0 24px rgba(var(--y-chapter-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-  }
-  :root:not([data-route='today']) .nav-toggle {
-    display: none !important;
+    box-shadow:
+      0 0 24px rgba(var(--y-chapter-rgb), 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
   }
 }
 /* Quiet Living Continuum hero typography polish */
@@ -3302,4 +3337,34 @@ dialog.compact-sheet.daylight :focus-visible {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 28px rgba(245, 200, 107, 0.22));
+}
+
+.continuum-meta {
+  align-items: center;
+}
+.sky-replay {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: #f7d295;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 10px 4px;
+  margin: -10px 0;
+  border: 0;
+  background: transparent;
+}
+.sky-replay:not(:disabled)::after {
+  content: '↻';
+  font: 16px/1 sans-serif;
+}
+.sky-replay:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sky-replay:not(:disabled):is(:hover, :focus-visible) {
+  color: #fff3cb;
+  text-shadow: 0 0 12px #ffbf49;
+  background: none;
 }

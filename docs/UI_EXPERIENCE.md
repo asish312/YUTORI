@@ -1,15 +1,16 @@
 # YUTORI dashboard
 
-[Today](https://asish312.github.io/YUTORI/) opens on the lake with controls hidden. Tap empty space or press Tab for the menu. Tap outside it or press Escape to collapse it. Records shows how many scheduled or recorded activities have observations.
+[Today](https://asish312.github.io/YUTORI/?view=today) opens with **First Light** on the first visit in a tab. Tap, scroll or press a key to skip. Select the Moon percentage above your intention to replay it. The YUTORI logo opens [Galaxy](https://asish312.github.io/YUTORI/?view=universe).
 
-The tree opens Journal, the sun opens activities, the floating lotus opens Capture, the stars open Goals and the lake opens Life Patterns. Tap the upper sky for Vishnu, Shiva and Confluence. Tap right to advance or left to return. The logo opens [the universe](https://asish312.github.io/YUTORI/?view=universe).
+Look for the coloured trail crossing the sky. It visits each life domain with an observation for the selected day. Hover over a domain or focus it with the keyboard to see its colour. Select it to inspect the records. A missing observation stays unknown.
 
-The trunk, terrain and celestial figures are artwork. Flowers, wings, mist, waterfall and lake reflections animate independently. Reduced motion freezes the scene.
+Under **Settings → Appearance**, choose **Cinematic · First Light** for twilight over the lake or **Natural Sky · Auto** to follow local daylight. Open **Water, wind and performance** to adjust reflections, wind, particles and rendering quality. Turning particles off hides the trails. Turning motion off or enabling reduced motion on your device skips the opening and keeps the scene still.
 
 ## Earlier views available by direct link
 
 | View | What to try |
 | --- | --- |
+| [Garden](https://asish312.github.io/YUTORI/?view=today&world=Garden) | Tap the upper sky for Blue spiral, Solar halo and Confluence. Tap right to advance or left to return. |
 | [Canopy](https://asish312.github.io/YUTORI/?view=today&world=Canopy) | The warm center opens Journal. The left branch adds a memory when text capture is available. The right branch opens dated records. |
 | [Horizon](https://asish312.github.io/YUTORI/?view=today&world=Horizon) | The sun opens commitments, blossoms open capture and the river opens the week when available. Selecting Natural Sky in settings returns to the simulated lake. |
 | [Orbit](https://asish312.github.io/YUTORI/?view=today&world=Orbit) | Tap the planet to open Life domains. Choose an area, then a habit to capture. The weekly path remains available below. |

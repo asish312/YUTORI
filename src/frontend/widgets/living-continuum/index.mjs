@@ -1,3 +1,5 @@
+import { openSky } from './first-light.mjs';
+import { landscape } from './landscape.mjs';
 import { el, button, glyph } from '../../shared/ui/index.mjs';
 import { formatDay } from '../../shared/presentation/index.mjs';
 
@@ -14,16 +16,41 @@ import { formatDay } from '../../shared/presentation/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 
-/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
-function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
+export function startFirstLight() {
+  const canvas = document.getElementById('first-light');
+  if (canvas instanceof HTMLCanvasElement && canvas.hidden) openSky(canvas);
+}
+
+/** @typedef {{daylight:number,phase:string,illumination:number,label:string,illustrative:boolean}} Sky */
+/** @param {Sky} sky */
+function skyLabel(sky) {
+  return sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%';
+}
+
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLButtonElement} replay @param {HTMLElement[]} chips @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
+function mountProceduralField(
+  canvas,
+  light,
+  replay,
+  chips,
+  signals,
+  daylight,
+  particles,
+  lifetime
+) {
+  const overlay = light.getContext('2d');
+  const prefs = document.documentElement.dataset;
+  const economy = () =>
+    prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
+  const dust = particles === 'off' ? 0 : particles === 'soft' ? 0.4 : 1;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  const gl = canvas.getContext('webgl2', {
+  let gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
     depth: false,
     powerPreference: 'low-power'
   });
-  const ctx = gl ? null : canvas.getContext('2d');
+  let ctx = gl ? null : canvas.getContext('2d');
   /** @param {number} v */
   const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
   const still = () => media.matches || document.documentElement.dataset.motion === 'false';
@@ -49,7 +76,7 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   /** @type {WebGLVertexArrayObject|null} */
   let emptyVao = null;
 
-  if (gl) {
+  function initGL(/** @type {WebGL2RenderingContext} */ gl) {
     /** @param {number} type @param {string} src */
     const compile = (type, src) => {
       const sh = gl.createShader(type);
@@ -105,7 +132,7 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
          vec2 uv = vUv * 2.0 - 1.0;
          vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.06;
          float t = uTime * 0.032;
-         float haze = fbm(s * 1.15 + vec2(t, -t * 0.35 + uScroll * 0.3));
+         float haze = fbm(s * 1.65 + vec2(t, -t * 0.35 + uScroll * 0.3));
          float veil = fbm(s * 2.0 - vec2(t * 0.55, t * 0.45) + haze * 1.05);
          float h = clamp(vUv.y, 0.0, 1.0);
 
@@ -119,9 +146,9 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
          // Restrained sleep-clarity atmospheric stillness & nourishment core warmth
          float clarity = 0.76 + uSleep * 0.34;
          vec3 colA = vec3(0.16, 0.40 + uHydration * 0.14, 0.68);
-         vec3 colB = vec3(0.56 + uNourish * 0.2, 0.40 + uNourish * 0.12, 0.24);
-         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.22 * clarity
-                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.16 * clarity;
+         vec3 colB = vec3(0.58 + uNourish * 0.32, 0.23 + uNourish * 0.24, 0.61);
+         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.43 * clarity
+                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.23 * clarity;
 
          // Core gentle living glow behind central domain constellation
          float coreR = length(s - vec2(0.0, 0.04));
@@ -138,7 +165,7 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
        }`
     );
     ptProg = program(
-      `uniform float uTime, uAspect, uPixel, uMovement, uHydration, uDaylight, uScroll;
+      `uniform float uTime, uPixel, uMovement, uHydration, uDaylight, uScroll;
        uniform vec2 uPointer;
        out vec3 vCol;
        out float vAlpha;
@@ -148,12 +175,12 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
          float hx = hash(id * 1.37 + 3.0);
          float hy = hash(id * 2.91 + 7.0);
          float hz = 0.22 + hash(id * 4.13 + 11.0) * 0.78;
-         float pace = 0.011 + uMovement * 0.015;
+         float pace = 0.003 + uMovement * 0.007;
          float x = fract(hx + uTime * pace * (0.3 + hz)) * 2.2 - 1.1;
          float y = fract(hy + sin(uTime * 0.24 + id * 0.13) * 0.014 + uScroll * 0.14 * hz) * 2.2 - 1.1;
          vec2 p = vec2(x, y) + uPointer * (1.0 - hz) * 0.075;
          gl_Position = vec4(p.x, p.y, 0.0, 1.0);
-         float size = (0.85 + hz * 2.1 + uHydration * 0.35) * uPixel;
+         float size = (0.95 + hz * 2.7 + uHydration * 0.35) * uPixel;
          gl_PointSize = clamp(size, 1.0, 6.0 * uPixel);
          float twinkle = 0.68 + 0.32 * sin(uTime * (0.8 + hx * 2.0) + id);
          vCol = mix(vec3(0.68, 0.86, 1.0), vec3(0.98, 0.88, 0.68), hash(id * 7.7));
@@ -169,12 +196,40 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
        }`
     );
     emptyVao = gl.createVertexArray();
-    canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      cancelAnimationFrame(raf);
-      raf = 0;
-    });
   }
+  function prepareGL() {
+    if (!gl) return;
+    try {
+      initGL(gl);
+    } catch {
+      // Leave Today usable even if this device rejects a shader.
+      const fallback = canvas.cloneNode(false);
+      if (fallback instanceof HTMLCanvasElement) {
+        canvas.replaceWith(fallback);
+        canvas = fallback;
+        ctx = canvas.getContext('2d');
+      }
+      gl = null;
+    }
+  }
+  prepareGL();
+  canvas.addEventListener(
+    'webglcontextlost',
+    (e) => {
+      e.preventDefault();
+      bgProg = ptProg = null;
+      emptyVao = null;
+    },
+    { signal: lifetime.signal }
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      prepareGL();
+      resize();
+    },
+    { signal: lifetime.signal }
+  );
 
   const stars2d = Array.from({ length: 110 }, (_, i) => ({
     x: ((i * 73.17) % 100) / 100,
@@ -185,7 +240,10 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   function resize() {
     width = Math.max(1, canvas.clientWidth || innerWidth);
     height = Math.max(1, canvas.clientHeight || innerHeight);
-    dpr = Math.min(devicePixelRatio || 1, 1.75);
+    dpr = Math.min(devicePixelRatio || 1, economy() ? 1 : prefs.quality === 'high' ? 2 : 1.5);
+    light.width = Math.ceil(width * dpr);
+    light.height = Math.ceil(height * dpr);
+    overlay?.setTransform(dpr, 0, 0, dpr, 0, 0);
     canvas.width = Math.ceil(width * dpr);
     canvas.height = Math.ceil(height * dpr);
     if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
@@ -205,10 +263,18 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       if (!canvas.isConnected) dispose();
       return;
     }
-    const dt = Math.min(0.06, lastMs ? (ms - lastMs) / 1000 : 0.016);
-    lastMs = ms;
     const quiet = still();
+    if (replay.disabled !== quiet) replay.disabled = quiet;
+    // The opaque first half needs only the opening canvas.
+    if (!quiet && document.querySelector('#first-light:not([hidden]):not([data-reveal])')) return;
+    if (!quiet && lastMs && ms - lastMs < (economy() ? 48 : prefs.quality === 'high' ? 0 : 31)) {
+      raf = requestAnimationFrame(render);
+      return;
+    }
+    const dt = Math.min(0.18, lastMs ? (ms - lastMs) / 1000 : 0.016);
+    lastMs = ms;
     if (!quiet) elapsed += dt;
+    else pointerX = pointerY = pulse = 0;
     if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.85);
     scrollDepth = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
 
@@ -216,9 +282,9 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       gl.disable(gl.BLEND);
       gl.useProgram(bgProg.p);
       gl.bindVertexArray(emptyVao);
-      gl.uniform1f(bgProg.u.uTime, elapsed);
+      gl.uniform1f(bgProg.u.uTime, prefs.organic === 'false' ? 0 : elapsed);
       gl.uniform1f(bgProg.u.uAspect, width / Math.max(1, height));
-      gl.uniform1f(bgProg.u.uDaylight, clamp01(daylight));
+      gl.uniform1f(bgProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(daylight));
       gl.uniform1f(bgProg.u.uSleep, clamp01(signals.sleep.intensity));
       gl.uniform1f(bgProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(bgProg.u.uNourish, clamp01(signals.nourishment.intensity));
@@ -231,11 +297,10 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(ptProg.p);
       gl.uniform1f(ptProg.u.uTime, elapsed);
-      gl.uniform1f(ptProg.u.uAspect, width / Math.max(1, height));
       gl.uniform1f(ptProg.u.uPixel, dpr);
       gl.uniform1f(ptProg.u.uMovement, clamp01(signals.movement.intensity));
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
-      gl.uniform1f(ptProg.u.uDaylight, clamp01(daylight));
+      gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
       gl.uniform2f(ptProg.u.uPointer, pointerX, pointerY);
       const count =
@@ -267,6 +332,19 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       }
       ctx.globalAlpha = 1;
     }
+    if (overlay)
+      landscape(
+        overlay,
+        width,
+        height,
+        elapsed,
+        daylight,
+        signals,
+        chips,
+        dust,
+        quiet ? 0 : scrollDepth,
+        quiet ? 0 : pulse
+      );
     if (!quiet && !document.hidden) raf = requestAnimationFrame(render);
   }
 
@@ -278,6 +356,26 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   function onVis() {
     lastMs = 0;
     if (!document.hidden && !raf && !disposed) raf = requestAnimationFrame(render);
+  }
+  document.addEventListener(
+    'skytime',
+    (event) => {
+      const sky = /** @type {CustomEvent<Sky>} */ (event).detail;
+      const label = skyLabel(sky);
+      if (replay.textContent !== label) {
+        replay.textContent = label;
+        replay.setAttribute('aria-label', label + ' · Replay First Light');
+      }
+      if (Math.abs(daylight - sky.daylight) > 0.002) {
+        daylight = sky.daylight;
+        onVis();
+      }
+    },
+    { signal: lifetime.signal }
+  );
+  for (const chip of chips) {
+    for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur'])
+      chip.addEventListener(type, onVis);
   }
   const bloomObserver = new MutationObserver(() => {
     if (!canvas.isConnected) return dispose();
@@ -317,6 +415,8 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
     }
   }
 
+  document.addEventListener('firstlightreveal', onVis, { signal: lifetime.signal });
+  document.addEventListener('firstlightend', onVis, { signal: lifetime.signal });
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointer, { passive: true });
   document.addEventListener('visibilitychange', onVis);
@@ -375,19 +475,24 @@ export function livingContinuum(
   root.setAttribute('aria-label', 'Living Continuum');
   const canvas = el('canvas', '', 'continuum-canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  root.append(canvas);
+  const light = el('canvas', '', 'continuum-light');
+  light.setAttribute('aria-hidden', 'true');
+  root.append(canvas, light);
 
   const stage = el('div', '', 'continuum-stage');
 
   // Quiet top identity row inside the open field (day + real sky phase)
   const meta = el('div', '', 'continuum-meta');
+  const replay = button(skyLabel(sky), startFirstLight, 'continuum-sky sky-replay');
+  replay.title = 'Replay First Light';
+  replay.setAttribute('aria-label', skyLabel(sky) + ' · Replay First Light');
   meta.append(
     el(
       'span',
       formatDay(snapshot.day, { weekday: 'long', month: 'long', day: 'numeric' }),
       'continuum-date'
     ),
-    el('span', sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%', 'continuum-sky')
+    replay
   );
 
   // One calm hero intention + primary action
@@ -425,6 +530,7 @@ export function livingContinuum(
   const domainWrap = el('div', '', 'continuum-domains');
   domainWrap.setAttribute('role', 'list');
   domainWrap.setAttribute('aria-label', 'Configured life domains');
+  const chips = [];
   for (const dom of signals.domains) {
     const chip = button(
       '',
@@ -440,6 +546,7 @@ export function livingContinuum(
       el('span', dom.label, 'continuum-dom-name'),
       el('small', dom.observed + '/' + dom.total, 'continuum-dom-count')
     );
+    chips.push(chip);
     domainWrap.append(chip);
   }
 
@@ -540,6 +647,6 @@ export function livingContinuum(
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
-  mountProceduralField(canvas, signals, sky.daylight, particles, lifetime);
+  mountProceduralField(canvas, light, replay, chips, signals, sky.daylight, particles, lifetime);
   return root;
 }

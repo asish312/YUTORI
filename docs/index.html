@@ -2324,7 +2324,7 @@ nav#primary-navigation::before {
   box-shadow: 0 0 14px currentColor;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='true'][data-entering='true'] #app {
+  [data-motion='true'][data-entering='true']:not([data-world='Continuum']) #app {
     animation: arrive 1.15s ease-out;
   }
   @keyframes arrive {
@@ -2642,34 +2642,33 @@ main[aria-busy='true']::before {
   font-size: 12px;
 }
 
-/* Stay black from first paint until a modal sky or a usable desk is ready. */
-html[data-boot],
-html[data-boot] body {
-  background: #000;
+/* The shell is readable even when animation is skipped or unavailable. */
+.first-light-status {
+  display: none;
 }
 html[data-boot] body > :is(#app, .space, .backdrop) {
   visibility: hidden;
 }
-html[data-boot]:not([data-universe-open]) body::after {
-  content: '';
+html[data-boot]:not([data-universe-open]) .first-light-status {
   position: fixed;
   inset: 0;
-  background: radial-gradient(ellipse 7vw 1px, #ffd59875, transparent), #000;
-  animation: ignition 1.7s ease-in-out infinite alternate;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #1b2947, #040817 70%);
+  color: #ffe6b3;
+  font:
+    18px Georgia,
+    serif;
+  letter-spacing: 0.12em;
+  z-index: 9989;
+}
+#first-light:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9990;
   pointer-events: none;
-}
-@keyframes ignition {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-boot] body::after {
-    animation: none !important;
-  }
 }
 
 /* A single camera behind the semantic page. Image URLs are embedded at build time. */
@@ -5430,6 +5429,10 @@ dialog.compact-sheet.daylight :focus-visible {
   background: linear-gradient(180deg, rgba(4, 8, 18, 0.78), rgba(4, 8, 18, 0));
   border-bottom-color: rgba(255, 255, 255, 0.06);
 }
+:root[data-world='Continuum'][data-route='today'][data-travelling='true'] .top {
+  background: #070e20;
+  backdrop-filter: none;
+}
 :root[data-world='Continuum'][data-route='today'] #app {
   padding: 0;
   max-width: none;
@@ -5501,7 +5504,8 @@ dialog.compact-sheet.daylight :focus-visible {
   justify-items: center;
   color: #eef4ff;
 }
-.continuum-canvas {
+.continuum-canvas,
+.continuum-light {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -5855,11 +5859,21 @@ dialog.compact-sheet.daylight :focus-visible {
 /* =====================================================================
    BOX-FREE CELESTIAL SYSTEM (Matches GrowingTogether Shared Design Core)
    ===================================================================== */
-:root[data-route='today'] { --y-chapter-rgb: var(--y-gold-rgb); }
-:root[data-route='life'] { --y-chapter-rgb: var(--y-amber-rgb); }
-:root[data-route='rhythm'] { --y-chapter-rgb: var(--y-sky-rgb); }
-:root[data-route='journal'] { --y-chapter-rgb: var(--y-rose-rgb); }
-:root[data-route='settings'] { --y-chapter-rgb: var(--y-emerald-rgb); }
+:root[data-route='today'] {
+  --y-chapter-rgb: var(--y-gold-rgb);
+}
+:root[data-route='life'] {
+  --y-chapter-rgb: var(--y-amber-rgb);
+}
+:root[data-route='rhythm'] {
+  --y-chapter-rgb: var(--y-sky-rgb);
+}
+:root[data-route='journal'] {
+  --y-chapter-rgb: var(--y-rose-rgb);
+}
+:root[data-route='settings'] {
+  --y-chapter-rgb: var(--y-emerald-rgb);
+}
 
 :root:not([data-route='today']) body {
   background:
@@ -5912,12 +5926,24 @@ dialog.compact-sheet.daylight :focus-visible {
 :root:not([data-route='today']) .page > * {
   animation: yMagicReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-:root:not([data-route='today']) .page > :nth-child(2) { animation-delay: 55ms; }
-:root:not([data-route='today']) .page > :nth-child(3) { animation-delay: 110ms; }
-:root:not([data-route='today']) .page > :nth-child(4) { animation-delay: 165ms; }
-:root[data-motion='false'] .page > * { animation: none !important; filter: none !important; }
+:root:not([data-route='today']) .page > :nth-child(2) {
+  animation-delay: 55ms;
+}
+:root:not([data-route='today']) .page > :nth-child(3) {
+  animation-delay: 110ms;
+}
+:root:not([data-route='today']) .page > :nth-child(4) {
+  animation-delay: 165ms;
+}
+:root[data-motion='false'] .page > * {
+  animation: none !important;
+  filter: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .page > * { animation: none !important; filter: none !important; }
+  .page > * {
+    animation: none !important;
+    filter: none !important;
+  }
 }
 /* Floating Celestial Bottom Pill Dock on Desktop Secondary Pages */
 @media (min-width: 1024px) {
@@ -5942,7 +5968,9 @@ dialog.compact-sheet.daylight :focus-visible {
     background: rgba(8, 13, 26, 0.78) !important;
     backdrop-filter: blur(26px) saturate(140%) !important;
     -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 32px rgba(var(--y-chapter-rgb), 0.14) !important;
+    box-shadow:
+      0 18px 50px rgba(0, 0, 0, 0.55),
+      0 0 32px rgba(var(--y-chapter-rgb), 0.14) !important;
     z-index: 45 !important;
   }
   :root:not([data-route='today']) #primary-navigation button {
@@ -5953,20 +5981,26 @@ dialog.compact-sheet.daylight :focus-visible {
     background: transparent !important;
     min-height: 36px !important;
     width: auto !important;
-    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s, box-shadow 0.25s !important;
+    transition:
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.22s,
+      box-shadow 0.25s !important;
   }
   :root:not([data-route='today']) #primary-navigation button:hover {
     transform: translateY(-2px);
     background: rgba(255, 255, 255, 0.07) !important;
   }
   :root:not([data-route='today']) #primary-navigation button[aria-current='page'] {
-    background: linear-gradient(135deg, rgba(var(--y-chapter-rgb), 0.36), rgba(var(--y-chapter-rgb), 0.14)) !important;
+    background: linear-gradient(
+      135deg,
+      rgba(var(--y-chapter-rgb), 0.36),
+      rgba(var(--y-chapter-rgb), 0.14)
+    ) !important;
     border-color: rgba(var(--y-chapter-rgb), 0.76) !important;
     color: #fffdf8 !important;
-    box-shadow: 0 0 24px rgba(var(--y-chapter-rgb), 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-  }
-  :root:not([data-route='today']) .nav-toggle {
-    display: none !important;
+    box-shadow:
+      0 0 24px rgba(var(--y-chapter-rgb), 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
   }
 }
 /* Quiet Living Continuum hero typography polish */
@@ -5976,6 +6010,36 @@ dialog.compact-sheet.daylight :focus-visible {
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 28px rgba(245, 200, 107, 0.22));
+}
+
+.continuum-meta {
+  align-items: center;
+}
+.sky-replay {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: #f7d295;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 10px 4px;
+  margin: -10px 0;
+  border: 0;
+  background: transparent;
+}
+.sky-replay:not(:disabled)::after {
+  content: '↻';
+  font: 16px/1 sans-serif;
+}
+.sky-replay:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sky-replay:not(:disabled):is(:hover, :focus-visible) {
+  color: #fff3cb;
+  text-shadow: 0 0 12px #ffbf49;
+  background: none;
 }
 .horizon-art{background-image:url(./assets/horizon.webp?v=4bb75a4ff010d2)}
 .canopy-art{background-image:url(./assets/canopy.webp?v=debf1bcfdd1461)}
@@ -8284,7 +8348,7 @@ if (standalone || (here === 'yutori' && demo && entry === 'universe')) enter();
 
 })();
 </script>
-<img hidden alt="" id="art-day" data-src="./assets/day.webp?v=42ae433fe7d7d7"><img hidden alt="" id="art-day-tall" data-src="./assets/day-tall.webp?v=d085329a01be90"><img hidden alt="" id="art-earth" src="./assets/earth.webp?v=7a58a1e99a14db"><img hidden alt="" id="art-storms" data-src="./assets/storms.webp?v=2fb41bf3fe677e"><div class="y-magic-field" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="y-boot-overlay" aria-hidden="true"><svg class="y-boot-svg" viewBox="0 0 560 280" fill="none"><defs><pattern id="y-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,244,218,0.34)" stroke-width="1"/></pattern><radialGradient id="y-star-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,236,184,0.65)"/><stop offset="55%" stop-color="rgba(245,200,107,0.16)"/><stop offset="100%" stop-color="rgba(245,200,107,0)"/></radialGradient><linearGradient id="y-comet" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="rgba(255,238,200,0.08)"/><stop offset="72%" stop-color="rgba(255,242,212,0.58)"/><stop offset="100%" stop-color="rgba(255,250,236,0.92)"/></linearGradient></defs><circle cx="332" cy="146" r="88" fill="url(#y-star-glow)" class="y-boot-glow"/><line x1="92" y1="146" x2="468" y2="146" stroke="rgba(226,236,252,0.22)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-axis"/><line x1="292" y1="258" x2="386" y2="28" stroke="rgba(226,236,252,0.24)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-axis y-boot-axis-d"/><circle cx="196" cy="168" r="46" stroke="rgba(226,236,252,0.22)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-ring"/><circle cx="212" cy="108" r="24" stroke="rgba(226,236,252,0.20)" stroke-width="1" stroke-dasharray="3 4" class="y-boot-ring r2"/><circle cx="280" cy="124" r="62" stroke="rgba(245,200,107,0.26)" stroke-width="1" stroke-dasharray="4 6" class="y-boot-ring r3"/><circle cx="336" cy="146" r="48" stroke="rgba(226,236,252,0.28)" stroke-width="1" stroke-dasharray="4 5" class="y-boot-ring r2"/><path class="y-boot-star" d="M196 146 L312 137 C322 136 328 128 336 105 C339 98 342 98 343 106 C345 129 351 139 368 143 C374 144.5 374 148 368 149.5 C350 153 343 161 334 184 C331 190 328 190 327 183 C325 162 318 153 305 151 L196 148.5 Z" fill="url(#y-hatch)" stroke="url(#y-comet)" stroke-width="1.35" stroke-linejoin="round"/><circle cx="336" cy="146" r="3" fill="#fffaf0" class="y-boot-core"/><circle cx="152" cy="158" r="1.8" fill="#ffe6ab" class="y-boot-dot"/><circle cx="222" cy="88" r="1.5" fill="#9de8ff" class="y-boot-dot d2"/><circle cx="268" cy="196" r="1.6" fill="#ffe6ab" class="y-boot-dot d3"/><circle cx="388" cy="96" r="1.7" fill="#b8f2e6" class="y-boot-dot d4"/><circle cx="422" cy="166" r="1.4" fill="#ffe6ab" class="y-boot-dot d5"/></svg><span class="y-boot-label">Gathering your universe…</span></div><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>// Generated from src/ by scripts/build.mjs. Do not edit.
+<img hidden alt="" id="art-day" data-src="./assets/day.webp?v=42ae433fe7d7d7"><img hidden alt="" id="art-day-tall" data-src="./assets/day-tall.webp?v=d085329a01be90"><img hidden alt="" id="art-earth" src="./assets/earth.webp?v=7a58a1e99a14db"><img hidden alt="" id="art-storms" data-src="./assets/storms.webp?v=2fb41bf3fe677e"><div class="y-magic-field" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="first-light-status" role="status">Opening YUTORI…</div><canvas id="first-light" hidden aria-hidden="true"></canvas><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>// Generated from src/ by scripts/build.mjs. Do not edit.
 (function(){
 const factories=Object.create(null),modules=Object.create(null),active=new Set();
 function define(id,factory){if(factories[id])throw Error("Duplicate module "+id);factories[id]=factory;}
@@ -10534,6 +10598,7 @@ function petals(c, t, w, h, garden) {
 return Object.freeze({habitat});
 });
 define("src/frontend/app/index.mjs",function(load){
+const { startFirstLight } = load("src/frontend/widgets/living-continuum/index.mjs");
 const { horizonClock } = load("src/frontend/widgets/living-horizon/index.mjs");
 const { space } = load("src/frontend/app/space.mjs");
 const { createClient } = load("src/frontend/shared/api/index.mjs");
@@ -10629,6 +10694,7 @@ function mount(transport, launchView = async () => '') {
     root.dataset.water = String(prefs.water);
     root.dataset.organic = String(prefs.organic);
     updateWorld.setSky(now);
+    document.dispatchEvent(new CustomEvent('skytime', { detail: now }));
     clock.title =
       (now.illustrative ? 'Illustrative sky' : 'Approximate sky') +
       ' · Moon ' +
@@ -11303,6 +11369,13 @@ function mount(transport, launchView = async () => '') {
   store.subscribe(render);
   render();
   const demo = document.documentElement.dataset.runtime === 'demo';
+  const page = document.documentElement.dataset;
+  if (
+    page.world === 'Continuum' &&
+    page.entering === 'true' &&
+    (!demo || (new URLSearchParams(location.search).get('view') || 'today') === 'today')
+  )
+    startFirstLight();
   const intent = demo
     ? Promise.resolve(new URLSearchParams(location.search).get('view') || '')
     : launchView().catch(() => '');
@@ -11613,8 +11686,11 @@ const { el } = load("src/frontend/shared/ui/index.mjs");
 /** Persistent camera. Keep the stars in world coordinates as the page moves. */
 function space() {
   const root = document.documentElement;
+  // Only the older worlds hide controls to expose their full-screen scenes.
   const homeActive = () =>
-    root.dataset.route === 'today' && !root.hasAttribute('data-universe-open');
+    root.dataset.world !== 'Continuum' &&
+    root.dataset.route === 'today' &&
+    !root.hasAttribute('data-universe-open');
   document.addEventListener(
     'click',
     (event) => {
@@ -11800,6 +11876,7 @@ function space() {
       return;
     const still = media.matches || document.documentElement.dataset.motion === 'false';
     const prefs = document.documentElement.dataset;
+    if (prefs.route === 'today' && prefs.world === 'Continuum') return;
     const economy = prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
     const particles = prefs.particles === 'off' ? 0 : prefs.particles === 'soft' ? 0.36 : 1;
     if (!still && time - last < (economy ? 48 : 32)) {
@@ -12749,7 +12826,7 @@ function settingsPage(snapshot, prefs, change, reconcile, gemini, selected, sele
   }
   for (const [key, name] of /** @type {const} */ ([
     ['water', 'Water movement'],
-    ['organic', 'Wind and petals']
+    ['organic', 'Wind and sky currents']
   ])) {
     const toggle = button(name + ' · ' + (prefs[key] ? 'On' : 'Off'), () =>
       change({ [key]: !prefs[key] })
@@ -12768,13 +12845,15 @@ function settingsPage(snapshot, prefs, change, reconcile, gemini, selected, sele
       ['economy', 'Economy'],
       ['high', 'High']
     ]),
-    el(
-      'p',
-      'System reduced motion always takes precedence. Wildlife is omitted in this habitat.',
-      'sub'
-    )
+    el('p', 'System reduced motion always takes precedence.', 'sub')
   );
-  effects.open = Boolean(sessionEffects);
+  // A preference change replaces this page before the queued toggle event can run.
+  effects.open = sessionEffects;
+  const rememberEffects = () => {
+    sessionEffects = effects.open;
+  };
+  effects.addEventListener('change', rememberEffects, true);
+  effects.addEventListener('click', rememberEffects, true);
   effects.ontoggle = () => {
     if (effects.isConnected) sessionEffects = effects.open;
   };
@@ -12783,9 +12862,13 @@ function settingsPage(snapshot, prefs, change, reconcile, gemini, selected, sele
     motion,
     preference('Horizon', 'sky', [
       ['natural', 'Natural Sky · Auto'],
-      ['cinematic', 'Valley']
+      ['cinematic', 'Cinematic · First Light']
     ]),
-    el('p', 'Natural Sky follows local time. Valley uses a twilight landscape.', 'sub'),
+    el(
+      'p',
+      'Natural Sky follows local time. First Light keeps a twilight sky with a ringed planet.',
+      'sub'
+    ),
     effects,
     location
   );
@@ -13624,7 +13707,7 @@ function gardenHome(snapshot, groups, desk, patterns, journal, capture, complete
     actions.append(row);
   }
   const visions = el('div', '', 'garden-visions');
-  for (const [i, name] of ['Vishnu', 'Shiva', 'Confluence'].entries())
+  for (const [i, name] of ['Blue spiral', 'Solar halo', 'Confluence'].entries())
     visions.append(button(name, () => sky(i)));
   menu.append(nav, dock, visions, choices);
   if (actions.childElementCount > 1) menu.append(actions);
@@ -15356,7 +15439,8 @@ function sample(image) {
 }
 /** @param {HTMLElement} host @param {()=>void} refresh */
 function visions(host, refresh) {
-  const plates = ['vishnu', 'shiva', 'confluence']
+  const scenes = ['vishnu', 'shiva', 'confluence'];
+  const plates = scenes
     .map((name) => document.getElementById('art-' + name))
     .filter((n) => n instanceof HTMLImageElement);
   /** @type {Map<HTMLImageElement,ReturnType<typeof sample>>} */
@@ -15372,21 +15456,13 @@ function visions(host, refresh) {
   for (const image of plates) image.addEventListener('load', refresh);
   /** @param {Brush} c @param {number} w @param {number} h @param {number} now @param {boolean} still @param {number} density @param {number} tilt */
   function paint(c, w, h, now, still, density, tilt) {
-    if (!plates.length) return;
     if (!start) start = now;
     const guide = host.parentElement?.querySelector('.breath-guide:not([hidden])');
     const breathing = guide instanceof HTMLElement;
     if (advance || (!still && !breathing && now - start >= 24000)) {
       start = now;
-      index = (index + 1) % plates.length;
+      index = (index + 1) % scenes.length;
       advance = false;
-    }
-    const image = plates[index];
-    if (!image.src && image.dataset.src) image.src = image.dataset.src;
-    if (!image.naturalWidth) return;
-    if (!still && !breathing && now - start > 19000) {
-      const upcoming = plates[(index + 1) % plates.length];
-      if (!upcoming.src && upcoming.dataset.src) upcoming.src = upcoming.dataset.src;
     }
     const t = still ? 0 : (now - start) / 1000;
     const p = breathing ? ((now - Number(guide.dataset.start)) / 1000) % 10 : 0;
@@ -15399,6 +15475,63 @@ function visions(host, refresh) {
         : 0.5 - 0.5 * Math.cos(t * 0.54);
     const ramp =
       still || breathing ? 1 : Math.min(1, 0.27 + t * 0.48, Math.max(0.05, (24 - t) * 0.52));
+    // Current builds omit the old plates. Keep the scene keys and breathing controls.
+    if (!plates.length) {
+      const tone = ['#58ceff', '#ff994f', '#b897ff'][index];
+      const size = Math.min(w, h) * (0.31 + 0.065 * breath);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.translate(w / 2 + tilt * 12, h / 2);
+      c.rotate(index === 0 ? -0.43 : index === 1 ? 0.61 : 0);
+      light(c, 0, 0, size * 2, tone, 0.48 * ramp);
+      light(c, 0, 0, size * 0.42, '#ffdfa0', ramp);
+      for (let i = 0; i < 38; i++) {
+        const radius = size * (0.28 + i / 48);
+        c.beginPath();
+        c.ellipse(
+          0,
+          0,
+          radius,
+          radius * (index === 1 ? 0.95 : 0.32),
+          i * 0.014 + t * 0.04,
+          0,
+          Math.PI * 2
+        );
+        c.globalAlpha = ramp * (0.04 + 0.15 * seed(i));
+        c.strokeStyle = tone;
+        c.stroke();
+        if (index === 2) {
+          c.save();
+          c.scale(1, -1);
+          c.beginPath();
+          c.ellipse(0, 0, radius, radius * 0.32, i * 0.014 + t * 0.04, 0, Math.PI * 2);
+          c.strokeStyle = '#6ee4cc';
+          c.stroke();
+          c.restore();
+        }
+      }
+      for (let i = 0; i < 1600 * density; i++) {
+        const d = seed(i) * 1.3;
+        const a = (i % 3) * 2.094 + d * 5 + t * 0.23 + (seed(i + 184) - 0.5) * 0.56;
+        const x = size * d * Math.cos(a);
+        const y = size * d * Math.sin(a) * (index === 1 ? 1 : 0.55);
+        const r = 0.7 + seed(i + 13) ** 4 * 2.3;
+        c.fillStyle = i % 3 ? tone : '#fff1d0';
+        c.globalAlpha = ramp * (0.7 + 0.3 * Math.sin(i + t));
+        c.fillRect(x, y, r, r);
+        if (r > 2.7) light(c, x, y, 9, tone, 0.58 * ramp);
+      }
+      c.restore();
+      if (host.dataset.vision !== scenes[index]) host.dataset.vision = scenes[index];
+      return;
+    }
+    const image = plates[index];
+    if (!image.src && image.dataset.src) image.src = image.dataset.src;
+    if (!image.naturalWidth) return;
+    if (!still && !breathing && now - start > 19000) {
+      const upcoming = plates[(index + 1) % plates.length];
+      if (!upcoming.src && upcoming.dataset.src) upcoming.src = upcoming.dataset.src;
+    }
     const move = still ? 0 : 0.5 - 0.5 * Math.cos(t * 0.22);
     const ratio = image.naturalWidth / image.naturalHeight;
     const width =
@@ -15980,7 +16113,215 @@ function livingTree(canvas, stage, count) {
 
 return Object.freeze({livingTree});
 });
+define("src/frontend/widgets/living-continuum/first-light.mjs",function(load){
+/** @typedef {CanvasRenderingContext2D} Brush */
+const turn = 2 * Math.PI;
+
+/** Deterministic scatter keeps the dust in place across resizes and redraws.
+ * @param {number} n */
+function scatter(n) {
+  const f = Math.sin(73.17 * n + 17.83) * 19131.39;
+  return f - Math.floor(f);
+}
+
+/** @param {Brush} c @param {number} x @param {number} y @param {number} r @param {string} color */
+function disc(c, x, y, r, color) {
+  c.beginPath();
+  c.arc(x, y, r, 0, turn);
+  c.fillStyle = color;
+  c.fill();
+}
+
+/** @param {Brush} c @param {number} x @param {number} y @param {number} rx @param {number} ry @param {string} color */
+function halo(c, x, y, rx, ry, color) {
+  c.save();
+  c.translate(x, y);
+  c.scale(rx, ry);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, color);
+  g.addColorStop(1, color.startsWith('#') ? color.slice(0, 7) + '00' : 'transparent');
+  c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+
+/** The gold orbit of the YUTORI mark. Draw the far and near halves separately.
+ * @param {Brush} c @param {number} x @param {number} y @param {number} r
+ * @param {number} time @param {number} [formation] @param {number} [dust] */
+function orbit(c, x, y, r, time, formation = 1, dust = 1) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(-0.38 + Math.sin(time * 0.14) * 0.04);
+  c.scale(r, r);
+  halo(c, -0.6, -0.4, 2.65, 2.65, '#ffa65358');
+  halo(c, 0.64, 0.51, 2.2, 2.2, '#528fff62');
+  for (const front of [false, true]) {
+    if (front) {
+      const sphere = c.createRadialGradient(0.32, 0.36, 0.1, 0.17, 0.19, 1.24);
+      ['#06091a', '#0e1732', '#343659', '#ad7564', '#ffe7ac'].forEach((color, i) =>
+        sphere.addColorStop([0, 0.59, 0.81, 0.94, 1][i], color)
+      );
+      c.beginPath();
+      c.arc(0, 0, 1, 0, turn);
+      c.fillStyle = sphere;
+      c.fill();
+      c.strokeStyle = '#ffefc2b8';
+      c.lineWidth = 0.012;
+      c.stroke();
+    }
+    const start = front ? 0 : Math.PI;
+    for (let i = 0; i < 22; i++) {
+      const a = 1.35 + i * 0.045;
+      c.beginPath();
+      c.ellipse(0, 0, a, a * 0.165, 0, start, start + Math.PI * formation);
+      c.strokeStyle = i === 8 || i === 18 ? '#ffedb6d9' : i < 6 ? '#ffd8a044' : '#ffce9640';
+      c.lineWidth = i < 6 ? 0.036 : 0.01;
+      c.stroke();
+    }
+    for (let i = 0; i < 280 * dust; i++) {
+      const a = i * 2.4 + time * (0.25 + scatter(i) * 0.48);
+      if (Math.sin(a) > 0 !== front) continue;
+      const d = 1.25 + scatter(i + 81) * 1.34 + (1 - formation) * 5;
+      disc(
+        c,
+        Math.cos(a) * d,
+        Math.sin(a) * d * 0.165 + (scatter(i + 731) - 0.5) * (0.07 + 1 - formation),
+        0.003 + scatter(i + 12) ** 5 * 0.014,
+        '#ffebbcce'
+      );
+    }
+  }
+  halo(c, -0.73, -0.68, 0.68, 0.68, '#ffb05ec4');
+  halo(c, -0.73, -0.68, 0.25, 0.25, '#fff8cf');
+  halo(c, -0.73, -0.68, 1.05, 0.022, '#fff5cd');
+  c.restore();
+}
+
+/** @param {number} v */
+function ease(v) {
+  v = Math.max(0, Math.min(1, v));
+  return v * v * (3 - 2 * v);
+}
+
+/** @param {number} w @param {number} h */
+function planetPosition(w, h) {
+  return {
+    x: w * (w < 760 ? 0.884 : 0.871),
+    y: w < 760 ? Math.min(174, h * 0.27) : h * 0.214,
+    r: Math.min(w * 0.048, h * 0.082)
+  };
+}
+
+/** Hold only while the snapshot is pending. Input always passes through.
+ * @param {HTMLCanvasElement} canvas */
+function openSky(canvas) {
+  const page = document.documentElement;
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const c = canvas.getContext('2d');
+  if (
+    !c ||
+    media.matches ||
+    page.dataset.motion === 'false' ||
+    (page.hasAttribute('data-boot') && page.hasAttribute('data-skip-opening')) ||
+    page.hasAttribute('data-universe-open')
+  )
+    return;
+  const listeners = new AbortController();
+  const opts = { signal: listeners.signal, passive: true };
+  let raf = 0,
+    start = 0,
+    release = 0;
+  function stop() {
+    cancelAnimationFrame(raf);
+    listeners.abort();
+    canvas.hidden = true;
+    canvas.removeAttribute('data-reveal');
+    canvas.width = canvas.height = 1;
+    document.dispatchEvent(new Event('firstlightend'));
+  }
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'])
+    window.addEventListener(type, stop, opts);
+  media.addEventListener('change', stop, opts);
+  document.addEventListener('universechange', stop, opts);
+  document.addEventListener('visibilitychange', stop, opts);
+  canvas.hidden = false;
+  /** @param {number} ms */
+  function frame(ms) {
+    if (!c) return;
+    const loading = page.hasAttribute('data-boot');
+    if (
+      page.hasAttribute('data-universe-open') ||
+      page.dataset.motion === 'false' ||
+      (!loading &&
+        (!document.querySelector('.continuum') || document.querySelector('dialog[open]')))
+    )
+      return stop();
+    if (!start) start = ms;
+    const t = (ms - start) / 1000;
+    if (!loading && !release) release = Math.max(t, 1.24);
+    const reveal = release ? ease((t - release) / 1.2) : 0;
+    if (reveal === 1) return stop();
+    if (reveal > 0 && !canvas.hasAttribute('data-reveal')) {
+      canvas.setAttribute('data-reveal', '');
+      document.dispatchEvent(new Event('firstlightreveal'));
+    }
+    const w = innerWidth,
+      h = innerHeight,
+      dpr = Math.min(devicePixelRatio, 1.5);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const formation = ease(t / 1.06);
+    const p = planetPosition(w, h);
+    const x = w * 0.5 + (p.x - w * 0.5) * reveal,
+      y = h * 0.43 + (p.y - h * 0.43) * reveal;
+    const radius = Math.min(w * 0.16, h * 0.133);
+    const r = radius * (0.04 + 0.96 * formation) * (1 - reveal) + p.r * reveal;
+    const dust = page.dataset.particles === 'off' ? 0 : page.dataset.particles === 'soft' ? 0.4 : 1;
+    c.globalAlpha = 1 - ease(reveal * 1.34);
+    c.fillStyle = '#040817';
+    c.fillRect(0, 0, w, h);
+    halo(c, w * 0.3, h * 0.56, w * 0.55, h * 0.65, '#1d649050');
+    halo(c, w * 0.74, h * 0.4, w * 0.42, h * 0.65, '#60317b53');
+    for (let i = 0; i < 650 * dust; i++) {
+      const a = i * 2.4 + t * 0.08;
+      const d = scatter(i + 90);
+      const outer = radius * (1.2 + d * 6.5);
+      const spread = outer + (1 - formation) * radius * 3;
+      const px = x + Math.cos(a) * spread,
+        py = y + Math.sin(a) * spread * 0.76;
+      disc(c, px, py, 0.4 + scatter(i) ** 5 * 1.1, i % 3 ? '#b0e3ff8c' : '#ffe1a5bc');
+    }
+    c.textAlign = 'center';
+    c.font = '16px Georgia,serif';
+    c.fillStyle = '#ffe9bc';
+    c.fillText('Y  U  T  O  R  I', w / 2, y + radius * 1.93);
+    c.globalAlpha = page.dataset.sky === 'cinematic' ? 1 : 1 - ease((reveal - 0.65) * 3);
+    orbit(c, x, y, r, t * (1 - reveal), formation, dust);
+    halo(
+      c,
+      x,
+      y,
+      radius * (1 - formation) * 3 + 2,
+      18,
+      '#fff5ce' +
+        Math.round(255 * (1 - formation))
+          .toString(16)
+          .padStart(2, '0')
+    );
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+}
+
+return Object.freeze({scatter,disc,halo,orbit,planetPosition,openSky});
+});
 define("src/frontend/widgets/living-continuum/index.mjs",function(load){
+const { openSky } = load("src/frontend/widgets/living-continuum/first-light.mjs");
+const { landscape } = load("src/frontend/widgets/living-continuum/landscape.mjs");
 const { el, button, glyph } = load("src/frontend/shared/ui/index.mjs");
 const { formatDay } = load("src/frontend/shared/presentation/index.mjs");
 /**
@@ -15996,16 +16337,41 @@ const { formatDay } = load("src/frontend/shared/presentation/index.mjs");
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 
-/** @param {HTMLCanvasElement} canvas @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
-function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
+function startFirstLight() {
+  const canvas = document.getElementById('first-light');
+  if (canvas instanceof HTMLCanvasElement && canvas.hidden) openSky(canvas);
+}
+
+/** @typedef {{daylight:number,phase:string,illumination:number,label:string,illustrative:boolean}} Sky */
+/** @param {Sky} sky */
+function skyLabel(sky) {
+  return sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%';
+}
+
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLButtonElement} replay @param {HTMLElement[]} chips @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
+function mountProceduralField(
+  canvas,
+  light,
+  replay,
+  chips,
+  signals,
+  daylight,
+  particles,
+  lifetime
+) {
+  const overlay = light.getContext('2d');
+  const prefs = document.documentElement.dataset;
+  const economy = () =>
+    prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
+  const dust = particles === 'off' ? 0 : particles === 'soft' ? 0.4 : 1;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  const gl = canvas.getContext('webgl2', {
+  let gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
     depth: false,
     powerPreference: 'low-power'
   });
-  const ctx = gl ? null : canvas.getContext('2d');
+  let ctx = gl ? null : canvas.getContext('2d');
   /** @param {number} v */
   const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
   const still = () => media.matches || document.documentElement.dataset.motion === 'false';
@@ -16031,7 +16397,7 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   /** @type {WebGLVertexArrayObject|null} */
   let emptyVao = null;
 
-  if (gl) {
+  function initGL(/** @type {WebGL2RenderingContext} */ gl) {
     /** @param {number} type @param {string} src */
     const compile = (type, src) => {
       const sh = gl.createShader(type);
@@ -16087,7 +16453,7 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
          vec2 uv = vUv * 2.0 - 1.0;
          vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.06;
          float t = uTime * 0.032;
-         float haze = fbm(s * 1.15 + vec2(t, -t * 0.35 + uScroll * 0.3));
+         float haze = fbm(s * 1.65 + vec2(t, -t * 0.35 + uScroll * 0.3));
          float veil = fbm(s * 2.0 - vec2(t * 0.55, t * 0.45) + haze * 1.05);
          float h = clamp(vUv.y, 0.0, 1.0);
 
@@ -16101,9 +16467,9 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
          // Restrained sleep-clarity atmospheric stillness & nourishment core warmth
          float clarity = 0.76 + uSleep * 0.34;
          vec3 colA = vec3(0.16, 0.40 + uHydration * 0.14, 0.68);
-         vec3 colB = vec3(0.56 + uNourish * 0.2, 0.40 + uNourish * 0.12, 0.24);
-         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.22 * clarity
-                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.16 * clarity;
+         vec3 colB = vec3(0.58 + uNourish * 0.32, 0.23 + uNourish * 0.24, 0.61);
+         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.43 * clarity
+                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.23 * clarity;
 
          // Core gentle living glow behind central domain constellation
          float coreR = length(s - vec2(0.0, 0.04));
@@ -16120,7 +16486,7 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
        }`
     );
     ptProg = program(
-      `uniform float uTime, uAspect, uPixel, uMovement, uHydration, uDaylight, uScroll;
+      `uniform float uTime, uPixel, uMovement, uHydration, uDaylight, uScroll;
        uniform vec2 uPointer;
        out vec3 vCol;
        out float vAlpha;
@@ -16130,12 +16496,12 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
          float hx = hash(id * 1.37 + 3.0);
          float hy = hash(id * 2.91 + 7.0);
          float hz = 0.22 + hash(id * 4.13 + 11.0) * 0.78;
-         float pace = 0.011 + uMovement * 0.015;
+         float pace = 0.003 + uMovement * 0.007;
          float x = fract(hx + uTime * pace * (0.3 + hz)) * 2.2 - 1.1;
          float y = fract(hy + sin(uTime * 0.24 + id * 0.13) * 0.014 + uScroll * 0.14 * hz) * 2.2 - 1.1;
          vec2 p = vec2(x, y) + uPointer * (1.0 - hz) * 0.075;
          gl_Position = vec4(p.x, p.y, 0.0, 1.0);
-         float size = (0.85 + hz * 2.1 + uHydration * 0.35) * uPixel;
+         float size = (0.95 + hz * 2.7 + uHydration * 0.35) * uPixel;
          gl_PointSize = clamp(size, 1.0, 6.0 * uPixel);
          float twinkle = 0.68 + 0.32 * sin(uTime * (0.8 + hx * 2.0) + id);
          vCol = mix(vec3(0.68, 0.86, 1.0), vec3(0.98, 0.88, 0.68), hash(id * 7.7));
@@ -16151,12 +16517,40 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
        }`
     );
     emptyVao = gl.createVertexArray();
-    canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      cancelAnimationFrame(raf);
-      raf = 0;
-    });
   }
+  function prepareGL() {
+    if (!gl) return;
+    try {
+      initGL(gl);
+    } catch {
+      // Leave Today usable even if this device rejects a shader.
+      const fallback = canvas.cloneNode(false);
+      if (fallback instanceof HTMLCanvasElement) {
+        canvas.replaceWith(fallback);
+        canvas = fallback;
+        ctx = canvas.getContext('2d');
+      }
+      gl = null;
+    }
+  }
+  prepareGL();
+  canvas.addEventListener(
+    'webglcontextlost',
+    (e) => {
+      e.preventDefault();
+      bgProg = ptProg = null;
+      emptyVao = null;
+    },
+    { signal: lifetime.signal }
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      prepareGL();
+      resize();
+    },
+    { signal: lifetime.signal }
+  );
 
   const stars2d = Array.from({ length: 110 }, (_, i) => ({
     x: ((i * 73.17) % 100) / 100,
@@ -16167,7 +16561,10 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   function resize() {
     width = Math.max(1, canvas.clientWidth || innerWidth);
     height = Math.max(1, canvas.clientHeight || innerHeight);
-    dpr = Math.min(devicePixelRatio || 1, 1.75);
+    dpr = Math.min(devicePixelRatio || 1, economy() ? 1 : prefs.quality === 'high' ? 2 : 1.5);
+    light.width = Math.ceil(width * dpr);
+    light.height = Math.ceil(height * dpr);
+    overlay?.setTransform(dpr, 0, 0, dpr, 0, 0);
     canvas.width = Math.ceil(width * dpr);
     canvas.height = Math.ceil(height * dpr);
     if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
@@ -16187,10 +16584,18 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       if (!canvas.isConnected) dispose();
       return;
     }
-    const dt = Math.min(0.06, lastMs ? (ms - lastMs) / 1000 : 0.016);
-    lastMs = ms;
     const quiet = still();
+    if (replay.disabled !== quiet) replay.disabled = quiet;
+    // The opaque first half needs only the opening canvas.
+    if (!quiet && document.querySelector('#first-light:not([hidden]):not([data-reveal])')) return;
+    if (!quiet && lastMs && ms - lastMs < (economy() ? 48 : prefs.quality === 'high' ? 0 : 31)) {
+      raf = requestAnimationFrame(render);
+      return;
+    }
+    const dt = Math.min(0.18, lastMs ? (ms - lastMs) / 1000 : 0.016);
+    lastMs = ms;
     if (!quiet) elapsed += dt;
+    else pointerX = pointerY = pulse = 0;
     if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.85);
     scrollDepth = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
 
@@ -16198,9 +16603,9 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       gl.disable(gl.BLEND);
       gl.useProgram(bgProg.p);
       gl.bindVertexArray(emptyVao);
-      gl.uniform1f(bgProg.u.uTime, elapsed);
+      gl.uniform1f(bgProg.u.uTime, prefs.organic === 'false' ? 0 : elapsed);
       gl.uniform1f(bgProg.u.uAspect, width / Math.max(1, height));
-      gl.uniform1f(bgProg.u.uDaylight, clamp01(daylight));
+      gl.uniform1f(bgProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(daylight));
       gl.uniform1f(bgProg.u.uSleep, clamp01(signals.sleep.intensity));
       gl.uniform1f(bgProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(bgProg.u.uNourish, clamp01(signals.nourishment.intensity));
@@ -16213,11 +16618,10 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(ptProg.p);
       gl.uniform1f(ptProg.u.uTime, elapsed);
-      gl.uniform1f(ptProg.u.uAspect, width / Math.max(1, height));
       gl.uniform1f(ptProg.u.uPixel, dpr);
       gl.uniform1f(ptProg.u.uMovement, clamp01(signals.movement.intensity));
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
-      gl.uniform1f(ptProg.u.uDaylight, clamp01(daylight));
+      gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
       gl.uniform2f(ptProg.u.uPointer, pointerX, pointerY);
       const count =
@@ -16249,6 +16653,19 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
       }
       ctx.globalAlpha = 1;
     }
+    if (overlay)
+      landscape(
+        overlay,
+        width,
+        height,
+        elapsed,
+        daylight,
+        signals,
+        chips,
+        dust,
+        quiet ? 0 : scrollDepth,
+        quiet ? 0 : pulse
+      );
     if (!quiet && !document.hidden) raf = requestAnimationFrame(render);
   }
 
@@ -16260,6 +16677,26 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
   function onVis() {
     lastMs = 0;
     if (!document.hidden && !raf && !disposed) raf = requestAnimationFrame(render);
+  }
+  document.addEventListener(
+    'skytime',
+    (event) => {
+      const sky = /** @type {CustomEvent<Sky>} */ (event).detail;
+      const label = skyLabel(sky);
+      if (replay.textContent !== label) {
+        replay.textContent = label;
+        replay.setAttribute('aria-label', label + ' · Replay First Light');
+      }
+      if (Math.abs(daylight - sky.daylight) > 0.002) {
+        daylight = sky.daylight;
+        onVis();
+      }
+    },
+    { signal: lifetime.signal }
+  );
+  for (const chip of chips) {
+    for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur'])
+      chip.addEventListener(type, onVis);
   }
   const bloomObserver = new MutationObserver(() => {
     if (!canvas.isConnected) return dispose();
@@ -16299,6 +16736,8 @@ function mountProceduralField(canvas, signals, daylight, particles, lifetime) {
     }
   }
 
+  document.addEventListener('firstlightreveal', onVis, { signal: lifetime.signal });
+  document.addEventListener('firstlightend', onVis, { signal: lifetime.signal });
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointer, { passive: true });
   document.addEventListener('visibilitychange', onVis);
@@ -16357,19 +16796,24 @@ function livingContinuum(
   root.setAttribute('aria-label', 'Living Continuum');
   const canvas = el('canvas', '', 'continuum-canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  root.append(canvas);
+  const light = el('canvas', '', 'continuum-light');
+  light.setAttribute('aria-hidden', 'true');
+  root.append(canvas, light);
 
   const stage = el('div', '', 'continuum-stage');
 
   // Quiet top identity row inside the open field (day + real sky phase)
   const meta = el('div', '', 'continuum-meta');
+  const replay = button(skyLabel(sky), startFirstLight, 'continuum-sky sky-replay');
+  replay.title = 'Replay First Light';
+  replay.setAttribute('aria-label', skyLabel(sky) + ' · Replay First Light');
   meta.append(
     el(
       'span',
       formatDay(snapshot.day, { weekday: 'long', month: 'long', day: 'numeric' }),
       'continuum-date'
     ),
-    el('span', sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%', 'continuum-sky')
+    replay
   );
 
   // One calm hero intention + primary action
@@ -16407,6 +16851,7 @@ function livingContinuum(
   const domainWrap = el('div', '', 'continuum-domains');
   domainWrap.setAttribute('role', 'list');
   domainWrap.setAttribute('aria-label', 'Configured life domains');
+  const chips = [];
   for (const dom of signals.domains) {
     const chip = button(
       '',
@@ -16422,6 +16867,7 @@ function livingContinuum(
       el('span', dom.label, 'continuum-dom-name'),
       el('small', dom.observed + '/' + dom.total, 'continuum-dom-count')
     );
+    chips.push(chip);
     domainWrap.append(chip);
   }
 
@@ -16522,11 +16968,256 @@ function livingContinuum(
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
-  mountProceduralField(canvas, signals, sky.daylight, particles, lifetime);
+  mountProceduralField(canvas, light, replay, chips, signals, sky.daylight, particles, lifetime);
   return root;
 }
 
-return Object.freeze({livingContinuum});
+return Object.freeze({startFirstLight,livingContinuum});
+});
+define("src/frontend/widgets/living-continuum/landscape.mjs",function(load){
+const { scatter, disc, halo, orbit, planetPosition } = load("src/frontend/widgets/living-continuum/first-light.mjs");
+/** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
+/** @typedef {CanvasRenderingContext2D} Brush */
+
+/** @param {number} x */
+function terrain(x) {
+  const n = Math.floor(x);
+  return scatter(n) + (scatter(n + 1) - scatter(n)) * (x - n);
+}
+
+// Normalized silhouettes never change during a frame. Reuse them across displays.
+/** @type {Path2D[]} */
+const peaks = [];
+function createRidge(/** @type {number} */ k) {
+  const path = new Path2D();
+  path.moveTo(0, 0);
+  for (let i = 0; i <= 1440; i++) {
+    const u = i / 1440;
+    const z = u * 8 + k * 44;
+    const profile =
+      0.56 * terrain(z) +
+      0.25 * terrain(z * 2.8) +
+      0.12 * terrain(z * 8) +
+      0.05 * terrain(z * 22) +
+      0.02 * terrain(z * 73);
+    const coast = Math.pow(Math.abs(2 * u - 1), 2);
+    const rise = (0.1 + 0.22 * coast) * (1 - k * 0.19) * profile - 0.008 * k;
+    path.lineTo(u, -Math.max(0, rise));
+  }
+  path.lineTo(1, 0);
+  return path;
+}
+
+/** @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} sun @param {number} light */
+function ridges(c, w, h, line, sun, light) {
+  c.save();
+  c.translate(0, line);
+  c.scale(w, Math.min(w * 0.72, h));
+  for (let k = 0; k < 4; k++) {
+    peaks[k] ??= createRidge(k);
+    const g = c.createLinearGradient(0, -0.12, 0, 0);
+    g.addColorStop(0, ['#414677', '#232b58', '#101b37', '#070e21'][k]);
+    g.addColorStop(1, ['#9483a7', '#575386', '#283760', '#0b152f'][k]);
+    c.fillStyle = g;
+    c.fill(peaks[k]);
+    halo(c, sun / w, 0, 0.28, 0.165, light > 0.45 ? '#ffa46099' : '#9cbeff35');
+  }
+  c.restore();
+}
+
+/** @param {Brush} c @param {number} w @param {number} h @param {number} t @param {number} power */
+function aurora(c, w, h, t, power) {
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (const side of [-1, 1]) {
+    const sway = 0.085 * Math.sin(t * 0.38 + side);
+    c.save();
+    if (side === 1) {
+      c.translate(w, 0);
+      c.scale(-1, 1);
+    }
+    const hue = side === 1 ? 263 : 175;
+    for (let j = 0; j < 30; j++) {
+      const v = j / 30;
+      c.beginPath();
+      c.moveTo(-w * 0.14, h * (0.22 + side * 0.11 + v * 0.24));
+      c.bezierCurveTo(
+        w * (0.24 + v * 0.15),
+        h * (0.72 + sway),
+        w * (0.03 + v * 0.04),
+        h * (0.59 + sway),
+        w * 0.46,
+        h * (0.91 - v * 0.12)
+      );
+      c.lineWidth = j % 7 === 0 ? 0.8 : 2 + v * v * 38;
+      c.strokeStyle =
+        'hsla(' + (hue + v * 31) + ',90%,64%,' + power * (j % 7 === 0 ? 0.15 : 0.02) + ')';
+      c.stroke();
+    }
+    c.restore();
+  }
+  c.restore();
+}
+
+/** @param {Brush} c @param {number} w @param {number} h @param {number} t
+ * @param {LivingSignals} signals @param {HTMLElement[]} chips @param {number} dust */
+function currents(c, w, h, t, signals, chips, dust) {
+  if (!dust) return;
+  const active = chips.findIndex((el) => el.matches(':hover,:focus-visible'));
+
+  const choices = signals.domains.flatMap((dom, i) => (dom.observed ? [i] : []));
+  if (active < 0 && !choices.length) return;
+  const cycle = t * (0.23 + signals.movement.intensity * 0.08);
+  const index = active >= 0 ? active : choices[Math.floor(cycle) % choices.length];
+  const dom = signals.domains[index];
+  const box = chips[index].getBoundingClientRect();
+  if (box.bottom < 0 || box.top > h) return;
+  const targetX = box.left + box.width / 2,
+    targetY = box.top + box.height / 2;
+  const color = 'hsl(' + dom.hue + ',95%,76%)';
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  const phase = cycle % 1;
+  const strength = active >= 0 ? 1 : Math.min(1, phase * 6, (1 - phase) * 6) * 0.63;
+  c.globalAlpha = strength * 0.35;
+  halo(c, targetX, targetY, box.width * 1.15, 80, color);
+  for (const side of [-1, 1]) {
+    const origin = side < 0 ? -20 : w + 20;
+    /** @param {number} u */
+    function point(u) {
+      const bend = Math.sin(u * Math.PI) * (Math.sin(t * 0.74 + u * 5 + index) * 0.055 + 0.105);
+      return { x: origin + (targetX - origin) * u, y: targetY + side * h * bend };
+    }
+    c.strokeStyle = color;
+    c.lineWidth = 0.8;
+    c.beginPath();
+    for (let i = 0; i <= 70; i++) {
+      const p = point(i / 70);
+      c.lineTo(p.x, p.y);
+    }
+    c.globalAlpha = strength * 0.47;
+    c.stroke();
+    for (let i = 0; i < 90 * dust; i++) {
+      const u = (phase * -side + 1 + scatter(i)) % 1;
+      const p = point(u);
+      const offset = (scatter(i + 305) - 0.5) * 54 * (1 - u) ** 0.6;
+      c.globalAlpha = strength * scatter(i + 8);
+      disc(c, p.x, p.y + offset, 0.45 + 1.2 * scatter(i + 9), color);
+    }
+    for (let i = 0; i < Math.min(4, dom.observed + 1); i++) {
+      const p = point((1 - phase * side + i * 0.29) % 1);
+      c.globalAlpha = strength;
+      halo(c, p.x, p.y, 17, 17, color);
+      disc(c, p.x, p.y, 2.1, '#fffbee');
+    }
+  }
+  c.restore();
+}
+
+/** @param {Brush} c @param {number} w @param {number} h @param {number} time
+ * @param {number} daylight @param {LivingSignals} signals @param {HTMLElement[]} chips
+ * @param {number} dust @param {number} depth @param {number} pulse */
+function landscape(c, w, h, time, daylight, signals, chips, dust, depth, pulse) {
+  const prefs = document.documentElement.dataset;
+  const cinema = prefs.sky === 'cinematic';
+  const light = cinema ? 0.8 : daylight;
+  const warm = light > 0.45;
+  const sun = w * (w < 760 ? 0.092 : 0.168);
+  const line = h * (0.869 - depth * 0.07);
+  const y = line - Math.min(w * 0.72, h) * (cinema ? 0.128 : 0.12 + light * 0.16);
+  const r = Math.min(w * 0.034, h * 0.029);
+  const wind = prefs.organic === 'false' ? 0 : time;
+  const water = prefs.water === 'false' ? 0 : time;
+  c.clearRect(0, 0, w, h);
+  c.save();
+  if (!cinema) {
+    const sky = c.createLinearGradient(0, 0, 0, line);
+    sky.addColorStop(0, 'rgba(11,60,115,' + daylight * 0.8 + ')');
+    sky.addColorStop(1, 'rgba(101,189,226,' + daylight * 0.96 + ')');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, line);
+  }
+  halo(c, w * 0.91, h * 0.64, w * 0.46, h * 0.54, cinema ? '#8452c17a' : '#2c74b385');
+  halo(c, w * 0.04, h * 0.45, w * 0.39, h * 0.55, cinema ? '#00869870' : '#5272ae64');
+  if (cinema) aurora(c, w, h, wind, 0.8 + signals.hydration.intensity * 0.35);
+  if (dust) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 120 * dust; i++) {
+      const x = scatter(i * 7) * w,
+        y = scatter(i * 7 + 1) * h * 0.74;
+      const size = scatter(i + 12) ** 4;
+      c.globalAlpha =
+        (0.45 + 0.36 * Math.sin(time * 1.35 + i * 7)) * (cinema ? 1 : 1 - daylight * 0.85);
+      const color = i % 3 ? '#bfe8ff' : '#ffdd96';
+      if (size > 0.68) {
+        halo(c, x, y, 9 * size, 9 * size, color + '62');
+        halo(c, x, y, 1, 7 * size, color);
+        halo(c, x, y, 6 * size, 0.8, color);
+      }
+      disc(c, x, y, 0.5 + size, color);
+    }
+    c.restore();
+  }
+  const tint = warm ? '#ff9753' : '#96ccff';
+  halo(c, sun, line, w * 0.6, h * 0.28, warm ? '#ff756499' : '#4788d18a');
+  halo(c, sun, y, w * 0.32, h * 0.24, tint + '7c');
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  halo(c, sun, y, 6 * r, 6 * r, tint + '8e');
+  halo(c, sun, y, 3 * r, 3 * r, '#fff4cc96');
+  disc(c, sun, y, r, warm ? '#fffde0' : '#e3f8ff');
+  halo(c, sun, y, 12 * r, 1.5, '#fff5cfde');
+  c.restore();
+  ridges(c, w, h, line, sun, light);
+  const sea = c.createLinearGradient(0, line, 0, h);
+  sea.addColorStop(0, warm ? '#705675' : '#385380');
+  sea.addColorStop(0.19, '#22325a');
+  sea.addColorStop(1, '#050b1c');
+  c.fillStyle = sea;
+  c.fillRect(0, line, w, h - line);
+  c.save();
+  c.beginPath();
+  c.rect(0, line, w, h - line);
+  c.clip();
+  halo(c, sun, line, w * 0.25, h * 0.17, tint + 'bc');
+  halo(c, sun, line, r * 1.6, h * 0.14, '#ffe6be86');
+  for (let i = 0; i < 550; i++) {
+    const d = scatter(i) ** 2;
+    const reflection = i % 3 === 0;
+    const x = reflection ? sun + (scatter(i + 77) - 0.5) * r * (1.5 + d * 5) : scatter(i + 105) * w;
+    const a = Math.sin(i * 73 + water * (1.5 + scatter(i) * 2.1));
+    c.globalAlpha =
+      (1 - d * 0.85) *
+      (0.5 + a * 0.46) *
+      (reflection ? 0.86 : 0.18 + signals.hydration.intensity * 0.2);
+    c.fillStyle = reflection && warm ? '#fff4c6' : '#a6c9ff';
+    c.fillRect(x, line + d * (h - line), 1 + scatter(i + 5) * (12 + d * 32), 0.6 + d * 1.25);
+  }
+  c.restore();
+  if (cinema && !document.querySelector('#first-light:not([hidden])')) {
+    const p = planetPosition(w, h);
+    orbit(c, p.x, p.y - h * depth * 0.14, p.r, wind, 1, dust);
+  }
+  halo(
+    c,
+    w * 0.5,
+    h * 0.5,
+    Math.max(w * 0.4, 335),
+    h * 0.65,
+    prefs.theme === 'obsidian' ? '#030619eb' : '#08112ac7'
+  );
+  if (prefs.theme === 'obsidian') {
+    c.fillStyle = '#02041b38';
+    c.fillRect(0, 0, w, h);
+  }
+  if (pulse)
+    halo(c, w * 0.5, h * 0.52, w * 0.55, h * 0.42, 'rgba(255,209,128,' + pulse * 0.25 + ')');
+  currents(c, w, h, time, signals, chips, dust);
+  c.restore();
+}
+
+return Object.freeze({landscape});
 });
 define("src/frontend/widgets/living-horizon/index.mjs",function(load){
 const { mapLivingSignals, pickDomainHue } = load("src/frontend/widgets/living-horizon/signals.mjs");

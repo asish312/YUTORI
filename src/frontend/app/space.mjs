@@ -7,8 +7,11 @@ import { el } from '../shared/ui/index.mjs';
 /** Persistent camera. Keep the stars in world coordinates as the page moves. */
 export function space() {
   const root = document.documentElement;
+  // Only the older worlds hide controls to expose their full-screen scenes.
   const homeActive = () =>
-    root.dataset.route === 'today' && !root.hasAttribute('data-universe-open');
+    root.dataset.world !== 'Continuum' &&
+    root.dataset.route === 'today' &&
+    !root.hasAttribute('data-universe-open');
   document.addEventListener(
     'click',
     (event) => {
@@ -194,6 +197,7 @@ export function space() {
       return;
     const still = media.matches || document.documentElement.dataset.motion === 'false';
     const prefs = document.documentElement.dataset;
+    if (prefs.route === 'today' && prefs.world === 'Continuum') return;
     const economy = prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
     const particles = prefs.particles === 'off' ? 0 : prefs.particles === 'soft' ? 0.36 : 1;
     if (!still && time - last < (economy ? 48 : 32)) {

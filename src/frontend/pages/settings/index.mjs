@@ -105,7 +105,7 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
   }
   for (const [key, name] of /** @type {const} */ ([
     ['water', 'Water movement'],
-    ['organic', 'Wind and petals']
+    ['organic', 'Wind and sky currents']
   ])) {
     const toggle = button(name + ' · ' + (prefs[key] ? 'On' : 'Off'), () =>
       change({ [key]: !prefs[key] })
@@ -124,13 +124,15 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
       ['economy', 'Economy'],
       ['high', 'High']
     ]),
-    el(
-      'p',
-      'System reduced motion always takes precedence. Wildlife is omitted in this habitat.',
-      'sub'
-    )
+    el('p', 'System reduced motion always takes precedence.', 'sub')
   );
-  effects.open = Boolean(sessionEffects);
+  // A preference change replaces this page before the queued toggle event can run.
+  effects.open = sessionEffects;
+  const rememberEffects = () => {
+    sessionEffects = effects.open;
+  };
+  effects.addEventListener('change', rememberEffects, true);
+  effects.addEventListener('click', rememberEffects, true);
   effects.ontoggle = () => {
     if (effects.isConnected) sessionEffects = effects.open;
   };
@@ -139,9 +141,13 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
     motion,
     preference('Horizon', 'sky', [
       ['natural', 'Natural Sky · Auto'],
-      ['cinematic', 'Valley']
+      ['cinematic', 'Cinematic · First Light']
     ]),
-    el('p', 'Natural Sky follows local time. Valley uses a twilight landscape.', 'sub'),
+    el(
+      'p',
+      'Natural Sky follows local time. First Light keeps a twilight sky with a ringed planet.',
+      'sub'
+    ),
     effects,
     location
   );

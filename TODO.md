@@ -11,6 +11,12 @@
 
 Continue on `main`. Keep the public demo session-only and the private app connected to the existing workbook. Update this list when a change ships. Leave an item open until its check has actually run.
 
+## First Light on Today
+
+- [x] Draw the ringed planet and lake procedurally, with a skippable entrance, replay and a Canvas fallback. Route the trail through observed domains and respond to hover and keyboard focus.
+- [x] Check Appearance controls, reduced motion and replay in Chromium. Keep Settings accessible after Escape. Restore procedural sky scenes in Garden and Weave without adding retired images to the build.
+- [ ] Check frame pacing on physical phones and confirm the opening on a private Apps Script deployment.
+
 ## Approved Ecosystem Plan · 2026-12-20 (Start Here)
 
 **Architecture:** One Life, Three Connected Layers — open straight into **YUTORI Today** (`HOW`: daily activity evidence), with **GrowingTogether** (`WHY`: how we live & relationships) and **FINORA** (`FUEL`: resources sustaining life) connected via privacy-safe owner-only signals and allowlisted deep links. The **Galaxy Hub** (`YUTORI/universe/`) becomes a 1-click **Zoom Out** view + **Rewind** timeline instead of a mandatory launcher click.

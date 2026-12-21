@@ -35,7 +35,8 @@ function sample(image) {
 }
 /** @param {HTMLElement} host @param {()=>void} refresh */
 export function visions(host, refresh) {
-  const plates = ['vishnu', 'shiva', 'confluence']
+  const scenes = ['vishnu', 'shiva', 'confluence'];
+  const plates = scenes
     .map((name) => document.getElementById('art-' + name))
     .filter((n) => n instanceof HTMLImageElement);
   /** @type {Map<HTMLImageElement,ReturnType<typeof sample>>} */
@@ -51,21 +52,13 @@ export function visions(host, refresh) {
   for (const image of plates) image.addEventListener('load', refresh);
   /** @param {Brush} c @param {number} w @param {number} h @param {number} now @param {boolean} still @param {number} density @param {number} tilt */
   function paint(c, w, h, now, still, density, tilt) {
-    if (!plates.length) return;
     if (!start) start = now;
     const guide = host.parentElement?.querySelector('.breath-guide:not([hidden])');
     const breathing = guide instanceof HTMLElement;
     if (advance || (!still && !breathing && now - start >= 24000)) {
       start = now;
-      index = (index + 1) % plates.length;
+      index = (index + 1) % scenes.length;
       advance = false;
-    }
-    const image = plates[index];
-    if (!image.src && image.dataset.src) image.src = image.dataset.src;
-    if (!image.naturalWidth) return;
-    if (!still && !breathing && now - start > 19000) {
-      const upcoming = plates[(index + 1) % plates.length];
-      if (!upcoming.src && upcoming.dataset.src) upcoming.src = upcoming.dataset.src;
     }
     const t = still ? 0 : (now - start) / 1000;
     const p = breathing ? ((now - Number(guide.dataset.start)) / 1000) % 10 : 0;
@@ -78,6 +71,63 @@ export function visions(host, refresh) {
         : 0.5 - 0.5 * Math.cos(t * 0.54);
     const ramp =
       still || breathing ? 1 : Math.min(1, 0.27 + t * 0.48, Math.max(0.05, (24 - t) * 0.52));
+    // Current builds omit the old plates. Keep the scene keys and breathing controls.
+    if (!plates.length) {
+      const tone = ['#58ceff', '#ff994f', '#b897ff'][index];
+      const size = Math.min(w, h) * (0.31 + 0.065 * breath);
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.translate(w / 2 + tilt * 12, h / 2);
+      c.rotate(index === 0 ? -0.43 : index === 1 ? 0.61 : 0);
+      light(c, 0, 0, size * 2, tone, 0.48 * ramp);
+      light(c, 0, 0, size * 0.42, '#ffdfa0', ramp);
+      for (let i = 0; i < 38; i++) {
+        const radius = size * (0.28 + i / 48);
+        c.beginPath();
+        c.ellipse(
+          0,
+          0,
+          radius,
+          radius * (index === 1 ? 0.95 : 0.32),
+          i * 0.014 + t * 0.04,
+          0,
+          Math.PI * 2
+        );
+        c.globalAlpha = ramp * (0.04 + 0.15 * seed(i));
+        c.strokeStyle = tone;
+        c.stroke();
+        if (index === 2) {
+          c.save();
+          c.scale(1, -1);
+          c.beginPath();
+          c.ellipse(0, 0, radius, radius * 0.32, i * 0.014 + t * 0.04, 0, Math.PI * 2);
+          c.strokeStyle = '#6ee4cc';
+          c.stroke();
+          c.restore();
+        }
+      }
+      for (let i = 0; i < 1600 * density; i++) {
+        const d = seed(i) * 1.3;
+        const a = (i % 3) * 2.094 + d * 5 + t * 0.23 + (seed(i + 184) - 0.5) * 0.56;
+        const x = size * d * Math.cos(a);
+        const y = size * d * Math.sin(a) * (index === 1 ? 1 : 0.55);
+        const r = 0.7 + seed(i + 13) ** 4 * 2.3;
+        c.fillStyle = i % 3 ? tone : '#fff1d0';
+        c.globalAlpha = ramp * (0.7 + 0.3 * Math.sin(i + t));
+        c.fillRect(x, y, r, r);
+        if (r > 2.7) light(c, x, y, 9, tone, 0.58 * ramp);
+      }
+      c.restore();
+      if (host.dataset.vision !== scenes[index]) host.dataset.vision = scenes[index];
+      return;
+    }
+    const image = plates[index];
+    if (!image.src && image.dataset.src) image.src = image.dataset.src;
+    if (!image.naturalWidth) return;
+    if (!still && !breathing && now - start > 19000) {
+      const upcoming = plates[(index + 1) % plates.length];
+      if (!upcoming.src && upcoming.dataset.src) upcoming.src = upcoming.dataset.src;
+    }
     const move = still ? 0 : 0.5 - 0.5 * Math.cos(t * 0.22);
     const ratio = image.naturalWidth / image.naturalHeight;
     const width =
