@@ -5828,28 +5828,46 @@ select option {
   gap: 7px;
 }
 .rhythm-pill {
+  position: relative;
+  overflow: hidden;
   min-height: 36px;
   padding: 6px 15px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 14, 28, 0.62);
+  background:
+    radial-gradient(
+      90px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 224, 152, 0.22),
+      transparent 70%
+    ),
+    rgba(8, 14, 28, 0.62);
   color: rgba(226, 236, 252, 0.86);
   font-size: 13px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.16s;
 }
 .rhythm-pill:hover,
 .rhythm-pill:focus-visible {
-  border-color: rgba(242, 203, 130, 0.56);
+  border-color: rgba(242, 203, 130, 0.62);
   color: #fff6de;
+  box-shadow: 0 0 20px rgba(242, 203, 130, 0.18);
   outline: none;
 }
+.rhythm-pill:active {
+  transform: scale(0.97);
+}
 .rhythm-pill.is-active {
-  border-color: rgba(242, 203, 130, 0.72);
-  background: rgba(242, 203, 130, 0.16);
+  border-color: rgba(242, 203, 130, 0.78);
+  background:
+    radial-gradient(
+      110px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 232, 168, 0.34),
+      transparent 72%
+    ),
+    rgba(242, 203, 130, 0.16);
   color: #fff8e6;
-  box-shadow: 0 0 18px rgba(242, 203, 130, 0.16);
+  box-shadow: 0 0 22px rgba(242, 203, 130, 0.22);
 }
 .rhythm-seg {
   display: inline-flex;
@@ -12484,7 +12502,7 @@ return Object.freeze({lifePage});
 });
 define("src/frontend/pages/rhythm/index.mjs",function(load){
 const { historicalJourney } = load("src/frontend/widgets/evidence-journey/index.mjs");
-const { el, field, button } = load("src/frontend/shared/ui/index.mjs");
+const { el, button } = load("src/frontend/shared/ui/index.mjs");
 /** @typedef {import('../../../contracts/api.mjs').Output<'observatory.get'>} Series */
 /** Descriptive comparison only. Keep each cutoff on the paired sample.
  * @param {{date:string,value:number|null}[]} first @param {{date:string,value:number|null}[]} second */
@@ -12809,6 +12827,18 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
     'Pick one pattern above · Tap any light along the passage to revisit that day.',
     'rhythm-hint'
   );
+  // Track cursor / touch position for soft radial glow on glass pills.
+  const bindGlow = (/** @type {Event} */ ev) => {
+    const e = /** @type {PointerEvent} */ (ev);
+    const target = e.target instanceof Element ? e.target.closest('.rhythm-pill,.rhythm-seg-btn') : null;
+    if (!(target instanceof HTMLElement)) return;
+    const r = target.getBoundingClientRect();
+    target.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    target.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  };
+  page.addEventListener('pointermove', bindGlow, { passive: true });
+  page.addEventListener('pointerdown', bindGlow, { passive: true });
+
   page.append(controls, guideHint, result);
   let generation = 0;
   async function load() {
@@ -12836,37 +12866,37 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
         );
         if (activities.length > 1) {
           const panel = el('section', '', 'panel'),
-            compare = el('select'),
+            compareBar = el('div', '', 'rhythm-pills'),
             answer = el('p', '', 'sub');
+          compareBar.setAttribute('role', 'radiogroup');
+          compareBar.setAttribute('aria-label', 'Compare with');
           answer.setAttribute('aria-live', 'polite');
-          const empty = el('option', 'Choose a second activity');
-          empty.value = '';
-          compare.append(empty);
-          for (const a of activities)
-            if (a.id !== metric.value) {
-              const option = el('option', a.name);
-              option.value = a.id;
-              compare.append(option);
-            }
-          panel.append(el('h2', 'On the same days'), field('Compare with', compare), answer);
-          result.insertBefore(panel, result.querySelector('.chart'));
+          /** @type {HTMLButtonElement[]} */
+          const compareBtns = [];
+          let compareId = '';
           let attempt = 0;
-          compare.onchange = async () => {
+          async function runCompare(/** @type {string} */ targetId) {
+            compareId = compareId === targetId ? '' : targetId;
+            for (const b of compareBtns) {
+              const on = b.dataset.id === compareId;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-pressed', String(on));
+            }
             const id = ++attempt;
             answer.textContent = '';
-            if (!compare.value) return;
+            if (!compareId) return;
             answer.textContent = 'Matching days…';
             try {
               const other = await client.call('observatory.get', {
-                activityId: compare.value,
+                activityId: compareId,
                 end: snapshot.day > snapshot.today ? snapshot.today : snapshot.day,
-                days: Number(range.value)
+                days: currentRange
               });
               if (id !== attempt || current !== generation) return;
               const p = pairedDays(data.points, other.points);
               const prefix = p.n + ' days with both values. ';
-              const one = metric.selectedOptions[0].text,
-                two = compare.selectedOptions[0].text;
+              const one = nameOf(currentMetric),
+                two = nameOf(compareId);
               answer.textContent =
                 prefix +
                 (p.status === 'short'
@@ -12899,7 +12929,17 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
               if (id === attempt && current === generation)
                 answer.textContent = 'Could not compare these days. Choose again to retry.';
             }
-          };
+          }
+          for (const a of activities) {
+            if (a.id === currentMetric) continue;
+            const cb = button(a.name, () => runCompare(a.id), 'rhythm-pill');
+            cb.dataset.id = a.id;
+            cb.setAttribute('aria-pressed', 'false');
+            compareBtns.push(cb);
+            compareBar.append(cb);
+          }
+          panel.append(el('h2', 'On the same days'), el('p', 'Tap one activity to compare:', 'sub'), compareBar, answer);
+          result.insertBefore(panel, result.querySelector('.chart'));
         }
       }
     } catch (_) {

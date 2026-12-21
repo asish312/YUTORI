@@ -1,5 +1,5 @@
 import { historicalJourney } from '../../widgets/evidence-journey/index.mjs';
-import { el, field, button } from '../../shared/ui/index.mjs';
+import { el, button } from '../../shared/ui/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Output<'observatory.get'>} Series */
 /** Descriptive comparison only. Keep each cutoff on the paired sample.
  * @param {{date:string,value:number|null}[]} first @param {{date:string,value:number|null}[]} second */
@@ -324,6 +324,18 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
     'Pick one pattern above · Tap any light along the passage to revisit that day.',
     'rhythm-hint'
   );
+  // Track cursor / touch position for soft radial glow on glass pills.
+  const bindGlow = (/** @type {Event} */ ev) => {
+    const e = /** @type {PointerEvent} */ (ev);
+    const target = e.target instanceof Element ? e.target.closest('.rhythm-pill,.rhythm-seg-btn') : null;
+    if (!(target instanceof HTMLElement)) return;
+    const r = target.getBoundingClientRect();
+    target.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    target.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  };
+  page.addEventListener('pointermove', bindGlow, { passive: true });
+  page.addEventListener('pointerdown', bindGlow, { passive: true });
+
   page.append(controls, guideHint, result);
   let generation = 0;
   async function load() {
@@ -351,37 +363,37 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
         );
         if (activities.length > 1) {
           const panel = el('section', '', 'panel'),
-            compare = el('select'),
+            compareBar = el('div', '', 'rhythm-pills'),
             answer = el('p', '', 'sub');
+          compareBar.setAttribute('role', 'radiogroup');
+          compareBar.setAttribute('aria-label', 'Compare with');
           answer.setAttribute('aria-live', 'polite');
-          const empty = el('option', 'Choose a second activity');
-          empty.value = '';
-          compare.append(empty);
-          for (const a of activities)
-            if (a.id !== metric.value) {
-              const option = el('option', a.name);
-              option.value = a.id;
-              compare.append(option);
-            }
-          panel.append(el('h2', 'On the same days'), field('Compare with', compare), answer);
-          result.insertBefore(panel, result.querySelector('.chart'));
+          /** @type {HTMLButtonElement[]} */
+          const compareBtns = [];
+          let compareId = '';
           let attempt = 0;
-          compare.onchange = async () => {
+          async function runCompare(/** @type {string} */ targetId) {
+            compareId = compareId === targetId ? '' : targetId;
+            for (const b of compareBtns) {
+              const on = b.dataset.id === compareId;
+              b.classList.toggle('is-active', on);
+              b.setAttribute('aria-pressed', String(on));
+            }
             const id = ++attempt;
             answer.textContent = '';
-            if (!compare.value) return;
+            if (!compareId) return;
             answer.textContent = 'Matching days…';
             try {
               const other = await client.call('observatory.get', {
-                activityId: compare.value,
+                activityId: compareId,
                 end: snapshot.day > snapshot.today ? snapshot.today : snapshot.day,
-                days: Number(range.value)
+                days: currentRange
               });
               if (id !== attempt || current !== generation) return;
               const p = pairedDays(data.points, other.points);
               const prefix = p.n + ' days with both values. ';
-              const one = metric.selectedOptions[0].text,
-                two = compare.selectedOptions[0].text;
+              const one = nameOf(currentMetric),
+                two = nameOf(compareId);
               answer.textContent =
                 prefix +
                 (p.status === 'short'
@@ -414,7 +426,17 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
               if (id === attempt && current === generation)
                 answer.textContent = 'Could not compare these days. Choose again to retry.';
             }
-          };
+          }
+          for (const a of activities) {
+            if (a.id === currentMetric) continue;
+            const cb = button(a.name, () => runCompare(a.id), 'rhythm-pill');
+            cb.dataset.id = a.id;
+            cb.setAttribute('aria-pressed', 'false');
+            compareBtns.push(cb);
+            compareBar.append(cb);
+          }
+          panel.append(el('h2', 'On the same days'), el('p', 'Tap one activity to compare:', 'sub'), compareBar, answer);
+          result.insertBefore(panel, result.querySelector('.chart'));
         }
       }
     } catch (_) {

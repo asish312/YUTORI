@@ -3155,28 +3155,46 @@ select option {
   gap: 7px;
 }
 .rhythm-pill {
+  position: relative;
+  overflow: hidden;
   min-height: 36px;
   padding: 6px 15px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(8, 14, 28, 0.62);
+  background:
+    radial-gradient(
+      90px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 224, 152, 0.22),
+      transparent 70%
+    ),
+    rgba(8, 14, 28, 0.62);
   color: rgba(226, 236, 252, 0.86);
   font-size: 13px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.16s;
 }
 .rhythm-pill:hover,
 .rhythm-pill:focus-visible {
-  border-color: rgba(242, 203, 130, 0.56);
+  border-color: rgba(242, 203, 130, 0.62);
   color: #fff6de;
+  box-shadow: 0 0 20px rgba(242, 203, 130, 0.18);
   outline: none;
 }
+.rhythm-pill:active {
+  transform: scale(0.97);
+}
 .rhythm-pill.is-active {
-  border-color: rgba(242, 203, 130, 0.72);
-  background: rgba(242, 203, 130, 0.16);
+  border-color: rgba(242, 203, 130, 0.78);
+  background:
+    radial-gradient(
+      110px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 232, 168, 0.34),
+      transparent 72%
+    ),
+    rgba(242, 203, 130, 0.16);
   color: #fff8e6;
-  box-shadow: 0 0 18px rgba(242, 203, 130, 0.16);
+  box-shadow: 0 0 22px rgba(242, 203, 130, 0.22);
 }
 .rhythm-seg {
   display: inline-flex;
