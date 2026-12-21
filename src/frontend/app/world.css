@@ -3127,6 +3127,20 @@ dialog.compact-sheet.daylight :focus-visible {
 .continuum-quick-pill.is-more {
   color: rgba(182, 212, 246, 0.86);
 }
+select {
+  color-scheme: dark;
+}
+select option {
+  background: #0c1324;
+  color: #edf3ff;
+}
+:root[data-theme='light'] select {
+  color-scheme: light;
+}
+:root[data-theme='light'] select option {
+  background: #f8f5ef;
+  color: #1e2a22;
+}
 @media (prefers-reduced-motion: reduce) {
   .continuum-quick-pill {
     transition: none;
