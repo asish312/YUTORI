@@ -18,12 +18,24 @@ Imagine traveling through your recorded days in a field of light. Configured lif
 
 ## What you can do today
 
-- [Open Today](https://asish312.github.io/YUTORI/?view=today) and tap open space or press Tab for the menu. Tap outside it or press Escape to put it away.
-- Tap the floating lotus or press **C** to open Capture. Choose a preset or enter the exact value. If a save loses its connection, Retry resends the same request.
-- Tap the tree for Journal, the distant sun for activities, the stars for Goals or the water for Life Patterns. Choose Records in the menu for source entries.
-- Tap the upper sky for Vishnu, Shiva and Confluence. Tap the right half to advance or the left to return.
+- [Open Today](https://asish312.github.io/YUTORI/?view=today) — opens straight into **First Light** on **Living Continuum** (procedural ringed planet, lake, observed-domain trail, live sky clock, and 3-layer `Life Pulse` pills).
+- Click **+ Capture** (or press **C**) to record an activity. If a save loses its connection, Retry resends the same request safely.
+- Navigate via the floating bottom celestial pill dock (**Today · Life Desk · Life Patterns · Journal**) or click **Galaxy** to zoom out to Earth (**GrowingTogether**), ringed **FINORA**, and the Moon (**Rewind** timeline).
+- Open **Settings** for device coordinates, sky clock, motion, particle density, and **World links**.
 
-The preview uses fictional, session-only records. The [previous views](docs/UI_EXPERIENCE.md) remain available through direct links. Real-device and private workbook checks remain open. Adaptive recovery, Living Strata and Light Echoes remain evolving directions.
+The preview uses fictional, session-only records. Real-device and private workbook checks remain open.
+
+## Connected ecosystem & timeline
+
+One life, three focused apps — linked via the Galaxy Hub (`?intent=`), redacted owner-only `Life Pulse` signals (`WORLD_SYNC_EMAIL`), and shared design tokens (`universe/tokens.css`):
+
+| Repo | Role | Canonical Owner | Status Today (2026-12-21) |
+| --- | --- | --- | --- |
+| **[YUTORI](https://github.com/asish312/YUTORI)** | **HOW** — daily evidence, habits, patterns, reflection | Activity records, `universe/` Galaxy Hub & `tokens.css` | **Active (`main`)** · First Light on Today, floating pill dock, Rewind multi-world timeline, unused deity assets removed |
+| **[GrowingTogether](https://github.com/asish312/GrowingTogether)** | **WHY** — relationships, family care, memories | **`Life Threads`**, `FAMILY_MEMBERS`, `Shared_Moments`, `Ask Lumi` | **Active (`main`)** · Box-free Living Observatory, cell-to-tree growth story (`How we grow`), linked cards, proactive section `Ask Lumi` |
+| **[FINORA](https://github.com/asish312/FINORA-Living-World)** | **FUEL** — ledger, budgets, transactions, integrity | Canonical financial ledger & ingestion API (`v1.0.0`) | **Frozen behind Gate 0** · Source finalized; live staging acceptance open |
+
+**Next steps:** (1) Deploy `YUTORI/apps-script/` & `GrowingTogether/src/` to private Apps Script staging and verify real accounts + phones (`WORLD_SYNC_EMAIL`, `YUTORI_URL`, `GROWINGTOGETHER_URL`, `FINORA_URL`), (2) close FINORA Gate 0 before enabling its redacted `worldPulse_('finora')` emitter, (3) unify `GrowingTogether` CSS tokens onto `universe/tokens.css` and add inline edit for existing `FAMILY_MEMBERS`.
 ## The experience
 
 One home, one useful next action, a clear way back to life. A transparent context lens explains why a suggestion appears. Observation coverage measures available evidence, never personal worth. The larger universe is open to discovery, while navigation and essential controls remain predictable and accessible.
