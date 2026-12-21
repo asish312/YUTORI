@@ -7,6 +7,7 @@
 ## Now (what we have)
 - **Today (`First Light` + `Living Continuum`)**: procedural ringed planet, lake, and living sky driven by real configured activities & appearance preferences (Canvas 2D fallback, reduced-motion & hidden-tab safe).
 - **Shared `universe/` hub**: `tokens.css`, Galaxy Zoom-Out, multi-world `Rewind` SVG timeline, and owner-only `worldPulse_()` bridge (`yutori`, `family`, `finora` stub).
+- **Standalone Ingestion Engine (`ingestion/`, v2.4.0)**: receives iPhone Shortcut JSON (`walking_steps` hourly string → total/active_hours/peak_hour/peak_steps, `sleep_log` timestamps, `habit_log`, `digital_discipline` with case-insensitive keys, `meal_log`, `task_commitment`), deduplicates safely, neutralizes `=+@-` formulas, and passes `node tests/ingestion.test.cjs`.
 - **Core views**: `Today`, `Life Desk`, `Observatory`, `Journal`, collapsed `Settings`, quick `+ Capture` (`C`), and quiet dismissible **Transparent Context Lens**.
 - Clean assets (unused legacy `.webp` plates retired, `-921 KB`).
 - Cross-repo ecosystem links to `GrowingTogether` (`?intent=threads`) and `FINORA` (deferred behind Gate 0).
