@@ -83,11 +83,12 @@ function aurora(c, w, h, t, power) {
   c.restore();
 }
 
-/** Realistic perspective water shimmer & quiet twilight boat with seated silhouette + lantern.
+/** Realistic perspective water shimmer, subtle underwater fish/ripples, & drifting twilight boat.
  * Calm cyan-blue = sleep/hydration · Warm gold = movement/meals · Soft violet = confirmed miss.
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t
- * @param {LivingSignals} signals @param {number} dust @param {number} warm */
-function riverOfLight(c, w, h, line, t, signals, dust, warm) {
+ * @param {LivingSignals} signals @param {number} dust @param {number} phaseGlow */
+function riverOfLight(c, w, h, line, t, signals, dust, phaseGlow) {
+  const warm = phaseGlow > 0.45 ? 1 : 0;
   const lakeH = Math.max(1, h - line);
   const calm = Math.max(signals.sleep.intensity, signals.hydration.intensity);
   const warmth = Math.max(signals.movement.intensity, signals.nourishment.intensity);
@@ -106,7 +107,14 @@ function riverOfLight(c, w, h, line, t, signals, dust, warm) {
 
   // Gentle perspective water mist hugging the far shoreline so water meets mountains naturally.
   const mist = c.createLinearGradient(0, line, 0, line + lakeH * 0.36);
-  mist.addColorStop(0, warm ? 'rgba(235,172,130,0.16)' : 'rgba(130,170,220,0.12)');
+  mist.addColorStop(
+    0,
+    phaseGlow > 0.7
+      ? 'rgba(255,188,136,0.18)'
+      : warm
+        ? 'rgba(235,172,130,0.16)'
+        : 'rgba(130,170,220,0.13)'
+  );
   mist.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = mist;
   c.fillRect(0, line, w, lakeH * 0.36);
@@ -121,7 +129,7 @@ function riverOfLight(c, w, h, line, t, signals, dust, warm) {
       const y = line + 4 + depth * (lakeH - 8);
       const drift = Math.sin(t * (0.45 + scatter(i * 2.9) * 0.6) + i * 3.1) * (10 + depth * 28);
       const baseX = scatter(i * 7.1) * w;
-      const x = ((baseX + drift) % w + w) % w;
+      const x = (((baseX + drift) % w) + w) % w;
       const len = 3 + depth * (14 + scatter(i * 5.7) * 24);
       const thick = 0.55 + depth * 0.95;
       const flicker = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 4.7));
@@ -133,15 +141,59 @@ function riverOfLight(c, w, h, line, t, signals, dust, warm) {
     c.restore();
   }
 
-  // Quiet wooden boat floating peacefully in the middle-ground, facing the evening light.
-  const bx = w * (w < 760 ? 0.66 : 0.62) + Math.sin(t * 0.14) * 5;
-  const by = line + lakeH * 0.43 + Math.sin(t * 0.85) * 1.6;
-  const tilt = Math.sin(t * 0.62 + 0.4) * 0.022;
-  const s = Math.max(0.72, Math.min(1.22, Math.min(w / 1100, h / 720)));
+  // Subtle underwater fish gliding calmly beneath the surface + occasional soft rise ripple.
+  const sBase = Math.max(0.72, Math.min(1.22, Math.min(w / 1100, h / 720)));
+  c.save();
+  for (let f = 0; f < 3; f++) {
+    const dir = f % 2 === 0 ? 1 : -1;
+    const speed = 10 + f * 3.5;
+    const travel = ((t * speed + f * 260) % (w + 180)) - 90;
+    const fx = dir > 0 ? travel : w - travel;
+    const fy = line + lakeH * (0.54 + f * 0.14) + Math.sin(t * 0.7 + f * 2.1) * 5;
+    const wag = Math.sin(t * (3.2 + f * 0.6) + f) * 2.6;
+    const fLen = (8.5 + f * 1.8) * sBase;
+    c.save();
+    c.translate(fx, fy);
+    c.scale(dir, 1);
+    c.globalAlpha = warm ? 0.24 : 0.28;
+    // Soft luminous silhouette so they feel alive underwater without looking cartoonish.
+    c.fillStyle = f === 1 ? '#ffd6a1' : '#8ed1ea';
+    c.beginPath();
+    c.moveTo(fLen, 0);
+    c.quadraticCurveTo(fLen * 0.1, -3.1 * sBase, -fLen * 0.55, wag * 0.25);
+    c.lineTo(-fLen * 1.05, -2.5 * sBase + wag);
+    c.lineTo(-fLen * 0.85, wag * 0.5);
+    c.lineTo(-fLen * 1.05, 2.5 * sBase + wag);
+    c.lineTo(-fLen * 0.55, wag * 0.25);
+    c.quadraticCurveTo(fLen * 0.1, 3.1 * sBase, fLen, 0);
+    c.closePath();
+    c.fill();
+    c.restore();
+    // Occasional gentle surface ring drifting above the fish.
+    const rp = (t * 0.18 + f * 0.37) % 1;
+    if (rp < 0.45) {
+      const rr = (rp / 0.45) * 18 * sBase;
+      c.globalAlpha = (1 - rp / 0.45) * 0.16;
+      c.strokeStyle = '#cfe8ff';
+      c.lineWidth = 0.75;
+      c.beginPath();
+      c.ellipse(fx, fy - 2, rr, rr * 0.22, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
+  c.restore();
+
+  // Quiet wooden boat flowing smoothly left-to-right/right-to-left across the lake over time.
+  const driftSpan = w * 0.42;
+  const glideX = Math.sin(t * 0.045) * (driftSpan * 0.5);
+  const bx = w * 0.55 + glideX;
+  const by = line + lakeH * 0.43 + Math.sin(t * 0.85) * 1.8;
+  const tilt = Math.sin(t * 0.62 + 0.4) * 0.024;
+  const s = sBase;
   const lanternX = bx - 30 * s;
-  const lanternY = by - 9.5 * s;
 
   // Real flickering lantern reflection ribbon cast downward across the water ripples.
+  const lanternBoost = warm ? 0.82 : 1.15;
   c.save();
   c.globalCompositeOperation = 'lighter';
   const refH = lakeH * 0.46;
@@ -150,21 +202,21 @@ function riverOfLight(c, w, h, line, t, signals, dust, warm) {
     const ry = by + 5 * s + f * refH;
     const wave = Math.sin(t * 1.9 + r * 0.95) * (2.5 + f * 7);
     const rw = (5 + f * 19 + Math.sin(t * 2.4 + r * 1.3) * 3) * s;
-    c.globalAlpha = (1 - f) * (0.34 + 0.1 * Math.sin(t * 2.8 + r));
+    c.globalAlpha = (1 - f) * (0.34 + 0.1 * Math.sin(t * 2.8 + r)) * lanternBoost;
     c.fillStyle = r % 3 === 0 ? '#fff0c4' : '#ffbf6e';
     c.fillRect(lanternX + wave - rw / 2, ry, rw, (1.2 + f * 1.4) * s);
   }
   c.restore();
 
-  // Delicate dark water wake rings drifting gently outward beneath the hull.
+  // Delicate trailing wake rings drifting gently outward behind & beneath the moving hull.
   c.save();
-  for (let k = 0; k < 2; k++) {
-    const phase = (t * 0.24 + k * 0.5) % 1;
+  for (let k = 0; k < 3; k++) {
+    const phase = (t * 0.24 + k / 3) % 1;
     c.globalAlpha = (1 - phase) * 0.18;
     c.strokeStyle = '#d9e6ff';
     c.lineWidth = 0.8;
     c.beginPath();
-    c.ellipse(bx, by + 3 * s, (38 + phase * 42) * s, (3.2 + phase * 4) * s, 0, 0, Math.PI * 2);
+    c.ellipse(bx + phase * 18 * s, by + 3 * s, (38 + phase * 46) * s, (3 + phase * 4) * s, 0, 0, Math.PI * 2);
     c.stroke();
   }
   c.restore();
@@ -322,11 +374,23 @@ function currents(c, w, h, t, signals, chips, dust) {
 export function landscape(c, w, h, time, daylight, signals, chips, dust, depth, pulse) {
   const prefs = document.documentElement.dataset;
   const cinema = prefs.sky === 'cinematic';
-  const light = cinema ? 0.8 : daylight;
-  const warm = light > 0.45;
-  const sun = w * (w < 760 ? 0.092 : 0.168);
+  const nowHour = new Date().getHours() + new Date().getMinutes() / 60;
+  // Real time-of-day sun glow: dawn rose-gold (5–9), bright day (9–16), sunset coral (16–20), midnight indigo (20–5).
+  const isDawn = nowHour >= 5 && nowHour < 9;
+  const isDusk = nowHour >= 16 && nowHour < 20;
+  const clockDay =
+    nowHour >= 9 && nowHour < 16
+      ? 1
+      : isDawn
+        ? (nowHour - 5) / 4
+        : isDusk
+          ? 1 - (nowHour - 16) / 4
+          : 0.08;
+  const light = cinema ? 0.35 + clockDay * 0.55 : daylight;
+  const warm = isDawn || isDusk || light > 0.45;
+  const sun = w * (w < 760 ? 0.11 : 0.14 + clockDay * 0.1);
   const line = h * (0.869 - depth * 0.07);
-  const y = line - Math.min(w * 0.72, h) * (cinema ? 0.128 : 0.12 + light * 0.16);
+  const y = line - Math.min(w * 0.72, h) * (0.09 + light * 0.2);
   const r = Math.min(w * 0.034, h * 0.029);
   const wind = prefs.organic === 'false' ? 0 : time;
   const water = prefs.water === 'false' ? 0 : time;
@@ -361,8 +425,15 @@ export function landscape(c, w, h, time, daylight, signals, chips, dust, depth, 
     }
     c.restore();
   }
-  const tint = warm ? '#ff9753' : '#96ccff';
-  halo(c, sun, line, w * 0.6, h * 0.28, warm ? '#ff756499' : '#4788d18a');
+  const tint = isDawn ? '#ffb082' : isDusk ? '#ff8752' : warm ? '#ffca82' : '#96ccff';
+  halo(
+    c,
+    sun,
+    line,
+    w * 0.62,
+    h * 0.3,
+    isDawn ? '#ff9d8094' : isDusk ? '#ff6d5c9e' : warm ? '#ffb87584' : '#4788d18a'
+  );
   halo(c, sun, y, w * 0.32, h * 0.24, tint + '7c');
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -415,7 +486,7 @@ export function landscape(c, w, h, time, daylight, signals, chips, dust, depth, 
   }
   if (pulse)
     halo(c, w * 0.5, h * 0.52, w * 0.55, h * 0.42, 'rgba(255,209,128,' + pulse * 0.25 + ')');
-  riverOfLight(c, w, h, line, water, signals, dust, warm ? 1 : 0);
+  riverOfLight(c, w, h, line, water, signals, dust, light);
   currents(c, w, h, time, signals, chips, dust);
   c.restore();
 }
