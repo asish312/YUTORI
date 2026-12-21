@@ -1,8 +1,6 @@
 # YUTORI
 
-[Set up personal goals and daily guidance](docs/PERSONAL_GUIDE.md)
-
-[Progress and TODO](TODO.md)
+[Plain-language guide](docs/GUIDE.md) · [Personal goals setup](docs/PERSONAL_GUIDE.md) · [Now & Next TODO](TODO.md)
 
 **A universe that grows with you.**
 
