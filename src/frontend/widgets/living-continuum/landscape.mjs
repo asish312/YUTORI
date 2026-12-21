@@ -83,6 +83,62 @@ function aurora(c, w, h, t, power) {
   c.restore();
 }
 
+/** Winding River of Light inspired by quiet horizon flow + real signal physics.
+ * Calm cyan-blue = sleep/hydration · Warm gold = movement/meals · Soft violet-amber = confirmed miss.
+ * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t
+ * @param {LivingSignals} signals @param {number} dust */
+function riverOfLight(c, w, h, line, t, signals, dust) {
+  if (!dust) return;
+  const calm = Math.max(signals.sleep.intensity, signals.hydration.intensity);
+  const warmth = Math.max(signals.movement.intensity, signals.nourishment.intensity);
+  const anyMissed =
+    signals.sleep.missed ||
+    signals.movement.missed ||
+    signals.hydration.missed ||
+    signals.nourishment.missed;
+  const baseHue = anyMissed ? 276 : warmth >= calm && warmth > 0 ? 39 : 196;
+  const flowSpeed = 0.08 + signals.movement.intensity * 0.14;
+  /** @param {number} u */
+  const centerX = (u) => w * (0.5 + Math.sin(u * Math.PI * 1.65 - 0.5 + Math.sin(t * 0.12) * 0.08) * (0.04 + u * 0.18));
+  /** @param {number} u */
+  const riverY = (u) => line + (h - line) * (u * u * 0.85 + u * 0.15);
+
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  // Soft ribbon sheen winding from the dark horizon toward the foreground.
+  for (let band = 0; band < 3; band++) {
+    c.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const u = i / 48;
+      const x = centerX(u);
+      const y = riverY(u);
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    const hue = band === 1 ? 42 : baseHue;
+    c.strokeStyle = 'hsla(' + hue + ',82%,72%,' + (band === 0 ? 0.09 : band === 1 ? 0.06 + warmth * 0.08 : 0.045) + ')';
+    c.lineWidth = band === 0 ? 44 : band === 1 ? 14 : 3.2;
+    c.lineCap = 'round';
+    c.stroke();
+  }
+  // Living light particles drifting smoothly along the winding river.
+  const count = Math.round(90 * dust);
+  for (let i = 0; i < count; i++) {
+    const u = (scatter(i * 13.7) + t * flowSpeed * (0.45 + scatter(i * 3.1) * 0.9)) % 1;
+    const spread = (scatter(i * 7.3) - 0.5) * (10 + u * 110);
+    const x = centerX(u) + spread;
+    const y = riverY(u) + (scatter(i * 19.1) - 0.5) * (2 + u * 6);
+    const r = (0.65 + scatter(i * 5.9) * 1.45) * (0.55 + u * 0.85);
+    const pick = i % 5 === 0 ? 42 : i % 3 === 0 ? 192 : baseHue;
+    const alpha = Math.sin(u * Math.PI) * (0.34 + (warmth + calm) * 0.28);
+    c.globalAlpha = Math.min(0.9, alpha);
+    const col = 'hsl(' + pick + ',92%,78%)';
+    if (r > 1.35) halo(c, x, y, r * 5.5, r * 2.8, 'hsla(' + pick + ',90%,70%,0.38)');
+    disc(c, x, y, r, col);
+  }
+  c.restore();
+}
+
 /** @param {Brush} c @param {number} w @param {number} h @param {number} t
  * @param {LivingSignals} signals @param {HTMLElement[]} chips @param {number} dust */
 function currents(c, w, h, t, signals, chips, dust) {
@@ -161,9 +217,9 @@ export function landscape(c, w, h, time, daylight, signals, chips, dust, depth, 
     c.fillStyle = sky;
     c.fillRect(0, 0, w, line);
   }
-  halo(c, w * 0.91, h * 0.64, w * 0.46, h * 0.54, cinema ? '#8452c17a' : '#2c74b385');
-  halo(c, w * 0.04, h * 0.45, w * 0.39, h * 0.55, cinema ? '#00869870' : '#5272ae64');
-  if (cinema) aurora(c, w, h, wind, 0.8 + signals.hydration.intensity * 0.35);
+  halo(c, w * 0.91, h * 0.64, w * 0.44, h * 0.52, cinema ? '#4e398048' : '#2c74b362');
+  halo(c, w * 0.04, h * 0.45, w * 0.36, h * 0.52, cinema ? '#00708048' : '#5272ae4c');
+  if (cinema) aurora(c, w, h, wind, 0.38 + signals.hydration.intensity * 0.24);
   if (dust) {
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -237,6 +293,7 @@ export function landscape(c, w, h, time, daylight, signals, chips, dust, depth, 
   }
   if (pulse)
     halo(c, w * 0.5, h * 0.52, w * 0.55, h * 0.42, 'rgba(255,209,128,' + pulse * 0.25 + ')');
+  riverOfLight(c, w, h, line, water, signals, dust);
   currents(c, w, h, time, signals, chips, dust);
   c.restore();
 }

@@ -643,7 +643,28 @@ export function livingContinuum(
     lensEl = lens;
   }
 
+  // Clean 1-row quick-capture bar driven directly by configured snapshot.activities (no hardcoded items)
+  const quick = el('div', '', 'continuum-quick');
+  quick.setAttribute('role', 'group');
+  quick.setAttribute('aria-label', 'Quick capture');
+  const quickItems = snapshot.activities.slice(0, 5);
+  for (const act of quickItems) {
+    const logged = act.count > 0 && act.value !== null && act.value !== '';
+    const qBtn = button(
+      (logged ? '✦ ' : '+ ') + act.name,
+      () => capture(act.id),
+      'continuum-quick-pill' + (logged ? ' is-lit' : '')
+    );
+    qBtn.disabled = !canWrite;
+    qBtn.title = logged ? act.name + ' recorded today' : 'Log ' + act.name;
+    quick.append(qBtn);
+  }
+  const moreBtn = button('+ More', () => capture(''), 'continuum-quick-pill is-more');
+  moreBtn.disabled = !canWrite;
+  quick.append(moreBtn);
+
   stage.append(hero, domainWrap, sigRow, ecosystem);
+  if (quickItems.length) stage.append(quick);
   if (lensEl) stage.append(lensEl);
   root.append(stage);
 
