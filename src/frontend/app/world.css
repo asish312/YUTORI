@@ -3141,6 +3141,88 @@ select option {
   background: #f8f5ef;
   color: #1e2a22;
 }
+.rhythm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 14px 0 8px;
+}
+.rhythm-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rhythm-pill {
+  min-height: 36px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 14, 28, 0.62);
+  color: rgba(226, 236, 252, 0.86);
+  font-size: 13px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.rhythm-pill:hover,
+.rhythm-pill:focus-visible {
+  border-color: rgba(242, 203, 130, 0.56);
+  color: #fff6de;
+  outline: none;
+}
+.rhythm-pill.is-active {
+  border-color: rgba(242, 203, 130, 0.72);
+  background: rgba(242, 203, 130, 0.16);
+  color: #fff8e6;
+  box-shadow: 0 0 18px rgba(242, 203, 130, 0.16);
+}
+.rhythm-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(6, 11, 24, 0.66);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  gap: 2px;
+}
+.rhythm-seg-btn {
+  min-height: 30px;
+  padding: 4px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(212, 224, 244, 0.78);
+  font-size: 12.5px;
+  transition: background 0.2s, color 0.2s;
+}
+.rhythm-seg-btn.is-active {
+  background: rgba(242, 203, 130, 0.2);
+  color: #fff6de;
+}
+.rhythm-picker {
+  flex: 1;
+  min-width: 220px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(8, 14, 28, 0.54);
+  padding: 8px 12px;
+}
+.rhythm-picker > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #ffe8b5;
+}
+.rhythm-picker[open] > .rhythm-pills {
+  margin-top: 8px;
+}
+.rhythm-hint {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: rgba(206, 224, 248, 0.68);
+}
 @media (prefers-reduced-motion: reduce) {
   .continuum-quick-pill {
     transition: none;

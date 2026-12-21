@@ -5814,6 +5814,88 @@ select option {
   background: #f8f5ef;
   color: #1e2a22;
 }
+.rhythm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 14px 0 8px;
+}
+.rhythm-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.rhythm-pill {
+  min-height: 36px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(8, 14, 28, 0.62);
+  color: rgba(226, 236, 252, 0.86);
+  font-size: 13px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.rhythm-pill:hover,
+.rhythm-pill:focus-visible {
+  border-color: rgba(242, 203, 130, 0.56);
+  color: #fff6de;
+  outline: none;
+}
+.rhythm-pill.is-active {
+  border-color: rgba(242, 203, 130, 0.72);
+  background: rgba(242, 203, 130, 0.16);
+  color: #fff8e6;
+  box-shadow: 0 0 18px rgba(242, 203, 130, 0.16);
+}
+.rhythm-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(6, 11, 24, 0.66);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  gap: 2px;
+}
+.rhythm-seg-btn {
+  min-height: 30px;
+  padding: 4px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(212, 224, 244, 0.78);
+  font-size: 12.5px;
+  transition: background 0.2s, color 0.2s;
+}
+.rhythm-seg-btn.is-active {
+  background: rgba(242, 203, 130, 0.2);
+  color: #fff6de;
+}
+.rhythm-picker {
+  flex: 1;
+  min-width: 220px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(8, 14, 28, 0.54);
+  padding: 8px 12px;
+}
+.rhythm-picker > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #ffe8b5;
+}
+.rhythm-picker[open] > .rhythm-pills {
+  margin-top: 8px;
+}
+.rhythm-hint {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: rgba(206, 224, 248, 0.68);
+}
 @media (prefers-reduced-motion: reduce) {
   .continuum-quick-pill {
     transition: none;
@@ -12645,49 +12727,110 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
     el('p', 'Follow one activity across time. Hollow lights mark days without a record.', 'sub')
   );
   const activities = snapshot.activities.filter((a) => a.type === 'NUMBER'),
-    metric = el('select'),
-    range = el('select'),
     result = el('div');
   if (!activities.length) {
     page.append(el('p', 'Enable a numeric activity to explore its history.'));
     return page;
   }
+  let currentMetric = activities.some((a) => a.id === selected) ? selected : activities[0].id;
+  let currentRange = 30;
+  /** @param {string} id */
+  const nameOf = (id) => activities.find((a) => a.id === id)?.name || id;
+
+  // Modern 1-tap frosted-glass Activity pills (zero legacy OS dropdown box).
+  const metricBar = el('div', '', 'rhythm-pills');
+  metricBar.setAttribute('role', 'radiogroup');
+  metricBar.setAttribute('aria-label', 'Activity');
+  /** @type {HTMLButtonElement[]} */
+  const metricBtns = [];
   for (const activity of activities) {
-    const option = el('option', activity.name);
-    option.value = activity.id;
-    metric.append(option);
+    const b = button(
+      activity.name,
+      () => {
+        if (currentMetric === activity.id) return;
+        currentMetric = activity.id;
+        syncPills();
+        load();
+      },
+      'rhythm-pill'
+    );
+    b.dataset.id = activity.id;
+    metricBtns.push(b);
+    metricBar.append(b);
   }
-  if (activities.some((a) => a.id === selected)) metric.value = selected;
+
+  // Modern 1-tap segmented Window control (7d · 30d · 90d).
+  const rangeBar = el('div', '', 'rhythm-seg');
+  rangeBar.setAttribute('role', 'radiogroup');
+  rangeBar.setAttribute('aria-label', 'Window');
+  /** @type {HTMLButtonElement[]} */
+  const rangeBtns = [];
   for (const days of [7, 30, 90]) {
-    const option = el('option', days + ' days');
-    option.value = String(days);
-    range.append(option);
+    const b = button(
+      days + 'd',
+      () => {
+        if (currentRange === days) return;
+        currentRange = days;
+        syncPills();
+        load();
+      },
+      'rhythm-seg-btn'
+    );
+    b.dataset.window = String(days);
+    rangeBtns.push(b);
+    rangeBar.append(b);
   }
-  range.value = '30';
-  range.dataset.window = range.value;
-  const controls = el('div', '', 'controls');
-  controls.append(field('Activity', metric), field('Window', range));
-  page.append(controls, result);
+
+  function syncPills() {
+    for (const b of metricBtns) {
+      const on = b.dataset.id === currentMetric;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    for (const b of rangeBtns) {
+      const on = Number(b.dataset.window) === currentRange;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+  }
+  syncPills();
+
+  // Keep controls clean & collapsed if there are many activities (>5).
+  const controls = el('div', '', 'rhythm-controls');
+  if (activities.length > 5) {
+    const fold = el('details', '', 'rhythm-picker');
+    fold.append(el('summary', 'Activity · ' + nameOf(currentMetric)), metricBar);
+    controls.append(fold, rangeBar);
+  } else {
+    controls.append(metricBar, rangeBar);
+  }
+  const guideHint = el(
+    'p',
+    'Pick one pattern above · Tap any light along the passage to revisit that day.',
+    'rhythm-hint'
+  );
+  page.append(controls, guideHint, result);
   let generation = 0;
   async function load() {
     const current = ++generation;
-    remember(metric.value);
-    range.dataset.window = range.value;
+    remember(currentMetric);
+    const foldSummary = controls.querySelector('.rhythm-picker summary');
+    if (foldSummary) foldSummary.textContent = 'Activity · ' + nameOf(currentMetric);
     result.replaceChildren(el('p', 'Reading evidence…', 'sub'));
     try {
       const data = await client.call('observatory.get', {
-        activityId: metric.value,
+        activityId: currentMetric,
         end: snapshot.day > snapshot.today ? snapshot.today : snapshot.day,
-        days: Number(range.value)
+        days: currentRange
       });
       if (current === generation && result.isConnected) {
-        const domain = activities.find((activity) => activity.id === metric.value)?.dimension || '';
+        const domain = activities.find((activity) => activity.id === currentMetric)?.dimension || '';
         result.replaceChildren(
           historicalJourney(data, domain, openDay),
           chart(
             data,
             openDay,
-            () => plan('Make time for ' + metric.selectedOptions[0].text),
+            () => plan('Make time for ' + nameOf(currentMetric)),
             snapshot.writesEnabled && snapshot.tasksEnabled
           )
         );
