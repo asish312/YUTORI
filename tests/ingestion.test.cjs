@@ -16,13 +16,19 @@ function makeSheet(rows) {
       return {
         getValues: () =>
           Array.from({ length: numRows }, (_, r) =>
-            Array.from({ length: numCols }, (_, c) => (data[row - 1 + r] && data[row - 1 + r][col - 1 + c] !== undefined ? data[row - 1 + r][col - 1 + c] : ''))
+            Array.from({ length: numCols }, (_, c) =>
+              data[row - 1 + r] && data[row - 1 + r][col - 1 + c] !== undefined
+                ? data[row - 1 + r][col - 1 + c]
+                : ''
+            )
           ),
         setValues: (vals) => {
           vals.forEach((vr, r) => {
             const idx = row - 1 + r;
             while (data.length <= idx) data.push([]);
-            vr.forEach((v, c) => { data[idx][col - 1 + c] = v; });
+            vr.forEach((v, c) => {
+              data[idx][col - 1 + c] = v;
+            });
           });
         },
         setValue: (v) => {
@@ -59,77 +65,259 @@ function buildHarness() {
       ['LAST_SUCCESSFUL_INGESTION_AT', '', 'STRING']
     ]),
     Ingestion_Registry: makeSheet([
-      ['event_type', 'enabled', 'target_sheet', 'write_mode', 'key_columns', 'merge_mode', 'dedupe_window_sec', 'required_fields', 'field_rules_json', 'edit_lock_days', 'max_backfill_days', 'max_future_days'],
-      ['walking_steps', true, 'Steps', 'UPSERT_BY_KEY', 'local_date', 'PATCH', 0, 'local_date', JSON.stringify({
-        local_date: { type: 'date' },
-        steps: { type: 'int', min: 0, max: 100000, merge: 'KEEP_MAX' },
-        active_hours: { type: 'int', min: 0, max: 24 },
-        peak_hour: { type: 'string' },
-        peak_steps: { type: 'int', min: 0 },
-        hourly_json: { type: 'string' },
-        steps_hourly_json: { type: 'string' },
-        _derive: { hourly_steps: { source: 'steps_hourly_json', total_target: 'steps', active_hours_target: 'active_hours', peak_hour_target: 'peak_hour', peak_steps_target: 'peak_steps', json_target: 'hourly_json' } }
-      }), 7, 90, 0],
-      ['habit_log', true, 'Habits', 'UPSERT_BY_KEY', 'local_date|activity_id', 'PATCH', 0, 'local_date|activity_id|status', JSON.stringify({
-        local_date: { type: 'date' },
-        activity_id: { type: 'string' },
-        status: { type: 'enum', values: ['DONE', 'MISSED', 'SKIPPED'] }
-      }), 7, 90, 0],
-      ['digital_discipline', true, 'Digital', 'APPEND_IDEMPOTENT', 'local_date|app', 'PATCH', 0, 'local_date|app', JSON.stringify({
-        local_date: { type: 'date' },
-        app: { type: 'string' },
-        duration_minutes: { type: 'number', min: 0, max: 1440 },
-        purpose: { type: 'string' },
-        worth: { type: 'enum', values: ['Yes', 'No', 'Mixed'] },
-        notes: { type: 'string' },
-        open_count: { type: 'int', min: 0 },
-        first_seen_at: { type: 'string' },
-        last_seen_at: { type: 'string' },
-        classification_source: { type: 'string' }
-      }), 7, 90, 0],
-      ['meal_log', true, 'Meals', 'APPEND_IDEMPOTENT', 'event_id', 'PATCH', 0, 'local_date|meal_type', JSON.stringify({
-        local_date: { type: 'date' },
-        meal_type: { type: 'enum', values: ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'] },
-        meal_time: { type: 'string' },
-        description: { type: 'string' },
-        calories: { type: 'int', min: 0, max: 5000 }
-      }), 7, 90, 0],
-      ['task_commitment', true, 'Tasks', 'APPEND_IDEMPOTENT', 'event_id', 'PATCH', 0, 'local_date|title', JSON.stringify({
-        local_date: { type: 'date' },
-        title: { type: 'string' },
-        domain: { type: 'string' },
-        priority: { type: 'enum', values: ['P0', 'P1', 'P2', 'P3'] },
-        status: { type: 'enum', values: ['OPEN', 'DONE', 'DROPPED'] },
-        due_time: { type: 'string' }
-      }), 7, 90, 0],
-      ['sleep_log', true, 'Sleep', 'UPSERT_BY_KEY', 'local_date', 'PATCH', 0, 'sleep_start|sleep_end', JSON.stringify({
-        local_date: { type: 'date' },
-        sleep_start: { type: 'timestamp' },
-        sleep_end: { type: 'timestamp' },
-        duration_hours: { type: 'number', min: 0, max: 24 },
-        _derive: { duration_hours: { start: 'sleep_start', end: 'sleep_end', target: 'duration_hours', decimals: 2 }, date_from: 'sleep_end' }
-      }), 7, 90, 0]
+      [
+        'event_type',
+        'enabled',
+        'target_sheet',
+        'write_mode',
+        'key_columns',
+        'merge_mode',
+        'dedupe_window_sec',
+        'required_fields',
+        'field_rules_json',
+        'edit_lock_days',
+        'max_backfill_days',
+        'max_future_days'
+      ],
+      [
+        'walking_steps',
+        true,
+        'Steps',
+        'UPSERT_BY_KEY',
+        'local_date',
+        'PATCH',
+        0,
+        'local_date',
+        JSON.stringify({
+          local_date: { type: 'date' },
+          steps: { type: 'int', min: 0, max: 100000, merge: 'KEEP_MAX' },
+          active_hours: { type: 'int', min: 0, max: 24 },
+          peak_hour: { type: 'string' },
+          peak_steps: { type: 'int', min: 0 },
+          hourly_json: { type: 'string' },
+          steps_hourly_json: { type: 'string' },
+          _derive: {
+            hourly_steps: {
+              source: 'steps_hourly_json',
+              total_target: 'steps',
+              active_hours_target: 'active_hours',
+              peak_hour_target: 'peak_hour',
+              peak_steps_target: 'peak_steps',
+              json_target: 'hourly_json'
+            }
+          }
+        }),
+        7,
+        90,
+        0
+      ],
+      [
+        'habit_log',
+        true,
+        'Habits',
+        'UPSERT_BY_KEY',
+        'local_date|activity_id',
+        'PATCH',
+        0,
+        'local_date|activity_id|status',
+        JSON.stringify({
+          local_date: { type: 'date' },
+          activity_id: { type: 'string' },
+          status: { type: 'enum', values: ['DONE', 'MISSED', 'SKIPPED'] }
+        }),
+        7,
+        90,
+        0
+      ],
+      [
+        'digital_discipline',
+        true,
+        'Digital',
+        'APPEND_IDEMPOTENT',
+        'local_date|app',
+        'PATCH',
+        0,
+        'local_date|app',
+        JSON.stringify({
+          local_date: { type: 'date' },
+          app: { type: 'string' },
+          duration_minutes: { type: 'number', min: 0, max: 1440 },
+          purpose: { type: 'string' },
+          worth: { type: 'enum', values: ['Yes', 'No', 'Mixed'] },
+          notes: { type: 'string' },
+          open_count: { type: 'int', min: 0 },
+          first_seen_at: { type: 'string' },
+          last_seen_at: { type: 'string' },
+          classification_source: { type: 'string' }
+        }),
+        7,
+        90,
+        0
+      ],
+      [
+        'meal_log',
+        true,
+        'Meals',
+        'APPEND_IDEMPOTENT',
+        'event_id',
+        'PATCH',
+        0,
+        'local_date|meal_type',
+        JSON.stringify({
+          local_date: { type: 'date' },
+          meal_type: { type: 'enum', values: ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'] },
+          meal_time: { type: 'string' },
+          description: { type: 'string' },
+          calories: { type: 'int', min: 0, max: 5000 }
+        }),
+        7,
+        90,
+        0
+      ],
+      [
+        'task_commitment',
+        true,
+        'Tasks',
+        'APPEND_IDEMPOTENT',
+        'event_id',
+        'PATCH',
+        0,
+        'local_date|title',
+        JSON.stringify({
+          local_date: { type: 'date' },
+          title: { type: 'string' },
+          domain: { type: 'string' },
+          priority: { type: 'enum', values: ['P0', 'P1', 'P2', 'P3'] },
+          status: { type: 'enum', values: ['OPEN', 'DONE', 'DROPPED'] },
+          due_time: { type: 'string' }
+        }),
+        7,
+        90,
+        0
+      ],
+      [
+        'sleep_log',
+        true,
+        'Sleep',
+        'UPSERT_BY_KEY',
+        'local_date',
+        'PATCH',
+        0,
+        'sleep_start|sleep_end',
+        JSON.stringify({
+          local_date: { type: 'date' },
+          sleep_start: { type: 'timestamp' },
+          sleep_end: { type: 'timestamp' },
+          duration_hours: { type: 'number', min: 0, max: 24 },
+          _derive: {
+            duration_hours: {
+              start: 'sleep_start',
+              end: 'sleep_end',
+              target: 'duration_hours',
+              decimals: 2
+            },
+            date_from: 'sleep_end'
+          }
+        }),
+        7,
+        90,
+        0
+      ]
     ]),
-    Ingestion_Log: makeSheet([['request_id', 'received_at', 'source', 'action', 'status', 'records_received', 'records_accepted', 'records_rejected', 'duplicate_count', 'duration_ms', 'error_code', 'schema_version']]),
-    Steps: makeSheet([['event_id', 'local_date', 'steps', 'active_hours', 'peak_hour', 'peak_steps', 'hourly_json', 'steps_hourly_json', 'source', 'updated_at']]),
-    Habits: makeSheet([['event_id', 'local_date', 'activity_id', 'status', 'source', 'updated_at']]),
-    Digital: makeSheet([['event_id', 'local_date', 'app', 'duration_minutes', 'purpose', 'worth', 'notes', 'open_count', 'first_seen_at', 'last_seen_at', 'classification_source', 'source']]),
-    Meals: makeSheet([['event_id', 'local_date', 'meal_type', 'meal_time', 'description', 'calories', 'source']]),
-    Tasks: makeSheet([['event_id', 'local_date', 'title', 'domain', 'priority', 'status', 'due_time', 'source']]),
-    Sleep: makeSheet([['event_id', 'local_date', 'sleep_start', 'sleep_end', 'duration_hours', 'source']])
+    Ingestion_Log: makeSheet([
+      [
+        'request_id',
+        'received_at',
+        'source',
+        'action',
+        'status',
+        'records_received',
+        'records_accepted',
+        'records_rejected',
+        'duplicate_count',
+        'duration_ms',
+        'error_code',
+        'schema_version'
+      ]
+    ]),
+    Steps: makeSheet([
+      [
+        'event_id',
+        'local_date',
+        'steps',
+        'active_hours',
+        'peak_hour',
+        'peak_steps',
+        'hourly_json',
+        'steps_hourly_json',
+        'source',
+        'updated_at'
+      ]
+    ]),
+    Habits: makeSheet([
+      ['event_id', 'local_date', 'activity_id', 'status', 'source', 'updated_at']
+    ]),
+    Digital: makeSheet([
+      [
+        'event_id',
+        'local_date',
+        'app',
+        'duration_minutes',
+        'purpose',
+        'worth',
+        'notes',
+        'open_count',
+        'first_seen_at',
+        'last_seen_at',
+        'classification_source',
+        'source'
+      ]
+    ]),
+    Meals: makeSheet([
+      ['event_id', 'local_date', 'meal_type', 'meal_time', 'description', 'calories', 'source']
+    ]),
+    Tasks: makeSheet([
+      ['event_id', 'local_date', 'title', 'domain', 'priority', 'status', 'due_time', 'source']
+    ]),
+    Sleep: makeSheet([
+      ['event_id', 'local_date', 'sleep_start', 'sleep_end', 'duration_hours', 'source']
+    ])
   };
   let seq = 0;
   const ctx = vm.createContext({
-    Date, Math, JSON, Object, Array, String, Number, Set, RegExp, isNaN, isFinite, parseInt, console,
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'YUTORI_INGEST_SECRET' ? SECRET : null) }) },
+    Date,
+    Math,
+    JSON,
+    Object,
+    Array,
+    String,
+    Number,
+    Set,
+    RegExp,
+    isNaN,
+    isFinite,
+    parseInt,
+    console,
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k) => (k === 'YUTORI_INGEST_SECRET' ? SECRET : null)
+      })
+    },
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] || null }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
-    Utilities: { getUuid: () => 'uuid-' + (++seq), formatDate },
-    ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: (t) => ({ setMimeType: () => t }) },
+    Utilities: { getUuid: () => 'uuid-' + ++seq, formatDate },
+    ContentService: {
+      MimeType: { JSON: 'application/json' },
+      createTextOutput: (t) => ({ setMimeType: () => t })
+    },
     Logger: { log: () => {} }
   });
   const dir = path.join(__dirname, '..', 'ingestion');
-  for (const f of ['DynamicIngestion.gs', 'DynamicIngestionProcessor.gs', 'DynamicIngestionHelpers.gs']) {
+  for (const f of [
+    'DynamicIngestion.gs',
+    'DynamicIngestionProcessor.gs',
+    'DynamicIngestionHelpers.gs'
+  ]) {
     vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
   }
   return { ctx, sheets };
@@ -146,7 +334,8 @@ const steps1 = call({
   api_key: SECRET,
   event_type: 'walking_steps',
   local_date: '2026-12-21',
-  steps_hourly_json: '00: 12,01: 31,09: 331,10: 231,11: 40,12: 46,13: 8,14: 1916,15: 124,18: 43,19: 697,20: 298',
+  steps_hourly_json:
+    '00: 12,01: 31,09: 331,10: 231,11: 40,12: 46,13: 8,14: 1916,15: 124,18: 43,19: 697,20: 298',
   source: 'APPLE_HEALTH'
 });
 assert.equal(steps1.outcome, 'INSERTED');
@@ -239,8 +428,22 @@ assert.equal(slp.results[0].record.local_date, '2026-12-20');
 
 // 8. Idempotent event_id replay skips duplicate insert
 const beforeMeals = sheets.Meals.rows.length;
-const idemp1 = call({ api_key: SECRET, event_id: 'fixed-meal-001', event_type: 'meal_log', local_date: '2026-12-21', meal_type: 'SNACK', description: 'Apple' });
-const idemp2 = call({ api_key: SECRET, event_id: 'fixed-meal-001', event_type: 'meal_log', local_date: '2026-12-21', meal_type: 'SNACK', description: 'Apple' });
+const idemp1 = call({
+  api_key: SECRET,
+  event_id: 'fixed-meal-001',
+  event_type: 'meal_log',
+  local_date: '2026-12-21',
+  meal_type: 'SNACK',
+  description: 'Apple'
+});
+const idemp2 = call({
+  api_key: SECRET,
+  event_id: 'fixed-meal-001',
+  event_type: 'meal_log',
+  local_date: '2026-12-21',
+  meal_type: 'SNACK',
+  description: 'Apple'
+});
 assert.equal(idemp1.outcome, 'INSERTED');
 assert.equal(idemp2.outcome, 'DUPLICATE_REJECTED');
 assert.equal(sheets.Meals.rows.length, beforeMeals + 1);
@@ -262,20 +465,43 @@ assert.equal(sheets.Habits.rows.length, beforeHabits + 1);
 
 // 10. Dry-run writes zero rows
 const beforeTasks = sheets.Tasks.rows.length;
-const dry = call({ api_key: SECRET, dry_run: true, event_type: 'task_commitment', local_date: '2026-12-21', title: 'Dry run item' });
+const dry = call({
+  api_key: SECRET,
+  dry_run: true,
+  event_type: 'task_commitment',
+  local_date: '2026-12-21',
+  title: 'Dry run item'
+});
 assert.equal(dry.outcome, 'DRY_RUN_OK');
 assert.equal(sheets.Tasks.rows.length, beforeTasks);
 
 // 11. Future date blocked by policy
-const fut = call({ api_key: SECRET, event_type: 'habit_log', local_date: '2099-01-01', activity_id: 'WALK', status: 'DONE' });
+const fut = call({
+  api_key: SECRET,
+  event_type: 'habit_log',
+  local_date: '2099-01-01',
+  activity_id: 'WALK',
+  status: 'DONE'
+});
 assert.equal(fut.outcome, 'FUTURE_DATE_BLOCKED');
 
 // 12. Backfill older than max_backfill_days (90) blocked
-const old = call({ api_key: SECRET, event_type: 'habit_log', local_date: '2020-01-01', activity_id: 'WALK', status: 'DONE' });
+const old = call({
+  api_key: SECRET,
+  event_type: 'habit_log',
+  local_date: '2020-01-01',
+  activity_id: 'WALK',
+  status: 'DONE'
+});
 assert.equal(old.outcome, 'BACKFILL_TOO_OLD');
 
 // 13. CHECK_STATUS reports existing record without writing
-const chk = call({ api_key: SECRET, action: 'CHECK_STATUS', event_type: 'walking_steps', local_date: '2026-12-21' });
+const chk = call({
+  api_key: SECRET,
+  action: 'CHECK_STATUS',
+  event_type: 'walking_steps',
+  local_date: '2026-12-21'
+});
 assert.equal(chk.status, 'OK');
 assert.equal(chk.exists, true);
 assert.match(chk.ui_message, /3,777 steps/);

@@ -5837,7 +5837,12 @@ select option {
   font-size: 13px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.16s;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    transform 0.16s;
 }
 .rhythm-pill:hover,
 .rhythm-pill:focus-visible {
@@ -5879,7 +5884,9 @@ select option {
   background: transparent;
   color: rgba(212, 224, 244, 0.78);
   font-size: 12.5px;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 .rhythm-seg-btn.is-active {
   background: rgba(242, 203, 130, 0.2);
@@ -13689,11 +13696,12 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
   // Track cursor / touch position for soft radial glow on glass pills.
   const bindGlow = (/** @type {Event} */ ev) => {
     const e = /** @type {PointerEvent} */ (ev);
-    const target = e.target instanceof Element ? e.target.closest('.rhythm-pill,.rhythm-seg-btn') : null;
+    const target =
+      e.target instanceof Element ? e.target.closest('.rhythm-pill,.rhythm-seg-btn') : null;
     if (!(target instanceof HTMLElement)) return;
     const r = target.getBoundingClientRect();
-    target.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    target.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    target.style.setProperty('--mx', e.clientX - r.left + 'px');
+    target.style.setProperty('--my', e.clientY - r.top + 'px');
   };
   page.addEventListener('pointermove', bindGlow, { passive: true });
   page.addEventListener('pointerdown', bindGlow, { passive: true });
@@ -13713,7 +13721,8 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
         days: currentRange
       });
       if (current === generation && result.isConnected) {
-        const domain = activities.find((activity) => activity.id === currentMetric)?.dimension || '';
+        const domain =
+          activities.find((activity) => activity.id === currentMetric)?.dimension || '';
         result.replaceChildren(
           historicalJourney(data, domain, openDay),
           chart(
@@ -13797,7 +13806,12 @@ function rhythmPage(snapshot, client, enabled, openDay, plan, selected, remember
             compareBtns.push(cb);
             compareBar.append(cb);
           }
-          panel.append(el('h2', 'On the same days'), el('p', 'Tap one activity to compare:', 'sub'), compareBar, answer);
+          panel.append(
+            el('h2', 'On the same days'),
+            el('p', 'Tap one activity to compare:', 'sub'),
+            compareBar,
+            answer
+          );
           result.insertBefore(panel, result.querySelector('.chart'));
         }
       }

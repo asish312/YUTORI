@@ -3172,7 +3172,12 @@ select option {
   font-size: 13px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.16s;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    transform 0.16s;
 }
 .rhythm-pill:hover,
 .rhythm-pill:focus-visible {
@@ -3214,7 +3219,9 @@ select option {
   background: transparent;
   color: rgba(212, 224, 244, 0.78);
   font-size: 12.5px;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 .rhythm-seg-btn.is-active {
   background: rgba(242, 203, 130, 0.2);

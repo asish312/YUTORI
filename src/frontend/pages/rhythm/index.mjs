@@ -327,11 +327,12 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
   // Track cursor / touch position for soft radial glow on glass pills.
   const bindGlow = (/** @type {Event} */ ev) => {
     const e = /** @type {PointerEvent} */ (ev);
-    const target = e.target instanceof Element ? e.target.closest('.rhythm-pill,.rhythm-seg-btn') : null;
+    const target =
+      e.target instanceof Element ? e.target.closest('.rhythm-pill,.rhythm-seg-btn') : null;
     if (!(target instanceof HTMLElement)) return;
     const r = target.getBoundingClientRect();
-    target.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    target.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    target.style.setProperty('--mx', e.clientX - r.left + 'px');
+    target.style.setProperty('--my', e.clientY - r.top + 'px');
   };
   page.addEventListener('pointermove', bindGlow, { passive: true });
   page.addEventListener('pointerdown', bindGlow, { passive: true });
@@ -351,7 +352,8 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
         days: currentRange
       });
       if (current === generation && result.isConnected) {
-        const domain = activities.find((activity) => activity.id === currentMetric)?.dimension || '';
+        const domain =
+          activities.find((activity) => activity.id === currentMetric)?.dimension || '';
         result.replaceChildren(
           historicalJourney(data, domain, openDay),
           chart(
@@ -435,7 +437,12 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
             compareBtns.push(cb);
             compareBar.append(cb);
           }
-          panel.append(el('h2', 'On the same days'), el('p', 'Tap one activity to compare:', 'sub'), compareBar, answer);
+          panel.append(
+            el('h2', 'On the same days'),
+            el('p', 'Tap one activity to compare:', 'sub'),
+            compareBar,
+            answer
+          );
           result.insertBefore(panel, result.querySelector('.chart'));
         }
       }
