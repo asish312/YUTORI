@@ -179,27 +179,29 @@ function drawNightSky(c, w, h, line, t, alpha, cam) {
   halo(c, w * 0.49, line, w * 0.45, h * 0.17, 'rgba(255,151,86,.62)');
   halo(c, w * (0.22 + sway), line * 0.78, w * 0.38, h * 0.21, 'rgba(38,178,190,.30)');
   halo(c, w * 0.87, line * 0.73, w * 0.42, h * 0.25, 'rgba(120,101,201,.36)');
-  const tintBand = c.createLinearGradient(0, line * 0.2, 0, line * 0.9);
-  tintBand.addColorStop(0, 'rgba(72,121,245,0)');
-  tintBand.addColorStop(0.55, 'rgba(76,165,213,.018)');
-  tintBand.addColorStop(1, 'rgba(74,222,192,.055)');
-  c.fillStyle = tintBand;
-  for (let j = 0; j < 14; j++) {
-    const offset = j * 0.009;
-    c.beginPath();
-    c.moveTo(0, line * 0.2);
-    for (let i = 0; i <= 80; i++) {
-      const u = i / 80;
-      const f =
-        0.54 +
-        0.14 * Math.sin(6 * u + t * 0.056) +
-        0.048 * Math.sin(16 * u + t * 0.14 + offset * 4) +
-        offset;
-      c.lineTo(u * w, line * f);
-    }
-    c.lineTo(w, line * 0.2);
-    c.closePath();
-    c.fill();
+  // Soft vertical rays sample a continuous wave. No stepped polygon edges.
+  const step = Math.max(2, w / 240);
+  for (let x = 0; x < w; x += step) {
+    const u = x / w;
+    const v =
+      0.56 +
+      0.15 * Math.sin(6 * u + t * 0.19) +
+      0.064 * Math.sin(16 * u + t * 0.29) +
+      0.019 * Math.sin(43 * u + t * 0.43);
+    const y = line * v;
+    const strength =
+      (0.18 + 0.08 * Math.sin(24 * u + t * 0.55) + 0.025 * Math.cos(80 * u + t * 0.4)) *
+      (0.35 + Math.abs(u - 0.5) * 1.3);
+    const ray = c.createLinearGradient(0, y - h * 0.33, 0, y + h * 0.095);
+    ray.addColorStop(0, 'rgba(90,126,255,0)');
+    ray.addColorStop(0.55, 'rgba(114,107,252,' + strength * 0.46 + ')');
+    ray.addColorStop(
+      0.79,
+      'rgba(' + (u < 0.5 ? '55,255,197' : '136,152,255') + ',' + strength + ')'
+    );
+    ray.addColorStop(1, 'rgba(53,203,241,0)');
+    c.fillStyle = ray;
+    c.fillRect(x, y - h * 0.33, step + 0.15, h * 0.43);
   }
   c.restore();
   // Pinpoint stars with warm and cool highlights.
@@ -266,69 +268,85 @@ function drawMoon(c, x, y, r, illum, alpha) {
   c.ellipse(x, y, Math.abs(1 - 2 * k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k < 0.5);
   c.closePath();
   c.fill();
-  // Subtle lunar maria
-  c.globalAlpha = alpha * 0.18;
-  disc(c, x + r * 0.18, y - r * 0.14, r * 0.3, '#4f5866');
-  disc(c, x - r * 0.16, y + r * 0.22, r * 0.24, '#4f5866');
-  disc(c, x + r * 0.04, y + r * 0.04, r * 0.16, '#586272');
+  c.clip();
+  c.drawImage(lunarSurface(), x - r, y - r, r * 2, r * 2);
   c.restore();
   c.restore();
 }
 
-/** Muted natural-color ringed planet (First Light mode only — subtle, never sticker-loud).
- * @param {Brush} c @param {number} x @param {number} y @param {number} r @param {number} alpha */
-function drawRingedPlanet(c, x, y, r, alpha) {
-  if (alpha <= 0.04) return;
+let lunarMap = /** @type {HTMLCanvasElement|undefined} */ (undefined);
+function lunarSurface() {
+  if (lunarMap) return lunarMap;
+  const map = document.createElement('canvas');
+  map.width = map.height = 256;
+  const brush = map.getContext('2d');
+  if (brush) {
+    for (let i = 1; i < 2000; i++) {
+      const x = scatter(i * 9.72) * 256,
+        y = scatter(i * 5.33) * 256;
+      const r = 0.4 + Math.pow(scatter(i * 4.21), 8) * (i < 200 ? 32 : 7);
+      disc(brush, x, y, r, 'rgba(39,57,94,.14)');
+      disc(brush, x + r * 0.23, y + r * 0.21, r * 0.83, 'rgba(253,249,227,.16)');
+    }
+  }
+  lunarMap = map;
+  return map;
+}
+
+/** @param {Brush} c @param {number} x @param {number} y @param {number} r @param {number} t */
+function drawRingedPlanet(c, x, y, r, t) {
   c.save();
   c.translate(x, y);
-  c.rotate(-0.34);
-  c.globalAlpha = alpha;
-  const drawHalfRings = (/** @type {boolean} */ front) => {
-    for (let i = 0; i < 16; i++) {
-      const f = i / 16;
-      if (f > 0.57 && f < 0.66) continue;
-      const rr = r * (1.35 + f * 0.9);
+  c.rotate(-0.36 + 0.09 * Math.sin(t * 0.24));
+  halo(c, 0, 0, r * 3.6, r * 2.5, 'rgba(255,180,96,.25)');
+  const tilt = 0.255 + 0.055 * Math.cos(t * 0.31);
+  for (const front of [false, true]) {
+    if (front) {
+      c.save();
+      disc(c, 0, 0, r, '#c48258');
+      c.clip();
+      for (let j = 0; j < 85; j++) {
+        const u = j / 85;
+        c.fillStyle =
+          'rgba(' + (j % 4 ? '255,227,156' : '126,62,56') + ',' + (0.1 + scatter(j) * 0.36) + ')';
+        c.fillRect(-r, r * (u * 2 - 1), r * 2, r * (0.018 + 0.036 * scatter(j * 3)));
+      }
+      const shade = c.createRadialGradient(r * 0.74, -r * 0.6, 0, 0, 0, r * 1.28);
+      shade.addColorStop(0, '#fff5c9');
+      shade.addColorStop(0.32, '#ffe0a550');
+      shade.addColorStop(0.65, '#39244377');
+      shade.addColorStop(0.86, '#060c22f5');
+      shade.addColorStop(1, '#35263a');
+      c.fillStyle = shade;
+      c.fillRect(-r, -r, r * 2, r * 2);
+      c.restore();
+      c.strokeStyle = '#ffdf9e80';
+      c.lineWidth = 0.9;
       c.beginPath();
-      c.ellipse(0, 0, rr, rr * 0.24, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
-      c.strokeStyle =
-        f < 0.25
-          ? 'rgba(176,166,150,0.16)'
-          : f > 0.72
-            ? 'rgba(196,186,170,0.22)'
-            : 'rgba(218,204,182,0.34)';
-      c.lineWidth = Math.max(0.7, r * 0.036);
+      c.arc(0, 0, r, -1.9, 0.31);
       c.stroke();
     }
-  };
-  drawHalfRings(false);
-  const body = c.createRadialGradient(-r * 0.32, -r * 0.26, r * 0.1, 0, 0, r);
-  body.addColorStop(0, '#cfc2ae');
-  body.addColorStop(0.5, '#8c7e6e');
-  body.addColorStop(0.84, '#2c2f3b');
-  body.addColorStop(1, '#0c111d');
-  c.beginPath();
-  c.arc(0, 0, r, 0, TAU);
-  c.fillStyle = body;
-  c.fill();
-  c.save();
-  c.beginPath();
-  c.arc(0, 0, r, 0, TAU);
-  c.clip();
-  for (let b = -2; b <= 2; b++) {
-    c.fillStyle = b % 2 === 0 ? 'rgba(232,220,202,0.06)' : 'rgba(28,28,36,0.12)';
-    c.fillRect(-r, b * r * 0.28, r * 2, r * 0.14);
+    for (let j = 0; j < 42; j++) {
+      if (j === 27 || j === 28 || j === 37) continue;
+      const a = r * (1.24 + j * 0.024);
+      c.beginPath();
+      c.ellipse(0, 0, a, a * tilt, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
+      c.strokeStyle = 'rgba(255,220,157,' + ((j < 10 ? 0.19 : 0.36) + scatter(j) * 0.43) + ')';
+      c.lineWidth = Math.max(0.36, r * 0.016);
+      c.stroke();
+    }
+    for (let i = 0; i < 100; i++) {
+      const a = t * (0.33 + scatter(i) * 0.28) + i * 2.4;
+      if (Math.sin(a) > 0 !== front) continue;
+      const d = r * (1.4 + 0.84 * scatter(i * 4));
+      disc(c, d * Math.cos(a), d * tilt * Math.sin(a), r * 0.016, '#fff4d4');
+    }
   }
-  c.restore();
-  drawHalfRings(true);
-  // Subtle planetary shadow across far rings
-  c.fillStyle = 'rgba(6, 10, 18, 0.56)';
-  c.beginPath();
-  c.moveTo(r * 0.3, -r * 0.22);
-  c.lineTo(r * 2.22, -r * 0.48);
-  c.lineTo(r * 2.1, r * 0.08);
-  c.lineTo(r * 0.42, r * 0.28);
-  c.closePath();
-  c.fill();
+  const angle = t * 0.43 - 0.5;
+  const mx = r * 2.6 * Math.cos(angle),
+    my = r * 1.46 * Math.sin(angle);
+  halo(c, mx, my, r * 0.38, r * 0.38, '#ffda8baa');
+  disc(c, mx, my, Math.max(1.9, r * 0.071), '#fff5da');
   c.restore();
 }
 
@@ -472,7 +490,7 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
 
   // Quiet wooden skiff drifting calmly across the lake with understated bow lantern
   const s = Math.max(0.94, Math.min(1.38, Math.min(w / 870, h / 575)));
-  const bx = w * 0.6 + Math.sin(t * 0.036) * (w * 0.16) + cam.tiltX * 10;
+  const bx = w * 0.6 + Math.sin(t * 0.095) * (w * 0.18) + cam.tiltX * 10;
   const by = line + lakeH * 0.48 + Math.sin(t * 0.7) * 1.4 + cam.tiltY * 2;
   const lanternOn = phase !== 'day';
   if (lanternOn) {
@@ -669,13 +687,16 @@ export function landscape(
       ? line + 45
       : line - Math.min(w * 0.65, h) * (0.04 + sky.daylight * 0.34) + cam.tiltY * 4;
   const sunR = Math.min(w * 0.026, h * 0.024);
+  const drift = time * 0.23;
   const moonX =
-    sky.moon && !sky.illustrative ? w * Math.max(0.74, Math.min(0.88, sky.moon.x)) : w * 0.84;
-  const moonY = h * (w < 600 ? 0.205 : 0.26) + cam.tiltY * 4;
+    sky.moon && !sky.illustrative
+      ? w * Math.max(0.8, Math.min(0.88, sky.moon.x))
+      : w * (0.85 + 0.025 * Math.sin(drift));
+  const moonY = h * (w < 600 ? 0.205 : 0.27) + cam.tiltY * 4 + Math.sin(drift * 0.86) * h * 0.019;
   const moonR = Math.min(w * 0.034, h * 0.038, 36);
-  const planetX = w * 0.14 + cam.tiltX * 4;
-  const planetY = h * (w < 600 ? 0.21 : 0.24) + cam.tiltY * 3;
-  const planetR = Math.min(w * 0.042, h * 0.053, 54);
+  const planetX = w * (0.155 + 0.018 * Math.sin(drift)) + cam.tiltX * 8;
+  const planetY = h * (w < 600 ? 0.21 : 0.26) + cam.tiltY * 6 + Math.sin(drift * 1.3) * h * 0.023;
+  const planetR = Math.min(w * 0.049, h * 0.068, 72);
 
   const wind = prefs.organic === 'false' ? 0 : time;
   const water = prefs.water === 'false' ? 0 : time;
@@ -697,11 +718,13 @@ export function landscape(
     sg.addColorStop(1, '#d4e2ec');
   } else if (phase === 'dawn') {
     sg.addColorStop(0, '#222b44');
-    sg.addColorStop(0.55, '#686478');
+    sg.addColorStop(0.5, '#705b88');
+    sg.addColorStop(0.78, '#ed997f');
     sg.addColorStop(1, '#d9b59a');
   } else if (phase === 'dusk') {
     sg.addColorStop(0, '#141c30');
-    sg.addColorStop(0.55, '#4c465c');
+    sg.addColorStop(0.5, '#634e92');
+    sg.addColorStop(0.8, '#db7392');
     sg.addColorStop(1, '#c48f78');
   } else {
     sg.addColorStop(0, '#050810');
@@ -718,7 +741,7 @@ export function landscape(
   drawClouds(c, w, h, line, wind, phase);
 
   if (cinema) {
-    drawRingedPlanet(c, planetX, planetY, planetR, phase === 'day' ? 0.24 : 0.72);
+    drawRingedPlanet(c, planetX, planetY, planetR, time);
   }
 
   const moonAlpha =

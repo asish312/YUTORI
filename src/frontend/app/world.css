@@ -2729,7 +2729,9 @@ dialog.compact-sheet.daylight :focus-visible {
   filter: brightness(0.8) saturate(0.78);
 }
 :root[data-route='life'] .space {
-  filter: saturate(0.78);
+  filter: saturate(1.24);
+  opacity: 0.94;
+  mask-image: linear-gradient(90deg, #0004 0%, #0005 40%, #000 62%);
 }
 :root[data-route='rhythm'] .observatory .journey-stage {
   background: linear-gradient(transparent, #03071185, transparent);
@@ -4285,4 +4287,35 @@ select option {
 /* Hold the first greeting until the Solar Atlas has closed. */
 :root[data-universe-open] .welcome-script.is-arriving {
   animation-play-state: paused;
+}
+
+@media (max-width: 950px) {
+  :root[data-route='life'] .space {
+    mask-image: linear-gradient(#000 0%, #000a 20%, #0002 55%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sanctuary-chip.is-subtle {
+    display: none;
+  }
+}
+:root[data-motion='false'] .sanctuary-chip.is-subtle {
+  display: none;
+}
+.sanctuary-handles {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  max-width: calc(100% - 32px);
+}
+.sanctuary .welcome-script {
+  margin-bottom: 0.03em;
+}
+@media (max-height: 640px) {
+  .sanctuary[data-expanded='false'] .sanctuary-stage {
+    padding-top: calc(var(--bar) + 68px);
+    padding-bottom: 12vh;
+  }
+  .sanctuary .welcome-script {
+    font-size: clamp(40px, 7vw, 70px);
+  }
 }

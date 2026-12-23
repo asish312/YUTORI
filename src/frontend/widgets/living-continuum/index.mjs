@@ -259,6 +259,13 @@ function mountProceduralField(
     width = Math.max(1, canvas.clientWidth || innerWidth);
     height = Math.max(1, canvas.clientHeight || innerHeight);
     dpr = Math.min(devicePixelRatio || 1, economy() ? 1 : prefs.quality === 'high' ? 2 : 1.5);
+    if (
+      light.width === Math.ceil(width * dpr) &&
+      light.height === Math.ceil(height * dpr) &&
+      canvas.width === light.width &&
+      canvas.height === light.height
+    )
+      return;
     light.width = Math.ceil(width * dpr);
     light.height = Math.ceil(height * dpr);
     overlay?.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -505,6 +512,14 @@ function mountProceduralField(
       if (typeof e.gamma === 'number') targetTiltX = Math.max(-1, Math.min(1, e.gamma / 28));
       if (typeof e.beta === 'number') targetTiltY = Math.max(-1, Math.min(1, (e.beta - 38) / 28));
     };
+    root.addEventListener(
+      'disable-tilt',
+      () => {
+        window.removeEventListener('deviceorientation', onOrient);
+        targetTiltX = targetTiltY = 0;
+      },
+      { once: true, signal: lifetime.signal }
+    );
     window.addEventListener('deviceorientation', onOrient, {
       passive: true,
       signal: lifetime.signal
@@ -574,7 +589,7 @@ function mountProceduralField(
   });
   bloomObserver.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-bloom', 'data-motion', 'data-route']
+    attributeFilter: ['data-bloom', 'data-motion', 'data-route', 'data-sky']
   });
   const removed = new MutationObserver(() => {
     if (!canvas.isConnected) dispose();
@@ -1083,27 +1098,41 @@ export function livingContinuum(
   flowToggle.title = 'Open commitments, live rhythm & connected worlds';
   edgeHandles.append(flowToggle);
 
-  if (typeof DeviceOrientationEvent !== 'undefined') {
+  if (
+    typeof DeviceOrientationEvent !== 'undefined' &&
+    navigator.maxTouchPoints > 0 &&
+    matchMedia('(pointer:coarse)').matches
+  ) {
     const tiltBtn = button(
       'Tilt',
       async () => {
         try {
+          if (tiltBtn.classList.contains('is-lit')) {
+            root.dispatchEvent(new Event('disable-tilt'));
+            tiltBtn.classList.remove('is-lit');
+            tiltBtn.textContent = 'Tilt';
+            tiltBtn.setAttribute('aria-pressed', 'false');
+            return;
+          }
           const perm = /** @type {{requestPermission?:()=>Promise<string>}} */ (
             DeviceOrientationEvent
           ).requestPermission;
           if (typeof perm === 'function') {
-            const res = await perm();
-            if (res !== 'granted') return;
+            const res = await perm.call(DeviceOrientationEvent);
+            if (res !== 'granted') throw Error('Permission denied');
           }
           root.dispatchEvent(new Event('enable-tilt'));
           tiltBtn.classList.add('is-lit');
           tiltBtn.textContent = 'Tilt · On';
+          tiltBtn.setAttribute('aria-pressed', 'true');
         } catch {
-          /* Keep pointer parallax cleanly active if permission declined. */
+          tiltBtn.textContent = 'Tilt unavailable';
+          tiltBtn.disabled = true;
         }
       },
       'sanctuary-chip is-subtle'
     );
+    tiltBtn.setAttribute('aria-pressed', 'false');
     tiltBtn.title = 'Enable subtle 3D phone tilt parallax';
     edgeHandles.append(tiltBtn);
   }

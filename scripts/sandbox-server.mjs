@@ -41,9 +41,12 @@ const SANDBOX_HUD = `
     box-shadow: 0 10px 28px rgba(0,0,0,0.55);
     font: 500 10.5px/1.1 system-ui, -apple-system, sans-serif; color: #eef4ff;
   }
-  @media (max-width: 960px) {
-    #yt-sb { bottom: calc(84px + env(safe-area-inset-bottom)); }
-  }
+  body:has(#primary-navigation:not([hidden])) #yt-sb,
+  html:not([data-route="today"]) #yt-sb { bottom: calc(106px + env(safe-area-inset-bottom)); }
+  #yt-sb[data-folded] button:not(.sb-tag){display:none}
+  #yt-sb .sb-tag{position:sticky;left:0;background:#111827;}
+  #yt-sb-panel:not([hidden]) {bottom:calc(166px + env(safe-area-inset-bottom));max-height:calc(100dvh - 188px)}
+  html[data-universe-open] #yt-sb {display:none}
   #yt-sb::-webkit-scrollbar { display: none; }
   #yt-sb .sb-tag { font-size: 9px; letter-spacing: 0.14em; color: #f1cb86; margin-right: 2px; flex-shrink: 0; }
   #yt-sb button {
@@ -102,7 +105,7 @@ const SANDBOX_HUD = `
   <div class="sb-list" id="sb-list"></div>
 </div>
 <div id="yt-sb" role="toolbar" aria-label="YUTORI visual sandbox">
-  <span class="sb-tag">SANDBOX</span>
+  <button class="sb-tag" aria-expanded="true">Sandbox</button>
   <button data-phase="dawn">Morning</button>
   <button data-phase="day">Daylight</button>
   <button data-phase="dusk">Twilight</button>
@@ -141,15 +144,27 @@ const SANDBOX_HUD = `
   hud.querySelectorAll('[data-phase]').forEach((b) => {
     b.onclick = () => pushPhase(b.dataset.phase);
   });
-  setInterval(() => {
-    if (overridePhase && !document.hidden) pushPhase(overridePhase);
-  }, 1800);
-
-  let planetOn = true;
+  const fold = hud.querySelector('.sb-tag');
+  function foldTools(value) {
+    hud.toggleAttribute('data-folded', value);
+    fold.setAttribute('aria-expanded', String(!value));
+    hud.scrollLeft = 0;
+  }
+  fold.onclick = () => foldTools(!hud.hasAttribute('data-folded'));
+  foldTools(innerWidth < 700);
+  let planetOn = true, planetOverride = false;
+  // Apply the selected scene to clock events before any scenery or text observes them.
+  document.addEventListener('skytime', e => {
+    const root=document.documentElement;
+    if (planetOverride) root.dataset.sky = planetOn ? 'cinematic' : 'natural';
+    if (!overridePhase || e.detail === PHASE_MAP[overridePhase]) return;
+    e.stopImmediatePropagation();
+    queueMicrotask(() => pushPhase(overridePhase));
+  },true);
   skyBtn.textContent = 'Planet: On';
   skyBtn.classList.add('on');
   skyBtn.onclick = () => {
-    planetOn = !planetOn;
+    planetOverride=true; planetOn = !planetOn;
     document.documentElement.dataset.sky = planetOn ? 'cinematic' : 'natural';
     skyBtn.textContent = planetOn ? 'Planet: On' : 'Planet: Off';
     skyBtn.classList.toggle('on', planetOn);

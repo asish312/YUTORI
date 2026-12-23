@@ -188,7 +188,7 @@ export function planet(c, id, x, y, r, t, phase = 0) {
 export function solarSystem(c, w, h, t) {
   const small = w <= 950,
     radius = small ? Math.min(w * 0.43, 255) : Math.min(w * 0.265, h * 0.45);
-  const x = small ? w * 0.5 : w * 0.695,
+  const x = small ? w * 0.5 : w * 0.722,
     y = small ? 125 + radius * 0.77 : h * 0.51 + 32;
   c.save();
   c.translate(x, y);
@@ -203,7 +203,16 @@ export function solarSystem(c, w, h, t) {
     c.ellipse(0, 0, a, a * 0.68, 0, 0, tau);
     c.stroke();
   }
-  glow(c, 0, 0, 112 * scale, '#ff7213ac');
+  // Fine asteroid belt between Mars and Jupiter.
+  c.fillStyle = '#ffe3b9';
+  for (let i = 0; i < 280; i++) {
+    const angle = random(i + 93) * tau + t * 0.135;
+    const d = (0.566 + random(i + 87) * 0.044) * radius;
+    c.globalAlpha = 0.16 + 0.56 * random(i + 987);
+    c.fillRect(Math.cos(angle) * d, Math.sin(angle) * d * 0.68, 1.5 * scale, 1.5 * scale);
+  }
+  c.globalAlpha = 1;
+  glow(c, 0, 0, (124 + 8 * Math.sin(t * 0.8)) * scale, '#ff7213ac');
   glow(c, 0, 0, 65 * scale, '#ffdc79');
   c.fillStyle = '#fff5d3';
   c.beginPath();
@@ -229,7 +238,7 @@ export function solarSystem(c, w, h, t) {
   for (let i = 0; i < 8; i++) {
     const a = (0.18 + i * 0.114) * radius,
       // Keep neighbouring bodies separated even during a long visit.
-      angle = positions[i] + t * 0.032 + 0.045 * Math.sin(t * 0.12 + i);
+      angle = positions[i] + t * 0.087 + 0.11 * Math.sin(t * 0.24 + i);
     const px = a * Math.cos(angle),
       py = a * 0.68 * Math.sin(angle),
       size = [8, 13, 18, 13, 43, 31, 22, 21][i] * scale;
