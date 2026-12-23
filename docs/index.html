@@ -6218,17 +6218,73 @@ select option {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.6vh, 24px);
+}
+.sanctuary[data-expanded='true'] .sanctuary-stage {
   justify-content: flex-start;
-  gap: clamp(14px, 2.6vh, 26px);
+  padding-top: calc(var(--bar) + 22px);
 }
 .sanctuary-hero {
-  gap: 8px;
-  margin-top: clamp(4px, 1.8vh, 18px);
-  max-width: min(640px, 76vw);
+  gap: 12px;
+  margin-top: 0;
+  max-width: min(620px, 82vw);
 }
 .sanctuary-hero h1 {
-  font-size: clamp(1.75rem, 3.8vw, 3rem);
+  font-size: clamp(1.9rem, 4.2vw, 3.3rem);
   letter-spacing: -0.015em;
+  color: #f4efe6 !important;
+  background: none !important;
+  -webkit-text-fill-color: #f4efe6;
+  filter: none !important;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.52);
+}
+.sanctuary-whisper {
+  margin: 0;
+  max-width: 520px;
+  font-size: clamp(0.84rem, 1.3vw, 0.94rem);
+  line-height: 1.5;
+  color: rgba(226, 224, 218, 0.78);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+  min-height: 1.5em;
+  transition: opacity 220ms ease;
+}
+.sanctuary-explore-btn {
+  margin-top: 6px;
+  min-height: 38px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 216, 186, 0.36);
+  background: rgba(10, 14, 22, 0.42);
+  color: #f4efe6;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    transform 220ms ease;
+}
+.sanctuary-explore-btn:hover,
+.sanctuary-explore-btn:focus-visible {
+  border-color: rgba(238, 222, 192, 0.76);
+  background: rgba(20, 24, 34, 0.62);
+  transform: translateY(-1px);
+  outline: none;
+}
+.sanctuary-collapsible {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.4vh, 24px);
+  width: 100%;
+  animation: yMagicReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sanctuary-collapsible[hidden] {
+  display: none;
 }
 .sanctuary-orbs {
   position: relative;
@@ -6251,29 +6307,28 @@ select option {
 }
 .sanctuary-orb {
   position: relative;
-  width: clamp(98px, 11.4vw, 118px);
-  height: clamp(98px, 11.4vw, 118px);
+  width: clamp(96px, 11vw, 114px);
+  height: clamp(96px, 11vw, 114px);
   min-height: 0;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid hsla(var(--dom-hue, 198), 75%, 78%, 0.34);
+  border: 1px solid rgba(232, 224, 208, 0.22);
   background: radial-gradient(
     circle at 32% 28%,
-    hsla(var(--dom-hue, 198), 92%, 82%, 0.28),
-    rgba(8, 15, 32, 0.56) 66%,
-    rgba(4, 8, 20, 0.72)
+    rgba(232, 224, 208, 0.14),
+    rgba(10, 14, 22, 0.46) 68%,
+    rgba(6, 9, 16, 0.62)
   );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #f4f8ff;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #f0ece4;
   display: grid;
   place-items: center;
   cursor: pointer;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.36),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 0 26px hsla(var(--dom-hue, 198), 80%, 64%, 0.22);
-  animation: orbFloat 7s ease-in-out infinite;
+    0 12px 30px rgba(0, 0, 0, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  animation: orbFloat 8s ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
   transition:
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -6282,20 +6337,19 @@ select option {
 }
 .sanctuary-orb.is-unknown {
   border-style: dashed;
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.3),
-    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  border-color: rgba(214, 218, 226, 0.22);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
 }
 .sanctuary-orb:hover,
 .sanctuary-orb:focus-visible,
 .sanctuary-orb.is-open {
   animation-play-state: paused;
-  transform: scale(1.1) translateY(-4px);
-  border-color: hsla(var(--dom-hue, 198), 92%, 82%, 0.86);
+  transform: scale(1.06) translateY(-3px);
+  border-color: rgba(238, 222, 192, 0.68);
   box-shadow:
-    0 16px 38px rgba(0, 0, 0, 0.45),
-    0 0 38px hsla(var(--dom-hue, 198), 90%, 70%, 0.46),
-    inset 0 0 16px hsla(var(--dom-hue, 198), 90%, 78%, 0.24);
+    0 16px 36px rgba(0, 0, 0, 0.45),
+    0 0 28px rgba(232, 212, 174, 0.22),
+    inset 0 0 14px rgba(238, 222, 192, 0.1);
   outline: none;
 }
 .orb-ring {
@@ -6308,13 +6362,13 @@ select option {
 }
 .orb-ring-track {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.12);
-  stroke-width: 1.5;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1.1;
 }
 .orb-ring-arc {
   fill: none;
-  stroke: hsl(var(--dom-hue, 198), 88%, 74%);
-  stroke-width: 2.2;
+  stroke: rgba(234, 216, 184, 0.85);
+  stroke-width: 1.6;
   stroke-linecap: round;
   transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -6349,17 +6403,17 @@ select option {
   width: min(360px, 90vw);
   z-index: 40;
   border-radius: 22px;
-  border: 1px solid hsla(var(--dom-hue, 198), 75%, 76%, 0.42);
-  background: rgba(6, 11, 24, 0.84);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(232, 224, 208, 0.24);
+  background: rgba(8, 12, 20, 0.9);
+  backdrop-filter: blur(28px) saturate(120%);
+  -webkit-backdrop-filter: blur(28px) saturate(120%);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.62),
-    0 0 42px hsla(var(--dom-hue, 198), 85%, 64%, 0.22);
+    0 24px 64px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(232, 212, 174, 0.08);
   padding: 16px 18px;
   display: grid;
   gap: 12px;
-  color: #f4f8ff;
+  color: #f0ece4;
   text-align: left;
   animation: yMagicReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -17836,6 +17890,14 @@ function mountProceduralField(
   const ripples = [];
   /** @type {EvidenceFlight[]} */
   const flights = [];
+  /** @type {Array<{x:number,y:number}>} */
+  const guideTrail = [];
+  let guideX = innerWidth * 0.5;
+  let guideY = innerHeight * 0.45;
+  let guideTargetX = innerWidth * 0.5;
+  let guideTargetY = innerHeight * 0.45;
+  let guideFocused = false;
+  let guideHoverEl = /** @type {HTMLElement|null} */ (null);
 
   /** @typedef {{p:WebGLProgram,u:Record<string,WebGLUniformLocation|null>}} FieldProgram */
   /** @type {FieldProgram|null} */ let bgProg = null;
@@ -17900,23 +17962,23 @@ function mountProceduralField(
          float haze = fbm(s * 1.65 + vec2(t, -t * 0.35 + uScroll * 0.3));
          float veil = fbm(s * 2.05 - vec2(t * 0.5, t * 0.4) + haze * 1.05);
          float h = clamp(vUv.y, 0.0, 1.0);
-         vec3 nightZenith = vec3(0.014, 0.022, 0.056);
-         vec3 nightHorizon = vec3(0.042, 0.068, 0.145);
-         vec3 dayZenith = vec3(0.056, 0.135, 0.28);
-         vec3 dayHorizon = vec3(0.22, 0.36, 0.52);
-         vec3 sky = mix(mix(nightHorizon, nightZenith, pow(h, 0.7)),
-                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.72);
-         float clarity = 0.76 + uSleep * 0.34;
-         vec3 colA = vec3(0.16, 0.42 + uHydration * 0.14, 0.72);
-         vec3 colB = vec3(0.56 + uNourish * 0.3, 0.24 + uNourish * 0.22, 0.62);
-         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.42 * clarity
-                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.24 * clarity;
+         vec3 nightZenith = vec3(0.018, 0.024, 0.038);
+         vec3 nightHorizon = vec3(0.055, 0.072, 0.105);
+         vec3 dayZenith = vec3(0.10, 0.18, 0.28);
+         vec3 dayHorizon = vec3(0.32, 0.42, 0.52);
+         vec3 sky = mix(mix(nightHorizon, nightZenith, pow(h, 0.72)),
+                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.78);
+         float clarity = 0.76 + uSleep * 0.24;
+         vec3 colA = vec3(0.14, 0.19, 0.28 + uHydration * 0.04);
+         vec3 colB = vec3(0.26 + uNourish * 0.08, 0.20 + uNourish * 0.06, 0.18);
+         vec3 nebula = colA * pow(smoothstep(0.36, 0.94, veil), 1.9) * 0.28 * clarity
+                     + colB * pow(smoothstep(0.40, 0.96, haze), 2.1) * 0.18 * clarity;
          float coreR = length(s - vec2(0.0, -0.02));
-         float coreGlow = exp(-coreR * coreR * 2.2) * (0.14 + uNourish * 0.12 + uSleep * 0.06);
-         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.34;
-         vec3 col = sky + nebula * (1.0 - h * 0.3) + mix(colB, colA, 0.45) * coreGlow
-                  + vec3(0.96, 0.82, 0.52) * pulseWave;
-         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.01;
+         float coreGlow = exp(-coreR * coreR * 2.4) * (0.06 + uNourish * 0.05 + uSleep * 0.04);
+         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.24;
+         vec3 col = sky + nebula * (1.0 - h * 0.3) + vec3(0.78, 0.72, 0.62) * coreGlow
+                  + vec3(0.92, 0.84, 0.68) * pulseWave;
+         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.014;
          outCol = vec4(max(col + grain, 0.0), 1.0);
        }`
     );
@@ -18034,9 +18096,30 @@ function mountProceduralField(
       cam.zoom += (targetZoom - cam.zoom) * Math.min(1, dt * 6);
       cam.tiltX += (targetTiltX - cam.tiltX) * Math.min(1, dt * 5);
       cam.tiltY += (targetTiltY - cam.tiltY) * Math.min(1, dt * 5);
+      // Guiding living wisp gently orbits what's next, or swoops straight to any hovered element
+      if (guideHoverEl && guideHoverEl.isConnected) {
+        const box = guideHoverEl.getBoundingClientRect();
+        if (box.width > 0) {
+          guideTargetX = box.left + box.width * 0.5;
+          guideTargetY = box.top + box.height * 0.5;
+        }
+      } else {
+        const fallback = root.querySelector('.sanctuary-explore-btn') || orbs[0];
+        const fbox = fallback?.getBoundingClientRect();
+        const cx = fbox && fbox.width > 0 ? fbox.left + fbox.width * 0.5 : width * 0.5;
+        const cy = fbox && fbox.height > 0 ? fbox.top + fbox.height * 0.5 : height * 0.5;
+        guideTargetX = cx + Math.cos(elapsed * 0.72) * 58;
+        guideTargetY = cy + Math.sin(elapsed * 1.15) * 20;
+      }
+      const ease = Math.min(1, dt * (guideFocused ? 8.5 : 3.2));
+      guideX += (guideTargetX - guideX) * ease;
+      guideY += (guideTargetY - guideY) * ease;
+      guideTrail.push({ x: guideX, y: guideY });
+      while (guideTrail.length > (guideFocused ? 22 : 16)) guideTrail.shift();
     } else {
       cam.zoom = 1;
       cam.tiltX = cam.tiltY = cam.pointerX = cam.pointerY = pulse = 0;
+      guideTrail.length = 0;
     }
     if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.78);
     scrollDepth = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
@@ -18113,7 +18196,10 @@ function mountProceduralField(
         cam,
         ripples,
         flights,
-        healthArc
+        healthArc,
+        quiet ? [] : guideTrail,
+        42,
+        guideFocused
       );
     }
     if (!quiet && !document.hidden) raf = requestAnimationFrame(render);
@@ -18234,6 +18320,18 @@ function mountProceduralField(
     });
   }
   root.addEventListener('enable-tilt', enableTilt, { signal: lifetime.signal });
+
+  // Connect guiding living particle directly to hovered/focused sanctuary elements
+  root.addEventListener(
+    'guide-focus',
+    (e) => {
+      const target = /** @type {CustomEvent<HTMLElement|null>} */ (e).detail;
+      guideHoverEl = target;
+      guideFocused = Boolean(target);
+      if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(render);
+    },
+    { signal: lifetime.signal }
+  );
 
   // Confirmed backend write launches a real evidence comet into the central Present water nexus
   function fireEvidenceFlight() {
@@ -18395,9 +18493,69 @@ function livingContinuum(
     replay
   );
 
-  // Subtle breathing headline directly in open sky (no heavy dashboard card!)
+  // Live 1-line Story Whisper telling you calmly what each light does & what to do next
+  const defaultStory =
+    openTasks.length > 0
+      ? openTasks.length +
+        ' open commitment' +
+        (openTasks.length === 1 ? '' : 's') +
+        ' · Hover any light to let the guide lead you.'
+      : signals.coverage.observed < signals.coverage.total
+        ? signals.coverage.observed +
+          ' of ' +
+          signals.coverage.total +
+          ' lit today · Quiet days are welcome here.'
+        : 'Everything chosen for today is recorded. Make room for life.';
+  const storyWhisper = el('p', defaultStory, 'sanctuary-whisper');
+  storyWhisper.setAttribute('aria-live', 'polite');
+
+  /** @param {HTMLElement} node @param {string} story */
+  function bindGuide(node, story) {
+    const enter = () => {
+      storyWhisper.textContent = story;
+      root.dispatchEvent(new CustomEvent('guide-focus', { detail: node }));
+    };
+    const leave = () => {
+      storyWhisper.textContent = defaultStory;
+      root.dispatchEvent(new CustomEvent('guide-focus', { detail: null }));
+    };
+    node.addEventListener('pointerenter', enter);
+    node.addEventListener('focus', enter);
+    node.addEventListener('pointerleave', leave);
+    node.addEventListener('blur', leave);
+  }
+  bindGuide(replay, 'Solar Atlas — zoom out to GrowingTogether, FINORA & Rewind.');
+
+  // Subtle breathing headline + minimal Explore trigger (starts collapsed & serene!)
   const hero = el('div', '', 'continuum-hero sanctuary-hero');
-  hero.append(meta, el('h1', snapshot.intention || 'Make room for life.'));
+  const collapsible = el('div', '', 'sanctuary-collapsible');
+  collapsible.hidden = true;
+  let expanded = false;
+  root.dataset.expanded = 'false';
+  const exploreToggle = button(
+    'Explore today',
+    () => setExpanded(!expanded),
+    'sanctuary-explore-btn'
+  );
+  exploreToggle.setAttribute('aria-expanded', 'false');
+  bindGuide(
+    exploreToggle,
+    'Unfold your life domains, timeline and quick capture — or stay in the quiet sky.'
+  );
+  function setExpanded(/** @type {boolean} */ open) {
+    expanded = open;
+    root.dataset.expanded = String(open);
+    collapsible.hidden = !open;
+    exploreToggle.setAttribute('aria-expanded', String(open));
+    exploreToggle.textContent = open ? 'Quiet view' : 'Explore today';
+    if (!open) closePopover();
+  }
+  hero.append(
+    meta,
+    el('h1', snapshot.intention || 'Make room for life.'),
+    storyWhisper,
+    exploreToggle
+  );
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
   const orbField = el('div', '', 'sanctuary-orbs');
@@ -18463,6 +18621,17 @@ function livingContinuum(
       el('small', dom.observed + '/' + dom.total, 'orb-count')
     );
     orb.append(ring, core);
+    bindGuide(
+      orb,
+      dom.observed === 0
+        ? dom.label + ' — quiet so far today. Missing is never failure; tap to log or inspect.'
+        : dom.label +
+            ' — ' +
+            dom.observed +
+            ' of ' +
+            dom.total +
+            ' recorded today. Tap to inspect or update.'
+    );
     orbs.push(orb);
     orbField.append(orb);
   });
@@ -18704,23 +18873,41 @@ function livingContinuum(
   const nexusArc = el('div', '', 'sanctuary-arc');
   nexusArc.setAttribute('role', 'navigation');
   nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
-  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {boolean} [isPresent] */
-  const bead = (label, hint, onClick, isPresent = false) => {
+  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {string} story @param {boolean} [isPresent] */
+  const bead = (label, hint, onClick, story, isPresent = false) => {
     const b = button('', onClick, 'arc-bead' + (isPresent ? ' is-present' : ''));
     b.append(el('span', '', 'arc-node'), el('strong', label), el('small', hint));
+    bindGuide(b, story);
     nexusArc.append(b);
   };
-  bead('Life Desk', openTasks.length + ' open', () => triggerWarp({ direction: 1, onPeak: desk }));
-  bead('Patterns', 'Time flight', () => triggerWarp({ direction: 1, onPeak: patterns }));
+  bead(
+    'Life Desk',
+    openTasks.length + ' open',
+    () => triggerWarp({ direction: 1, onPeak: desk }),
+    'Life Desk — ' + openTasks.length + ' open commitment(s). Choose one next step.'
+  );
+  bead(
+    'Patterns',
+    'Time flight',
+    () => triggerWarp({ direction: 1, onPeak: patterns }),
+    'Life Patterns — travel forward and back through your real recorded days.'
+  );
   bead(
     'Present',
     signals.coverage.observed + '/' + signals.coverage.total + ' lit',
     () => capture(''),
+    'Present — record what actually happened right now in 10 seconds.',
     true
   );
-  bead('Journal', 'Reflect', () => triggerWarp({ direction: 1, onPeak: journal }));
+  bead(
+    'Journal',
+    'Reflect',
+    () => triggerWarp({ direction: 1, onPeak: journal }),
+    'Journal — quiet water for honest reflection and looking back.'
+  );
   const galaxyOrb = button('', openGalaxy, 'arc-bead');
   galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', 'Solar Atlas'));
+  bindGuide(galaxyOrb, 'Galaxy — zoom out to the Solar Atlas, GrowingTogether & FINORA.');
   nexusArc.append(galaxyOrb);
 
   // Subtle compact capture strip (1 row, unobtrusive)
@@ -18770,7 +18957,12 @@ function livingContinuum(
     { signal: lifetime.signal }
   );
 
-  stage.append(hero, orbField, popover, nexusArc, quick);
+  bindGuide(
+    flowToggle,
+    "Today's Flow — peek at commitments, live Apple Health rhythm & connected worlds."
+  );
+  collapsible.append(orbField, nexusArc, quick);
+  stage.append(hero, collapsible, popover);
   root.append(edgeHandles, flowDrawer, stage);
 
   mountProceduralField(
@@ -18803,560 +18995,354 @@ const { scatter, disc, halo } = load("src/frontend/widgets/living-continuum/firs
 
 const TAU = Math.PI * 2;
 
-/** @param {number} x */
-function terrain(x) {
+/** Smooth interpolated value noise for natural geological ridgelines.
+ * @param {number} x */
+function ridgeNoise(x) {
   const n = Math.floor(x);
-  return scatter(n) + (scatter(n + 1) - scatter(n)) * (x - n);
+  const f = x - n;
+  const u = f * f * (3 - 2 * f);
+  return scatter(n) + (scatter(n + 1) - scatter(n)) * u;
 }
 
 /** @type {Path2D[]} */
-const peaks = [];
-function createRidge(/** @type {number} */ k) {
+const ridgePaths = [];
+function getRidge(/** @type {number} */ k) {
+  if (ridgePaths[k]) return ridgePaths[k];
   const path = new Path2D();
-  path.moveTo(-0.15, 0.2);
-  for (let i = 0; i <= 1440; i++) {
-    const u = i / 1440;
-    const z = u * 8 + k * 44;
+  path.moveTo(-0.2, 0.2);
+  const steps = 420;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const z = u * 6.5 + k * 37.3;
+    // Layered geological silhouette with gentle alpine saddles (no jagged cartoon teeth)
     const profile =
-      0.56 * terrain(z) +
-      0.25 * terrain(z * 2.8) +
-      0.12 * terrain(z * 8) +
-      0.05 * terrain(z * 22) +
-      0.02 * terrain(z * 73);
-    const coast = Math.pow(Math.abs(2 * u - 1), 1.9);
-    const rise = (0.1 + 0.23 * coast) * (1 - k * 0.19) * profile - 0.008 * k;
-    path.lineTo(u * 1.3 - 0.15, -Math.max(0, rise));
+      0.58 * ridgeNoise(z) +
+      0.24 * ridgeNoise(z * 2.3 + 4.1) +
+      0.11 * ridgeNoise(z * 5.7 + 9.2) +
+      0.05 * ridgeNoise(z * 13.4 + 2.7) +
+      0.02 * ridgeNoise(z * 29.1);
+    const valley = 0.28 + 0.72 * Math.pow(Math.abs(2 * u - 1), 1.55);
+    const h = (0.045 + 0.19 * valley) * (1 - k * 0.22) * profile;
+    path.lineTo(u * 1.4 - 0.2, -Math.max(0, h));
   }
-  path.lineTo(1.15, 0.2);
+  path.lineTo(1.2, 0.2);
+  ridgePaths[k] = path;
   return path;
 }
 
-/** @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} sunX @param {number} light @param {string} phase @param {CameraState} cam */
-function ridges(c, w, h, line, sunX, light, phase, cam) {
-  const scaleY = Math.min(w * 0.72, h);
-  const duskColors = [
-    ['#54416d', '#9e7c9d'],
-    ['#302952', '#644f7e'],
-    ['#161b3a', '#313763'],
-    ['#090e22', '#101830']
-  ];
-  const dayColors = [
-    ['#7595bf', '#adc5e0'],
-    ['#4f729c', '#7c9dc2'],
-    ['#2b4a70', '#486c92'],
-    ['#122742', '#1f3b5c']
-  ];
-  const nightColors = [
-    ['#20294c', '#455078'],
-    ['#141b39', '#2b345c'],
-    ['#0b1229', '#172242'],
-    ['#050a18', '#091124']
-  ];
-  const palette =
-    phase === 'day' ? dayColors : phase === 'dawn' || phase === 'dusk' ? duskColors : nightColors;
+/** Natural aerial-perspective mountain layers (soft, hazy, cinematic — zero neon outlines).
+ * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {string} phase @param {CameraState} cam */
+function drawMountains(c, w, h, line, phase, cam) {
+  const scaleY = Math.min(w * 0.65, h);
+  const tones =
+    phase === 'day'
+      ? [
+          ['#8aa6bf', '#c2d3e0'],
+          ['#63819c', '#95aec2'],
+          ['#3a546d', '#5c758c'],
+          ['#1a2b3d', '#2b3e52']
+        ]
+      : phase === 'dawn'
+        ? [
+            ['#7c788a', '#c9b3a4'],
+            ['#4d5268', '#8a7f88'],
+            ['#282e42', '#4c4e60'],
+            ['#111826', '#1c2434']
+          ]
+        : phase === 'dusk'
+          ? [
+              ['#5a5268', '#a88478'],
+              ['#353449', '#64545e'],
+              ['#1c2032', '#343242'],
+              ['#0d111d', '#161c2b']
+            ]
+          : [
+              ['#1b2538', '#303f56'],
+              ['#121a29', '#212d42'],
+              ['#0b111c', '#151e2e'],
+              ['#060a12', '#0c121e']
+            ];
+
   for (let k = 0; k < 4; k++) {
-    peaks[k] ??= createRidge(k);
-    const parallax = (k + 1) * 9;
+    const p = getRidge(k);
     c.save();
-    c.translate(cam.tiltX * parallax, line + cam.tiltY * (k + 1) * 2.5);
-    c.scale(w * (0.98 + k * 0.02), scaleY);
-    const g = c.createLinearGradient(0, -0.14, 0, 0);
-    g.addColorStop(0, palette[k][0]);
-    g.addColorStop(1, palette[k][1]);
+    c.translate(cam.tiltX * (k + 1) * 7, line + cam.tiltY * (k + 1) * 2);
+    c.scale(w * (0.98 + k * 0.015), scaleY);
+    const g = c.createLinearGradient(0, -0.18, 0, 0);
+    g.addColorStop(0, tones[k][0]);
+    g.addColorStop(1, tones[k][1]);
     c.fillStyle = g;
-    c.fill(peaks[k]);
-    if (k < 3) {
-      halo(
-        c,
-        sunX / w,
-        0,
-        0.3,
-        0.16,
-        phase === 'dusk' || phase === 'dawn'
-          ? 'rgba(255,168,108,0.22)'
-          : light > 0.45
-            ? 'rgba(205,232,255,0.16)'
-            : 'rgba(130,175,245,0.12)'
-      );
-    }
+    c.fill(p);
     c.restore();
+
+    // Soft aerial mist sheet nestled between every mountain range
+    const mistAlpha =
+      phase === 'dawn' ? 0.22 : phase === 'dusk' ? 0.14 : phase === 'day' ? 0.18 : 0.09;
+    const mistRgb =
+      phase === 'dawn'
+        ? '235,214,196'
+        : phase === 'dusk'
+          ? '216,178,162'
+          : phase === 'day'
+            ? '216,232,244'
+            : '148,172,206';
+    const mg = c.createLinearGradient(0, line - 36 + k * 8, 0, line + 4);
+    mg.addColorStop(0, 'rgba(' + mistRgb + ',0)');
+    mg.addColorStop(1, 'rgba(' + mistRgb + ',' + mistAlpha * (1 - k * 0.18) + ')');
+    c.fillStyle = mg;
+    c.fillRect(0, line - 36 + k * 8, w, 40 - k * 8);
   }
 }
 
-/** Dispersing valley mist layers (strongest in morning/dawn, subtle at twilight).
- * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t @param {number} strength */
-function valleyMist(c, w, h, line, t, strength) {
-  if (strength <= 0.02) return;
+/** Delicate, low-contrast rolling valley mist drifting horizontally.
+ * @param {Brush} c @param {number} w @param {number} line @param {number} t @param {string} phase */
+function drawMist(c, w, line, t, phase) {
+  const strength =
+    phase === 'dawn' ? 0.22 : phase === 'day' ? 0.08 : phase === 'dusk' ? 0.12 : 0.07;
+  const col = phase === 'dawn' ? '238,220,202' : phase === 'dusk' ? '210,182,172' : '198,216,234';
   c.save();
   for (let i = 0; i < 4; i++) {
-    const drift = ((t * (7 + i * 2.8) + i * w * 0.31) % (w * 1.5)) - w * 0.25;
-    const my = line - (8 + i * 14);
-    const mw = w * (0.42 + (i % 2) * 0.24);
-    const mh = 22 + i * 12;
+    const x = ((t * (5 + i * 2.1) + i * w * 0.34) % (w * 1.6)) - w * 0.3;
     halo(
       c,
-      drift,
-      my,
-      mw,
-      mh,
-      'rgba(225,236,255,' + strength * (0.09 + 0.05 * Math.sin(t * 0.25 + i)) + ')'
+      x,
+      line - 4 - i * 8,
+      w * (0.36 + (i % 2) * 0.18),
+      18 + i * 9,
+      'rgba(' + col + ',' + strength * (0.65 + 0.35 * Math.sin(t * 0.2 + i)) + ')'
     );
   }
   c.restore();
 }
 
-/** Soft drifting sunlit clouds (visible in daylight, dawn, and dusk).
+/** Soft naturalistic clouds (zero cartoon blobs).
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t @param {string} phase */
-function clouds(c, w, h, line, t, phase) {
+function drawClouds(c, w, h, line, t, phase) {
   if (phase === 'night') return;
-  const warmth =
-    phase === 'dawn' ? '255,204,174' : phase === 'dusk' ? '255,168,136' : '242,248,255';
-  const alpha = phase === 'day' ? 0.22 : 0.16;
+  const col = phase === 'dawn' ? '240,214,196' : phase === 'dusk' ? '224,182,162' : '242,246,250';
+  const alpha = phase === 'day' ? 0.18 : 0.12;
   c.save();
-  for (let i = 0; i < 6; i++) {
-    const u = (scatter(i * 19.3) + t * (0.004 + i * 0.0011)) % 1.3;
-    const cx = (u - 0.15) * w;
-    const cy = line * (0.16 + scatter(i * 7.7) * 0.38);
-    const rx = w * (0.09 + scatter(i * 3.1) * 0.09);
-    const ry = h * (0.018 + scatter(i * 4.3) * 0.02);
-    halo(c, cx, cy, rx, ry, 'rgba(' + warmth + ',' + alpha + ')');
+  for (let i = 0; i < 5; i++) {
+    const u = (scatter(i * 19.3) + t * (0.0028 + i * 0.0008)) % 1.35;
+    const cx = (u - 0.18) * w;
+    const cy = line * (0.14 + scatter(i * 7.7) * 0.36);
+    const rx = w * (0.14 + scatter(i * 3.1) * 0.12);
+    const ry = h * (0.015 + scatter(i * 4.3) * 0.016);
+    halo(c, cx, cy, rx, ry, 'rgba(' + col + ',' + alpha + ')');
     halo(
       c,
-      cx + rx * 0.38,
-      cy + ry * 0.2,
+      cx + rx * 0.32,
+      cy + ry * 0.25,
       rx * 0.65,
       ry * 0.85,
-      'rgba(' + warmth + ',' + alpha * 0.75 + ')'
-    );
-    halo(
-      c,
-      cx - rx * 0.35,
-      cy + ry * 0.28,
-      rx * 0.55,
-      ry * 0.7,
-      'rgba(' + warmth + ',' + alpha * 0.65 + ')'
+      'rgba(' + col + ',' + alpha * 0.65 + ')'
     );
   }
   c.restore();
 }
 
-/** Subtle Milky Way dust band & delicate rotating constellations at night/twilight.
+/** Long-exposure photographic night sky: understated dusty Milky Way + Kelvin pinpoint stars + rare meteor.
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t @param {number} alpha @param {CameraState} cam */
-function nightSky(c, w, h, line, t, alpha, cam) {
+function drawNightSky(c, w, h, line, t, alpha, cam) {
   if (alpha <= 0.02) return;
   c.save();
-  // Diagonal Milky Way glow band
+  // Very subtle warm-silver Milky Way band (photographic, zero purple/cyan neon!)
   c.save();
-  c.translate(w * 0.56 + cam.tiltX * 5, h * 0.3 + cam.tiltY * 3);
-  c.rotate(-0.46 + t * 0.0012);
-  halo(c, 0, 0, w * 0.62, h * 0.16, 'rgba(130,148,255,' + alpha * 0.16 + ')');
-  halo(c, -w * 0.12, h * 0.02, w * 0.32, h * 0.09, 'rgba(220,160,255,' + alpha * 0.12 + ')');
-  halo(c, w * 0.14, -h * 0.01, w * 0.28, h * 0.08, 'rgba(110,218,255,' + alpha * 0.12 + ')');
+  c.translate(w * 0.52 + cam.tiltX * 4, line * 0.42 + cam.tiltY * 2);
+  c.rotate(-0.42);
+  halo(c, 0, 0, w * 0.66, h * 0.17, 'rgba(168,184,212,' + alpha * 0.085 + ')');
+  halo(c, -w * 0.08, h * 0.012, w * 0.34, h * 0.09, 'rgba(210,198,184,' + alpha * 0.055 + ')');
+  halo(c, w * 0.04, 0, w * 0.38, h * 0.024, 'rgba(4,7,14,' + alpha * 0.38 + ')');
   c.restore();
 
-  // Delicate fixed constellation figures (hair-thin starlight lines)
-  const figs = [
-    [
-      [0.64, 0.18],
-      [0.68, 0.21],
-      [0.73, 0.19],
-      [0.75, 0.25],
-      [0.71, 0.28],
-      [0.66, 0.24]
-    ],
-    [
-      [0.24, 0.22],
-      [0.29, 0.19],
-      [0.34, 0.24],
-      [0.31, 0.3]
-    ]
-  ];
-  for (const fig of figs) {
-    c.strokeStyle = 'rgba(186,214,255,' + alpha * 0.22 + ')';
-    c.lineWidth = 0.65;
-    c.beginPath();
-    fig.forEach(([fx, fy], idx) => {
-      const x = fx * w + cam.tiltX * 7;
-      const y = fy * line + cam.tiltY * 4;
-      if (idx === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    });
-    c.stroke();
-    fig.forEach(([fx, fy], idx) => {
-      const x = fx * w + cam.tiltX * 7;
-      const y = fy * line + cam.tiltY * 4;
-      const tw = 0.72 + 0.28 * Math.sin(t * 1.4 + idx * 2.1);
-      c.globalAlpha = alpha * tw;
-      halo(c, x, y, 7, 7, 'rgba(196,226,255,0.4)');
-      disc(c, x, y, 1.35, '#fffdf7');
-    });
+  // Natural pinpoint stars with realistic color temperature
+  const count = 175;
+  for (let i = 0; i < count; i++) {
+    const x = scatter(i * 7.3) * w + cam.tiltX * (1.5 + scatter(i * 4.1) * 5);
+    const y = scatter(i * 11.7) * line * 0.96 + cam.tiltY * 2.2;
+    const mag = scatter(i * 3.9);
+    const r = mag > 0.94 ? 1.45 : mag > 0.78 ? 0.95 : 0.55;
+    const twinkle = 0.78 + 0.22 * Math.sin(t * (0.9 + mag * 1.4) + i * 3.1);
+    const temp = scatter(i * 5.7);
+    const tint = temp > 0.78 ? '#f4dfc4' : temp < 0.22 ? '#cfe0f6' : '#f4f6fa';
+    c.globalAlpha = alpha * (0.28 + mag * 0.68) * twinkle;
+    if (mag > 0.94) halo(c, x, y, 5.5, 5.5, 'rgba(232,238,248,0.28)');
+    disc(c, x, y, r, tint);
   }
   c.globalAlpha = 1;
 
-  // Rare natural shooting meteor (once every ~16s)
-  const cycle = Math.floor(t / 16);
-  const f = (t % 16) / 1.35;
-  if (f < 1 && alpha > 0.35) {
-    const x0 = w * (0.18 + scatter(cycle * 9.1) * 0.68);
-    const y0 = line * (0.08 + scatter(cycle * 4.7) * 0.28);
-    const x1 = x0 + 135 * f;
-    const y1 = y0 + 54 * f;
-    const mg = c.createLinearGradient(x1, y1, x1 - 78, y1 - 31);
-    mg.addColorStop(0, 'rgba(255,250,235,' + alpha * Math.sin(f * Math.PI) * 0.92 + ')');
-    mg.addColorStop(1, 'rgba(140,196,255,0)');
+  // Rare quiet shooting meteor (every ~22 seconds)
+  const cycle = Math.floor(t / 22);
+  const f = (t % 22) / 1.1;
+  if (f < 1 && alpha > 0.45) {
+    const x0 = w * (0.2 + scatter(cycle * 9.1) * 0.6);
+    const y0 = line * (0.08 + scatter(cycle * 4.7) * 0.24);
+    const x1 = x0 + 120 * f;
+    const y1 = y0 + 42 * f;
+    const mg = c.createLinearGradient(x1, y1, x1 - 70, y1 - 24);
+    mg.addColorStop(0, 'rgba(244,246,250,' + alpha * Math.sin(f * Math.PI) * 0.72 + ')');
+    mg.addColorStop(1, 'rgba(200,214,235,0)');
     c.strokeStyle = mg;
-    c.lineWidth = 1.45;
+    c.lineWidth = 1.0;
     c.beginPath();
     c.moveTo(x1, y1);
-    c.lineTo(x1 - 78, y1 - 31);
+    c.lineTo(x1 - 70, y1 - 24);
     c.stroke();
-    disc(c, x1, y1, 1.6, 'rgba(255,255,244,' + alpha * Math.sin(f * Math.PI) + ')');
   }
   c.restore();
 }
 
-/** Accurate illuminated Moon crescent with subtle earthshine.
+/** Understated photographic Moon crescent with natural mare shading & soft earthshine.
  * @param {Brush} c @param {number} x @param {number} y @param {number} r @param {number} illum @param {number} alpha */
 function drawMoon(c, x, y, r, illum, alpha) {
   if (alpha <= 0.04) return;
   c.save();
   c.globalAlpha = alpha;
-  halo(c, x, y, r * 4.4, r * 4.4, 'rgba(182,216,255,0.22)');
-  halo(c, x, y, r * 2.0, r * 2.0, 'rgba(220,236,255,0.34)');
-  // Earthshine base disc
+  halo(c, x, y, r * 4.2, r * 4.2, 'rgba(196,210,232,0.12)');
+  halo(c, x, y, r * 1.9, r * 1.9, 'rgba(224,232,244,0.18)');
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
-  c.fillStyle = '#182440';
+  c.fillStyle = '#121826';
   c.fill();
-  // Illuminated fraction clipped to Moon sphere
   c.save();
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
   c.clip();
-  const mg = c.createRadialGradient(x - r * 0.25, y - r * 0.2, r * 0.1, x, y, r * 1.1);
-  mg.addColorStop(0, '#fffdf4');
-  mg.addColorStop(0.62, '#dce7f7');
-  mg.addColorStop(1, '#9ab2d4');
+  const mg = c.createRadialGradient(x - r * 0.22, y - r * 0.18, r * 0.1, x, y, r * 1.05);
+  mg.addColorStop(0, '#eef1f5');
+  mg.addColorStop(0.65, '#c4ccd6');
+  mg.addColorStop(1, '#7c8796');
   c.fillStyle = mg;
-  const k = Math.max(0.02, Math.min(1, illum));
+  const k = Math.max(0.03, Math.min(1, illum));
   c.beginPath();
   c.arc(x, y, r, -Math.PI / 2, Math.PI / 2);
   c.ellipse(x, y, Math.abs(1 - 2 * k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k < 0.5);
   c.closePath();
   c.fill();
-  // Subtle lunar maria shading
-  c.globalAlpha = alpha * 0.14;
-  disc(c, x + r * 0.18, y - r * 0.12, r * 0.28, '#556988');
-  disc(c, x - r * 0.2, y + r * 0.22, r * 0.22, '#556988');
+  // Subtle lunar maria
+  c.globalAlpha = alpha * 0.18;
+  disc(c, x + r * 0.18, y - r * 0.14, r * 0.3, '#4f5866');
+  disc(c, x - r * 0.16, y + r * 0.22, r * 0.24, '#4f5866');
+  disc(c, x + r * 0.04, y + r * 0.04, r * 0.16, '#586272');
   c.restore();
   c.restore();
 }
 
-/** Procedural ringed gas giant for First Light cinematic horizon mode.
+/** Muted natural-color ringed planet (First Light mode only — subtle, never sticker-loud).
  * @param {Brush} c @param {number} x @param {number} y @param {number} r @param {number} alpha */
 function drawRingedPlanet(c, x, y, r, alpha) {
   if (alpha <= 0.04) return;
-  const tilt = -0.34;
   c.save();
   c.translate(x, y);
-  c.rotate(tilt);
+  c.rotate(-0.34);
   c.globalAlpha = alpha;
-
-  const paintRings = (/** @type {boolean} */ front) => {
-    for (let i = 0; i < 18; i++) {
-      const f = i / 18;
-      if (f > 0.58 && f < 0.67) continue; // Cassini division
-      const rr = r * (1.36 + f * 0.92);
-      const ry = rr * 0.26;
+  const drawHalfRings = (/** @type {boolean} */ front) => {
+    for (let i = 0; i < 16; i++) {
+      const f = i / 16;
+      if (f > 0.57 && f < 0.66) continue;
+      const rr = r * (1.35 + f * 0.9);
       c.beginPath();
-      c.ellipse(0, 0, rr, ry, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
+      c.ellipse(0, 0, rr, rr * 0.24, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
       c.strokeStyle =
         f < 0.25
-          ? 'rgba(204,186,158,0.22)'
+          ? 'rgba(176,166,150,0.16)'
           : f > 0.72
-            ? 'rgba(232,216,188,0.34)'
-            : 'rgba(248,224,182,0.52)';
-      c.lineWidth = Math.max(0.8, r * 0.038);
+            ? 'rgba(196,186,170,0.22)'
+            : 'rgba(218,204,182,0.34)';
+      c.lineWidth = Math.max(0.7, r * 0.036);
       c.stroke();
     }
   };
-
-  paintRings(false);
-  halo(c, 0, 0, r * 1.9, r * 1.9, 'rgba(255,216,162,0.16)');
-  const body = c.createRadialGradient(-r * 0.35, -r * 0.3, r * 0.1, 0, 0, r);
-  body.addColorStop(0, '#f4dec0');
-  body.addColorStop(0.45, '#c9a67d');
-  body.addColorStop(0.82, '#5a4d5c');
-  body.addColorStop(1, '#15192e');
+  drawHalfRings(false);
+  const body = c.createRadialGradient(-r * 0.32, -r * 0.26, r * 0.1, 0, 0, r);
+  body.addColorStop(0, '#cfc2ae');
+  body.addColorStop(0.5, '#8c7e6e');
+  body.addColorStop(0.84, '#2c2f3b');
+  body.addColorStop(1, '#0c111d');
   c.beginPath();
   c.arc(0, 0, r, 0, TAU);
   c.fillStyle = body;
   c.fill();
-  // Subtle equatorial bands
   c.save();
   c.beginPath();
   c.arc(0, 0, r, 0, TAU);
   c.clip();
-  for (let b = -3; b <= 3; b++) {
-    c.fillStyle = b % 2 === 0 ? 'rgba(255,240,210,0.09)' : 'rgba(60,42,48,0.14)';
-    c.fillRect(-r, b * r * 0.24, r * 2, r * 0.13);
+  for (let b = -2; b <= 2; b++) {
+    c.fillStyle = b % 2 === 0 ? 'rgba(232,220,202,0.06)' : 'rgba(28,28,36,0.12)';
+    c.fillRect(-r, b * r * 0.28, r * 2, r * 0.14);
   }
   c.restore();
-  paintRings(true);
+  drawHalfRings(true);
+  // Subtle planetary shadow across far rings
+  c.fillStyle = 'rgba(6, 10, 18, 0.56)';
+  c.beginPath();
+  c.moveTo(r * 0.3, -r * 0.22);
+  c.lineTo(r * 2.22, -r * 0.48);
+  c.lineTo(r * 2.1, r * 0.08);
+  c.lineTo(r * 0.42, r * 0.28);
+  c.closePath();
+  c.fill();
   c.restore();
 }
 
-/** @param {Brush} c @param {number} w @param {number} h @param {number} t @param {number} power */
-function aurora(c, w, h, t, power) {
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  for (const side of [-1, 1]) {
-    const sway = 0.08 * Math.sin(t * 0.35 + side);
-    c.save();
-    if (side === 1) {
-      c.translate(w, 0);
-      c.scale(-1, 1);
-    }
-    const hue = side === 1 ? 268 : 178;
-    for (let j = 0; j < 26; j++) {
-      const v = j / 26;
-      c.beginPath();
-      c.moveTo(-w * 0.12, h * (0.2 + side * 0.1 + v * 0.22));
-      c.bezierCurveTo(
-        w * (0.22 + v * 0.15),
-        h * (0.68 + sway),
-        w * (0.04 + v * 0.04),
-        h * (0.55 + sway),
-        w * 0.44,
-        h * (0.86 - v * 0.12)
-      );
-      c.lineWidth = j % 7 === 0 ? 0.75 : 2 + v * v * 34;
-      c.strokeStyle =
-        'hsla(' + (hue + v * 28) + ',88%,66%,' + power * (j % 7 === 0 ? 0.14 : 0.018) + ')';
-      c.stroke();
-    }
-    c.restore();
-  }
-  c.restore();
-}
-
-/** Natural wildlife: birds (dawn/dusk), butterflies (day), fireflies (dusk/night).
+/** Natural wildlife kept ultra-subtle and realistic (distant birds, tiny fireflies).
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t @param {string} phase @param {number} dust */
-function wildlife(c, w, h, line, t, phase, dust) {
+function drawLife(c, w, h, line, t, phase, dust) {
   if (!dust) return;
   c.save();
   if (phase === 'dawn' || phase === 'dusk') {
-    // Distant serene bird silhouettes gliding across horizon
     const dir = phase === 'dawn' ? 1 : -1;
-    c.strokeStyle = phase === 'dawn' ? 'rgba(28,22,44,0.58)' : 'rgba(18,14,34,0.68)';
-    c.lineWidth = 1.25;
-    for (let i = 0; i < 6; i++) {
-      const progress = ((t * (0.018 + (i % 3) * 0.004) + i * 0.14) % 1.2) - 0.1;
-      const bx = (dir > 0 ? progress : 1 - progress) * w;
-      const by = line * (0.42 + (i % 3) * 0.09) + Math.sin(t * 1.1 + i * 1.7) * 9;
-      const wing = Math.sin(t * (5.2 + i * 0.5) + i) * 4.5;
-      const span = 6 + (i % 2) * 3;
+    c.strokeStyle = phase === 'dawn' ? 'rgba(24,22,30,0.44)' : 'rgba(14,14,22,0.52)';
+    c.lineWidth = 1.05;
+    for (let i = 0; i < 5; i++) {
+      const p = ((t * (0.015 + (i % 3) * 0.003) + i * 0.17) % 1.2) - 0.1;
+      const bx = (dir > 0 ? p : 1 - p) * w;
+      const by = line * (0.48 + (i % 3) * 0.08) + Math.sin(t * 0.9 + i * 1.9) * 7;
+      const wing = Math.sin(t * (4.8 + i * 0.4) + i) * 3.6;
+      const span = 5 + (i % 2) * 2.5;
       c.beginPath();
       c.moveTo(bx - span, by + wing);
-      c.quadraticCurveTo(bx - span * 0.4, by - 2.5, bx, by);
-      c.quadraticCurveTo(bx + span * 0.4, by - 2.5, bx + span, by + wing);
+      c.quadraticCurveTo(bx - span * 0.4, by - 2, bx, by);
+      c.quadraticCurveTo(bx + span * 0.4, by - 2, bx + span, by + wing);
       c.stroke();
     }
-  }
-  if (phase === 'day') {
-    // Delicate drifting butterflies near foreground shoreline
-    for (let i = 0; i < 4; i++) {
-      const bx = w * (0.14 + ((scatter(i * 5.2) + Math.sin(t * 0.18 + i) * 0.08 + 1) % 0.72));
-      const by =
-        line + (h - line) * (0.28 + 0.25 * scatter(i * 8.1)) + Math.sin(t * 1.6 + i * 2) * 18;
-      const flap = Math.abs(Math.sin(t * 9.5 + i * 1.9));
-      c.save();
-      c.translate(bx, by);
-      c.fillStyle = i % 2 === 0 ? 'rgba(255,232,174,0.68)' : 'rgba(176,226,255,0.68)';
-      c.beginPath();
-      c.ellipse(-3 * flap, 0, 3.5 * flap + 0.6, 2.2, -0.3, 0, TAU);
-      c.ellipse(3 * flap, 0, 3.5 * flap + 0.6, 2.2, 0.3, 0, TAU);
-      c.fill();
-      c.restore();
-    }
-  }
-  if (phase === 'dusk' || phase === 'night') {
-    // Ascending bioluminescent fireflies over shoreline reeds
-    c.globalCompositeOperation = 'lighter';
-    const count = Math.round((phase === 'night' ? 24 : 16) * dust);
-    for (let i = 0; i < count; i++) {
-      const fx = scatter(i * 11.7) * w + Math.sin(t * (0.55 + scatter(i) * 0.6) + i) * 28;
-      const fy =
-        line +
-        (h - line) * (0.06 + scatter(i * 3.9) * 0.78) -
-        ((t * (5 + scatter(i * 2.1) * 7) + i * 17) % 62);
-      const glow = Math.pow(
-        0.5 + 0.5 * Math.sin(t * (1.8 + scatter(i * 6.3) * 2.2) + i * 4.1),
-        2.2
-      );
-      const col = i % 4 === 0 ? 'rgba(130,236,255,' : 'rgba(255,222,126,';
-      halo(c, fx, fy, 9 + glow * 8, 9 + glow * 8, col + glow * 0.42 + ')');
-      disc(c, fx, fy, 1.0 + glow * 1.1, col + (0.4 + glow * 0.6) + ')');
+  } else if (phase === 'night' || phase === 'dusk') {
+    // Faint warm-amber natural fireflies hovering softly above shoreline
+    const n = Math.round(11 * dust);
+    for (let i = 0; i < n; i++) {
+      const fx = scatter(i * 11.7) * w + Math.sin(t * (0.42 + scatter(i) * 0.4) + i) * 22;
+      const fy = line + (h - line) * (0.08 + scatter(i * 3.9) * 0.45) - ((t * 4 + i * 13) % 36);
+      const glow = Math.pow(0.5 + 0.5 * Math.sin(t * (1.3 + scatter(i * 6.3)) + i * 4.1), 3);
+      halo(c, fx, fy, 8, 8, 'rgba(232,206,154,' + glow * 0.28 + ')');
+      disc(c, fx, fy, 0.95, 'rgba(248,236,198,' + (0.25 + glow * 0.65) + ')');
     }
   }
   c.restore();
 }
 
-/** Wind-swaying silhouette shoreline reeds framing left & right edges for 3D depth.
- * @param {Brush} c @param {number} w @param {number} h @param {number} t @param {CameraState} cam @param {string} phase */
-function foregroundReeds(c, w, h, t, cam, phase) {
-  c.save();
-  const baseFill = phase === 'day' ? 'rgba(12,26,38,0.82)' : 'rgba(4,8,18,0.92)';
-  c.strokeStyle = baseFill;
-  c.lineCap = 'round';
-  const shiftX = cam.tiltX * 22;
-  const shiftY = cam.tiltY * 8;
-  const drawCluster = (/** @type {number} */ originX, /** @type {number} */ dir) => {
-    for (let i = 0; i < 11; i++) {
-      const x = originX + dir * (i * 11 + scatter(i * 3.7) * 8) + shiftX;
-      const height = (46 + scatter(i * 9.3) * 86) * (1 - i / 16);
-      const sway = Math.sin(t * (0.9 + scatter(i * 2.3) * 0.5) + i * 0.7) * (6 + i * 0.8);
-      c.lineWidth = 1.4 + (1 - i / 13) * 1.8;
-      c.beginPath();
-      c.moveTo(x, h + 6 + shiftY);
-      c.quadraticCurveTo(
-        x + sway * 0.5,
-        h - height * 0.5 + shiftY,
-        x + sway + dir * 10,
-        h - height + shiftY
-      );
-      c.stroke();
-      if (i % 3 === 0) {
-        c.fillStyle = phase === 'day' ? 'rgba(18,36,48,0.85)' : 'rgba(8,12,26,0.94)';
-        c.beginPath();
-        c.ellipse(x + sway + dir * 8, h - height + 10 + shiftY, 2.3, 8.5, sway * 0.018, 0, TAU);
-        c.fill();
-      }
-    }
-  };
-  drawCluster(10, 1);
-  drawCluster(w - 10, -1);
-  c.restore();
-}
-
-/** Real-day Solar Arc driven strictly by live Health_Daily_Metrics timestamps (zero invented times!).
- * @param {Brush} c @param {number} w @param {number} line @param {HealthArc|null} healthArc @param {number} t */
-function drawRealDayArc(c, w, line, healthArc, t) {
-  if (!healthArc) return;
-  const hasSteps = healthArc.hourlySteps && healthArc.hourlySteps.length > 0;
-  const hasSleep = Boolean(healthArc.sleepStart && healthArc.sleepEnd);
-  if (!hasSteps && !hasSleep) return;
-  c.save();
-  const arcW = Math.min(w * 0.72, 680);
-  const cx = w * 0.5;
-  const rX = arcW * 0.5;
-  const rY = Math.min(line * 0.34, 155);
-  const cy = line - 6;
-
-  // Ultra-subtle dashed horizon arc (24h span from 00:00 left -> 12:00 zenith -> 24:00 right)
-  c.strokeStyle = 'rgba(220,235,255,0.12)';
-  c.lineWidth = 0.8;
-  c.setLineDash([3, 6]);
-  c.beginPath();
-  c.ellipse(cx, cy, rX, rY, 0, Math.PI, TAU);
-  c.stroke();
-  c.setLineDash([]);
-
-  const hourPoint = (/** @type {number} */ hour) => {
-    const a = Math.PI + (Math.max(0, Math.min(24, hour)) / 24) * Math.PI;
-    return { x: cx + Math.cos(a) * rX, y: cy + Math.sin(a) * rY };
-  };
-  const parseHour = (/** @type {string} */ iso) => {
-    const m = iso.match(/T(\d{2}):(\d{2})/);
-    if (!m) return null;
-    return Number(m[1]) + Number(m[2]) / 60;
-  };
-  if (hasSleep) {
-    const h0 = parseHour(healthArc.sleepStart);
-    const h1 = parseHour(healthArc.sleepEnd);
-    if (h0 !== null && h1 !== null) {
-      const a0 = Math.PI + (h0 / 24) * Math.PI;
-      const a1 = Math.PI + (Math.max(h0 + 0.25, h1) / 24) * Math.PI;
-      c.strokeStyle = 'rgba(130,190,255,0.42)';
-      c.lineWidth = 2.4;
-      c.beginPath();
-      c.ellipse(cx, cy, rX, rY, 0, a0, a1);
-      c.stroke();
-    }
-  }
-  if (hasSteps) {
-    const maxS = Math.max(1, ...healthArc.hourlySteps.map((s) => s.steps));
-    for (const s of healthArc.hourlySteps) {
-      const p = hourPoint(s.hour + 0.5);
-      const ratio = s.steps / maxS;
-      const rad = 1.4 + ratio * 3.8;
-      halo(c, p.x, p.y, rad * 3.2, rad * 3.2, 'rgba(248,214,132,' + (0.14 + ratio * 0.34) + ')');
-      disc(c, p.x, p.y, rad, 'rgba(255,238,196,' + (0.45 + ratio * 0.5) + ')');
-    }
-  }
-  // Subtle walk markers when explicitly logged
-  const walkMarks = /** @type {const} */ ([
-    [healthArc.morningWalk, 7.5],
-    [healthArc.postLunchWalk, 13.5],
-    [healthArc.eveningWalk, 18.5]
-  ]);
-  for (const [val, hr] of walkMarks) {
-    if (String(val).toUpperCase() !== 'YES') continue;
-    const p = hourPoint(hr);
-    const pulse = 0.78 + 0.22 * Math.sin(t * 2.1 + hr);
-    halo(c, p.x, p.y, 11 * pulse, 11 * pulse, 'rgba(116,240,198,0.38)');
-    disc(c, p.x, p.y, 2.2, '#e8fff7');
-  }
-  c.restore();
-}
-
-/** Perspective lake water with mirrored reflections, fish, ripples & drifting lantern boat.
+/** Realistic calm lake water with smooth blended specular light (zero barcode fillRects!),
+ * quiet drifting skiff silhouette, warm lantern glint & interactive touch ripples.
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t
- * @param {LivingSignals} signals @param {number} dust @param {SkyState} sky @param {number} sunX @param {number} sunY @param {number} sunR
- * @param {number} moonX @param {number} moonY @param {number} moonR @param {number} planetX @param {number} planetY @param {number} planetR
- * @param {boolean} cinema @param {WaterRipple[]} ripples @param {CameraState} cam */
-function waterWorld(
-  c,
-  w,
-  h,
-  line,
-  t,
-  signals,
-  dust,
-  sky,
-  sunX,
-  sunY,
-  sunR,
-  moonX,
-  moonY,
-  moonR,
-  planetX,
-  planetY,
-  planetR,
-  cinema,
-  ripples,
-  cam
-) {
+ * @param {SkyState} sky @param {number} sunX @param {number} moonX @param {WaterRipple[]} ripples @param {CameraState} cam */
+function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   const phase = sky.phase;
   const lakeH = Math.max(1, h - line);
-  const warm = phase === 'dawn' || phase === 'dusk';
-  const calm = Math.max(signals.sleep.intensity, signals.hydration.intensity);
-  const warmth = Math.max(signals.movement.intensity, signals.nourishment.intensity);
-  const sea = c.createLinearGradient(0, line, 0, h);
+  // Subtle atmospheric water tint (deep natural lake, zero saturated neon)
+  const wGrad = c.createLinearGradient(0, line, 0, h);
   if (phase === 'day') {
-    sea.addColorStop(0, '#5a94c2');
-    sea.addColorStop(0.28, '#2b5e8c');
-    sea.addColorStop(1, '#091f38');
-  } else if (warm) {
-    sea.addColorStop(0, '#724d6c');
-    sea.addColorStop(0.22, '#282c54');
-    sea.addColorStop(1, '#050a1c');
+    wGrad.addColorStop(0, 'rgba(92,126,154,0.42)');
+    wGrad.addColorStop(1, 'rgba(12,24,38,0.72)');
+  } else if (phase === 'dawn') {
+    wGrad.addColorStop(0, 'rgba(138,118,114,0.34)');
+    wGrad.addColorStop(1, 'rgba(12,18,28,0.78)');
+  } else if (phase === 'dusk') {
+    wGrad.addColorStop(0, 'rgba(116,86,86,0.34)');
+    wGrad.addColorStop(1, 'rgba(9,13,24,0.82)');
   } else {
-    sea.addColorStop(0, '#1e3058');
-    sea.addColorStop(0.26, '#0f1b38');
-    sea.addColorStop(1, '#030612');
+    wGrad.addColorStop(0, 'rgba(24,36,56,0.28)');
+    wGrad.addColorStop(1, 'rgba(4,7,14,0.78)');
   }
-  c.fillStyle = sea;
+  c.fillStyle = wGrad;
   c.fillRect(0, line, w, lakeH);
 
   c.save();
@@ -19364,322 +19350,207 @@ function waterWorld(
   c.rect(0, line, w, lakeH);
   c.clip();
 
-  // Shoreline mist band
-  const mist = c.createLinearGradient(0, line, 0, line + lakeH * 0.34);
-  mist.addColorStop(
-    0,
-    warm
-      ? 'rgba(255,184,132,0.18)'
-      : phase === 'day'
-        ? 'rgba(220,242,255,0.22)'
-        : 'rgba(130,170,224,0.12)'
-  );
-  mist.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = mist;
-  c.fillRect(0, line, w, lakeH * 0.34);
+  // Soft vertical moonlight / sunlight column blended smoothly (zero blocky rectangles!)
+  const colX = phase === 'night' ? moonX : sunX;
+  const colRgb =
+    phase === 'night' ? '210,224,242' : phase === 'day' ? '234,244,252' : '242,202,162';
+  const refGrad = c.createLinearGradient(colX, line, colX, line + lakeH * 0.78);
+  refGrad.addColorStop(0, 'rgba(' + colRgb + ',' + (phase === 'night' ? 0.16 : 0.24) + ')');
+  refGrad.addColorStop(1, 'rgba(' + colRgb + ',0)');
+  c.fillStyle = refGrad;
+  c.beginPath();
+  c.moveTo(colX - 24, line);
+  c.lineTo(colX + 24, line);
+  c.lineTo(colX + 108, h);
+  c.lineTo(colX - 108, h);
+  c.closePath();
+  c.fill();
 
-  // Rippled reflection columns for Sun, Moon, and Ringed Planet
-  const reflectColumn = (
-    /** @type {number} */ rx,
-    /** @type {number} */ ry,
-    /** @type {number} */ rr,
-    /** @type {string} */ color,
-    /** @type {number} */ strength
-  ) => {
-    if (strength <= 0.02 || ry > line + 8) return;
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const dist = Math.max(0.1, (line - ry) / Math.max(line, 1));
-    const slices = 22;
-    for (let i = 0; i < slices; i++) {
-      const f = i / slices;
-      const y = line + 4 + f * lakeH * (0.42 + dist * 0.35);
-      const wave = Math.sin(t * 2.1 + i * 0.92) * (2.5 + f * 12);
-      const rw = Math.max(4, rr * (1.2 + f * 3.8));
-      c.globalAlpha = (1 - f * 0.86) * strength * (0.55 + 0.45 * Math.sin(t * 1.7 + i * 1.4));
-      c.fillStyle = color;
-      c.fillRect(rx + wave - rw * 0.5, y, rw, 1.0 + f * 1.8);
-    }
-    c.restore();
-  };
+  // Ultra-fine tapered organic wave crests (looks like real rippling glass water)
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 42; i++) {
+    const d = Math.pow(scatter(i * 13.7), 1.6);
+    const wy = line + 3 + d * (lakeH - 6);
+    const drift = Math.sin(t * (0.48 + d * 0.4) + i * 2.3) * 18;
+    const isLightCol = i % 2 === 0;
+    const wx = isLightCol
+      ? colX + (scatter(i * 5.9) - 0.5) * (40 + d * 170) + drift * 0.4
+      : (((scatter(i * 7.1) * w + drift) % w) + w) % w;
+    const len = 10 + d * (36 + scatter(i * 3.1) * 44);
+    const alpha =
+      (isLightCol ? 0.16 : 0.045) * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 4.2)) * (0.4 + d * 0.6);
+    const lg = c.createLinearGradient(wx - len, wy, wx + len, wy);
+    lg.addColorStop(0, 'rgba(' + colRgb + ',0)');
+    lg.addColorStop(0.5, 'rgba(' + colRgb + ',' + alpha + ')');
+    lg.addColorStop(1, 'rgba(' + colRgb + ',0)');
+    c.strokeStyle = lg;
+    c.lineWidth = 0.75 + d * 0.85;
+    c.beginPath();
+    c.moveTo(wx - len, wy);
+    c.lineTo(wx + len, wy);
+    c.stroke();
+  }
+  c.globalCompositeOperation = 'source-over';
 
-  if (phase !== 'night') {
-    reflectColumn(sunX, sunY, sunR, warm ? '#ffd49c' : '#e6f6ff', warm ? 0.48 : 0.36);
-  }
-  if (phase === 'night' || phase === 'dusk' || (sky.moon?.up && sky.moon.up > 0)) {
-    reflectColumn(moonX, moonY, moonR, '#d8e8ff', phase === 'night' ? 0.38 : 0.16);
-  }
-  if (cinema) {
-    reflectColumn(planetX, planetY, planetR * 0.9, '#f2d4a8', 0.22);
-  }
-
-  // Horizontal drifting water shimmer glints
-  if (dust) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const shimmerCount = Math.round(78 * dust);
-    const accentHue = warmth >= calm && warmth > 0 ? 38 : warm ? 32 : 204;
-    for (let i = 0; i < shimmerCount; i++) {
-      const depth = Math.pow(scatter(i * 11.3), 1.7);
-      const y = line + 4 + depth * (lakeH - 8);
-      const drift = Math.sin(t * (0.42 + scatter(i * 2.9) * 0.6) + i * 3.1) * (12 + depth * 28);
-      const x = (((scatter(i * 7.1) * w + drift) % w) + w) % w;
-      const len = 3 + depth * (14 + scatter(i * 5.7) * 24);
-      const thick = 0.5 + depth * 0.95;
-      const flicker = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.45 + i * 4.7));
-      c.globalAlpha = (0.08 + (warmth + calm) * 0.11) * flicker * (0.32 + depth * 0.68);
-      c.fillStyle = 'hsl(' + (i % 3 === 0 ? 40 : accentHue) + ',88%,82%)';
-      c.fillRect(x - len / 2, y, len, thick);
-    }
-    c.restore();
-  }
-
-  // Pointer / touch interactive water ripples
+  // Interactive pointer / touch water ripples
   for (let i = ripples.length - 1; i >= 0; i--) {
     const rp = ripples[i];
     const age = t - rp.born;
-    if (age > 2.2 || age < 0) continue;
+    if (age < 0 || age > 2.2) continue;
     const p = age / 2.2;
-    const rr = 12 + p * 66;
-    c.strokeStyle = 'rgba(220,242,255,' + (1 - p) * 0.34 + ')';
-    c.lineWidth = 1.0 - p * 0.5;
+    const rr = 14 + p * 72;
+    c.strokeStyle = 'rgba(218,228,242,' + (1 - p) * 0.24 + ')';
+    c.lineWidth = 0.85 - p * 0.45;
     c.beginPath();
-    c.ellipse(rp.x, Math.max(line + 4, rp.y), rr, rr * 0.24, 0, 0, TAU);
+    c.ellipse(rp.x, Math.max(line + 4, rp.y), rr, rr * 0.2, 0, 0, TAU);
     c.stroke();
   }
 
-  // Underwater fish silhouettes + gentle surface rise rings
-  const sBase = Math.max(0.72, Math.min(1.22, Math.min(w / 1100, h / 720)));
-  for (let f = 0; f < 4; f++) {
-    const dir = f % 2 === 0 ? 1 : -1;
-    const speed = 10 + f * 3.2;
-    const travel = ((t * speed + f * 230) % (w + 180)) - 90;
-    const fx = dir > 0 ? travel : w - travel;
-    const fy = line + lakeH * (0.52 + f * 0.11) + Math.sin(t * 0.72 + f * 2.1) * 5;
-    const wag = Math.sin(t * (3.2 + f * 0.6) + f) * 2.6;
-    const fLen = (8.5 + f * 1.6) * sBase;
-    c.save();
-    c.translate(fx, fy);
-    c.scale(dir, 1);
-    c.globalAlpha = phase === 'day' ? 0.34 : 0.22;
-    c.fillStyle = f % 2 === 1 ? '#ffd8a8' : '#8ed6ee';
+  // Quiet wooden skiff drifting calmly across the lake with understated bow lantern
+  const s = Math.max(0.72, Math.min(1.08, Math.min(w / 1150, h / 760)));
+  const bx = w * 0.6 + Math.sin(t * 0.036) * (w * 0.16) + cam.tiltX * 10;
+  const by = line + lakeH * 0.48 + Math.sin(t * 0.7) * 1.4 + cam.tiltY * 2;
+  const lanternOn = phase !== 'day';
+  if (lanternOn) {
+    const lp = 0.86 + 0.14 * Math.sin(t * 2.6);
+    const lrg = c.createLinearGradient(bx - 26 * s, by + 4 * s, bx - 26 * s, by + lakeH * 0.36);
+    lrg.addColorStop(0, 'rgba(242,202,138,' + 0.26 * lp + ')');
+    lrg.addColorStop(1, 'rgba(242,202,138,0)');
+    c.fillStyle = lrg;
     c.beginPath();
-    c.moveTo(fLen, 0);
-    c.quadraticCurveTo(fLen * 0.1, -3.1 * sBase, -fLen * 0.55, wag * 0.25);
-    c.lineTo(-fLen * 1.05, -2.5 * sBase + wag);
-    c.lineTo(-fLen * 0.85, wag * 0.5);
-    c.lineTo(-fLen * 1.05, 2.5 * sBase + wag);
-    c.lineTo(-fLen * 0.55, wag * 0.25);
-    c.quadraticCurveTo(fLen * 0.1, 3.1 * sBase, fLen, 0);
+    c.moveTo(bx - 30 * s, by + 4 * s);
+    c.lineTo(bx - 22 * s, by + 4 * s);
+    c.lineTo(bx - 12 * s, by + lakeH * 0.36);
+    c.lineTo(bx - 40 * s, by + lakeH * 0.36);
     c.closePath();
     c.fill();
-    c.restore();
-    const rp = (t * 0.19 + f * 0.29) % 1;
-    if (rp < 0.42) {
-      const rr = (rp / 0.42) * 19 * sBase;
-      c.globalAlpha = (1 - rp / 0.42) * 0.18;
-      c.strokeStyle = '#d4ebff';
-      c.lineWidth = 0.75;
+  }
+  c.save();
+  c.translate(bx, by);
+  c.scale(s, s);
+  c.fillStyle = '#070b14';
+  c.beginPath();
+  c.moveTo(-34, -5);
+  c.quadraticCurveTo(-18, -1.5, 0, -1.2);
+  c.quadraticCurveTo(18, -1.5, 32, -4);
+  c.quadraticCurveTo(22, 4.5, 0, 5);
+  c.quadraticCurveTo(-22, 4.5, -34, -5);
+  c.closePath();
+  c.fill();
+  // Quiet seated silhouette
+  c.beginPath();
+  c.ellipse(2, -10, 6.5, 8.5, 0.08, 0, TAU);
+  c.fill();
+  c.beginPath();
+  c.arc(2.5, -19.5, 3.6, 0, TAU);
+  c.fill();
+  if (lanternOn) {
+    const lp = 0.88 + 0.12 * Math.sin(t * 2.9);
+    halo(c, -26, -8, 16 * lp, 14 * lp, 'rgba(244,204,136,0.32)');
+    disc(c, -26, -8, 1.8, '#fff6df');
+  }
+  c.restore();
+  c.restore();
+}
+
+/** Real-day subtle horizon arc driven strictly by live Health_Daily_Metrics timestamps.
+ * @param {Brush} c @param {number} w @param {number} line @param {HealthArc|null} healthArc */
+function drawRealDayArc(c, w, line, healthArc) {
+  if (!healthArc) return;
+  const hasSteps = healthArc.hourlySteps && healthArc.hourlySteps.length > 0;
+  const hasSleep = Boolean(healthArc.sleepStart && healthArc.sleepEnd);
+  if (!hasSteps && !hasSleep) return;
+  c.save();
+  const rX = Math.min(w * 0.34, 320);
+  const rY = Math.min(line * 0.28, 125);
+  const cx = w * 0.5;
+  const cy = line - 4;
+  c.strokeStyle = 'rgba(218,226,238,0.08)';
+  c.lineWidth = 0.7;
+  c.beginPath();
+  c.ellipse(cx, cy, rX, rY, 0, Math.PI, TAU);
+  c.stroke();
+  const parseHour = (/** @type {string} */ iso) => {
+    const m = iso.match(/T(\d{2}):(\d{2})/);
+    return m ? Number(m[1]) + Number(m[2]) / 60 : null;
+  };
+  if (hasSleep) {
+    const h0 = parseHour(healthArc.sleepStart);
+    const h1 = parseHour(healthArc.sleepEnd);
+    if (h0 !== null && h1 !== null) {
+      c.strokeStyle = 'rgba(182,204,232,0.32)';
+      c.lineWidth = 1.6;
       c.beginPath();
-      c.ellipse(fx, fy - 2, rr, rr * 0.22, 0, 0, TAU);
+      c.ellipse(
+        cx,
+        cy,
+        rX,
+        rY,
+        0,
+        Math.PI + (h0 / 24) * Math.PI,
+        Math.PI + (Math.max(h0 + 0.25, h1) / 24) * Math.PI
+      );
       c.stroke();
     }
   }
-  c.globalAlpha = 1;
-
-  // Quiet wooden skiff drifting smoothly across the lake
-  const bx = w * 0.56 + Math.sin(t * 0.045) * (w * 0.2) + cam.tiltX * 14;
-  const by = line + lakeH * 0.42 + Math.sin(t * 0.85) * 1.8 + cam.tiltY * 3;
-  const tilt = Math.sin(t * 0.62 + 0.4) * 0.024;
-  const lanternX = bx - 30 * sBase;
-  const lanternBoost = phase === 'day' ? 0.12 : warm ? 0.86 : 1.18;
-  if (lanternBoost > 0.15) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    for (let r = 0; r < 18; r++) {
-      const f = r / 18;
-      const ry = by + 5 * sBase + f * lakeH * 0.48;
-      const wave = Math.sin(t * 1.9 + r * 0.95) * (2.5 + f * 7);
-      const rw = (5 + f * 19 + Math.sin(t * 2.4 + r * 1.3) * 3) * sBase;
-      c.globalAlpha = (1 - f) * (0.34 + 0.1 * Math.sin(t * 2.8 + r)) * lanternBoost;
-      c.fillStyle = r % 3 === 0 ? '#fff0c4' : '#ffbf6e';
-      c.fillRect(lanternX + wave - rw / 2, ry, rw, (1.2 + f * 1.4) * sBase);
+  if (hasSteps) {
+    const maxS = Math.max(1, ...healthArc.hourlySteps.map((s) => s.steps));
+    for (const s of healthArc.hourlySteps) {
+      const a = Math.PI + ((s.hour + 0.5) / 24) * Math.PI;
+      const ratio = s.steps / maxS;
+      const px = cx + Math.cos(a) * rX;
+      const py = cy + Math.sin(a) * rY;
+      halo(
+        c,
+        px,
+        py,
+        4 + ratio * 6,
+        4 + ratio * 6,
+        'rgba(234,212,174,' + (0.12 + ratio * 0.26) + ')'
+      );
+      disc(c, px, py, 1.1 + ratio * 1.9, 'rgba(246,232,204,' + (0.4 + ratio * 0.5) + ')');
     }
-    c.restore();
   }
-  for (let k = 0; k < 3; k++) {
-    const wp = (t * 0.24 + k / 3) % 1;
-    c.globalAlpha = (1 - wp) * 0.18;
-    c.strokeStyle = '#d9e6ff';
-    c.lineWidth = 0.8;
-    c.beginPath();
-    c.ellipse(
-      bx + wp * 18 * sBase,
-      by + 3 * sBase,
-      (38 + wp * 46) * sBase,
-      (3 + wp * 4) * sBase,
-      0,
-      0,
-      TAU
-    );
-    c.stroke();
-  }
-  c.globalAlpha = 0.34;
-  c.fillStyle = '#03060f';
-  c.beginPath();
-  c.ellipse(bx, by + 6 * sBase, 36 * sBase, 4.2 * sBase, 0, 0, TAU);
-  c.fill();
-  c.globalAlpha = 1;
-
-  c.save();
-  c.translate(bx, by);
-  c.rotate(tilt);
-  c.scale(sBase, sBase);
-  c.strokeStyle = '#141926';
-  c.lineWidth = 1.6;
-  c.beginPath();
-  c.moveTo(8, -2);
-  c.lineTo(38, 6.5);
-  c.stroke();
-  // Quiet seated silhouette
-  c.fillStyle = '#0b101d';
-  c.beginPath();
-  c.moveTo(-2, -1);
-  c.quadraticCurveTo(-4, -14, 1, -18);
-  c.quadraticCurveTo(6, -18, 8, -14);
-  c.quadraticCurveTo(11, -10, 10, -1);
-  c.closePath();
-  c.fill();
-  c.beginPath();
-  c.arc(4.2, -22.2, 4.2, 0, TAU);
-  c.fill();
-  c.beginPath();
-  c.ellipse(3.6, -24.8, 9.5, 1.9, -0.1, 0, TAU);
-  c.fill();
-  c.beginPath();
-  c.moveTo(-1, -25.2);
-  c.quadraticCurveTo(3.6, -30.5, 8.2, -25.2);
-  c.closePath();
-  c.fill();
-  // Slender hull
-  c.fillStyle = '#080c18';
-  c.beginPath();
-  c.moveTo(-36, -6.5);
-  c.quadraticCurveTo(-22, -2.5, 0, -2);
-  c.quadraticCurveTo(22, -2.5, 34, -5);
-  c.quadraticCurveTo(26, 4.5, 8, 5.2);
-  c.quadraticCurveTo(-18, 5.4, -36, -6.5);
-  c.closePath();
-  c.fill();
-  c.strokeStyle = warm ? 'rgba(255,205,138,0.34)' : 'rgba(170,206,255,0.24)';
-  c.lineWidth = 0.95;
-  c.beginPath();
-  c.moveTo(-36, -6.5);
-  c.quadraticCurveTo(-22, -2.5, 0, -2);
-  c.quadraticCurveTo(22, -2.5, 34, -5);
-  c.stroke();
-  // Lantern post & glowing bow lantern
-  c.strokeStyle = '#151b2b';
-  c.lineWidth = 1.1;
-  c.beginPath();
-  c.moveTo(-30, -4.5);
-  c.quadraticCurveTo(-30.5, -13.5, -28.5, -13.5);
-  c.lineTo(-30, -9.5);
-  c.stroke();
-  if (lanternBoost > 0.15) {
-    const lp = 0.85 + 0.15 * Math.sin(t * 3.1);
-    halo(
-      c,
-      -30,
-      -9.5,
-      24 * lp,
-      20 * lp,
-      'rgba(255,190,104,' + 0.42 * Math.min(1, lanternBoost) + ')'
-    );
-    halo(
-      c,
-      -30,
-      -9.5,
-      8 * lp,
-      8 * lp,
-      'rgba(255,232,168,' + 0.85 * Math.min(1, lanternBoost) + ')'
-    );
-    disc(c, -30, -9.5, 2.2, '#fff9e6');
-  }
-  c.restore();
   c.restore();
 }
 
-/** Delicate luminous arcs connecting hovered/observed domain orbs & pointer constellations.
- * @param {Brush} c @param {number} w @param {number} h @param {number} t
- * @param {LivingSignals} signals @param {HTMLElement[]} orbs @param {number} dust @param {CameraState} cam */
-function currents(c, w, h, t, signals, orbs, dust, cam) {
-  if (!dust) return;
-  const active = orbs.findIndex((el) => el.matches(':hover,:focus-visible,.is-open'));
-  const choices = signals.domains.flatMap((dom, i) => (dom.observed ? [i] : []));
-  const nexusX = w * 0.5;
-  const nexusY = h * 0.83;
-
+/** Delicate guiding living light mote (calm warm-ivory firefly with silky fading trail).
+ * Swoops straight to hovered/focused UI elements to guide the user through the world.
+ * @param {Brush} c @param {Array<{x:number,y:number}>} trail @param {number} t @param {boolean} focused */
+function drawGuideWisp(c, trail, t, focused) {
+  if (!trail.length) return;
+  const head = trail[trail.length - 1];
   c.save();
   c.globalCompositeOperation = 'lighter';
-
-  // Soft constellation tether lines linking observed orbs down to the Present nexus
-  for (let i = 0; i < orbs.length; i++) {
-    const dom = signals.domains[i];
-    if (!dom || (!dom.observed && i !== active)) continue;
-    const box = orbs[i].getBoundingClientRect();
-    if (box.width === 0 || box.bottom < 0 || box.top > h) continue;
-    const ox = box.left + box.width * 0.5;
-    const oy = box.top + box.height * 0.5;
-    const color = 'hsl(' + dom.hue + ',92%,76%)';
-    const strength = i === active ? 0.65 : 0.22;
-    const cx = (ox + nexusX) * 0.5 + Math.sin(t * 0.5 + i) * 32;
-    const cy = Math.max(oy, nexusY) - Math.abs(ox - nexusX) * 0.14;
-    c.strokeStyle = color;
-    c.globalAlpha = strength;
-    c.lineWidth = i === active ? 1.25 : 0.75;
-    c.beginPath();
-    c.moveTo(ox, oy);
-    c.quadraticCurveTo(cx, cy, nexusX, nexusY);
-    c.stroke();
-
-    // Flowing evidence bead along active/rotating filament
-    const isFeatured =
-      i === active || (choices.length && i === choices[Math.floor(t * 0.35) % choices.length]);
-    if (isFeatured) {
-      const u = (t * 0.45 + i * 0.17) % 1;
-      const bx = (1 - u) * (1 - u) * ox + 2 * (1 - u) * u * cx + u * u * nexusX;
-      const by = (1 - u) * (1 - u) * oy + 2 * (1 - u) * u * cy + u * u * nexusY;
-      c.globalAlpha = strength * 1.4;
-      halo(c, bx, by, 14, 14, color);
-      disc(c, bx, by, 2.0, '#fffdf4');
-    }
+  for (let i = 0; i < trail.length - 1; i++) {
+    const u = (i + 1) / trail.length;
+    const p = trail[i];
+    c.globalAlpha = u * (focused ? 0.52 : 0.28);
+    halo(c, p.x, p.y, 2 + u * 7, 2 + u * 7, 'rgba(240,218,176,0.65)');
+    disc(c, p.x, p.y, 0.5 + u * 1.25, '#fffaf0');
   }
-
-  // Pointer-reactive celestial particle halo & tether
-  if (cam.pointerActive) {
-    const px = (cam.pointerX * 0.5 + 0.5) * w;
-    const py = (0.5 - cam.pointerY * 0.5) * h;
-    halo(c, px, py, 95, 95, 'rgba(170,218,255,0.09)');
-    for (let i = 0; i < orbs.length; i++) {
-      const box = orbs[i].getBoundingClientRect();
-      const ox = box.left + box.width * 0.5;
-      const oy = box.top + box.height * 0.5;
-      const d = Math.hypot(ox - px, oy - py);
-      if (d < 210) {
-        c.strokeStyle = 'rgba(255,232,178,' + (1 - d / 210) * 0.28 + ')';
-        c.lineWidth = 0.7;
-        c.beginPath();
-        c.moveTo(px, py);
-        c.lineTo(ox, oy);
-        c.stroke();
-      }
-    }
+  const breath = 0.9 + 0.1 * Math.sin(t * 3.1);
+  c.globalAlpha = focused ? 0.96 : 0.78;
+  halo(
+    c,
+    head.x,
+    head.y,
+    (focused ? 28 : 19) * breath,
+    (focused ? 28 : 19) * breath,
+    'rgba(240,214,168,0.42)'
+  );
+  disc(c, head.x, head.y, focused ? 2.8 : 2.1, '#fffdf6');
+  if (focused) {
+    c.strokeStyle = 'rgba(240,218,176,0.42)';
+    c.lineWidth = 0.85;
+    c.beginPath();
+    c.arc(head.x, head.y, 12 + Math.sin(t * 2.8) * 2.4, 0, TAU);
+    c.stroke();
   }
   c.restore();
 }
 
-/** Confirmed backend write launches a comet arc into the central Present water nexus.
+/** Confirmed backend write launches a calm champagne-gold evidence arc into the Present nexus.
  * @param {Brush} c @param {number} t @param {EvidenceFlight[]} flights */
 function drawFlights(c, t, flights) {
   if (!flights.length) return;
@@ -19688,83 +19559,68 @@ function drawFlights(c, t, flights) {
   for (let i = flights.length - 1; i >= 0; i--) {
     const fl = flights[i];
     const age = t - fl.born;
-    const dur = 1.35;
+    const dur = 1.4;
     if (age < 0 || age > dur) continue;
     const u = age / dur;
-    const eased = 1 - Math.pow(1 - u, 3);
+    const e = 1 - Math.pow(1 - u, 3);
     const mx = (fl.sx + fl.tx) * 0.5;
-    const my = Math.min(fl.sy, fl.ty) - 95;
-    const col = 'hsl(' + fl.hue + ',96%,78%)';
-    // Glowing trail
-    for (let k = 0; k < 18; k++) {
-      const v = Math.max(0, eased - k * 0.024);
+    const my = Math.min(fl.sy, fl.ty) - 80;
+    for (let k = 0; k < 16; k++) {
+      const v = Math.max(0, e - k * 0.025);
       const px = (1 - v) * (1 - v) * fl.sx + 2 * (1 - v) * v * mx + v * v * fl.tx;
       const py = (1 - v) * (1 - v) * fl.sy + 2 * (1 - v) * v * my + v * v * fl.ty;
-      const fade = (1 - k / 18) * (1 - Math.max(0, (u - 0.85) / 0.15));
-      c.globalAlpha = fade * 0.85;
-      halo(c, px, py, (1 - k / 22) * 14, (1 - k / 22) * 14, col);
-      disc(c, px, py, (1 - k / 22) * 2.8, '#fffdf4');
-    }
-    // Arrival water burst
-    if (u > 0.72) {
-      const b = (u - 0.72) / 0.28;
-      c.globalAlpha = (1 - b) * 0.75;
-      c.strokeStyle = col;
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.ellipse(fl.tx, fl.ty, 12 + b * 88, 4 + b * 22, 0, 0, TAU);
-      c.stroke();
+      const fade = (1 - k / 16) * (1 - Math.max(0, (u - 0.85) / 0.15));
+      c.globalAlpha = fade * 0.72;
+      halo(c, px, py, (1 - k / 20) * 11, (1 - k / 20) * 11, 'rgba(240,214,168,0.6)');
+      disc(c, px, py, (1 - k / 20) * 2.1, '#fffdf4');
     }
   }
   c.restore();
 }
 
-/** Main frame renderer for YUTORI's 4-Phase Living Sanctuary.
+/** Restrained natural-light renderer for YUTORI's Living Sanctuary.
  * @param {Brush} c @param {number} w @param {number} h @param {number} time
- * @param {SkyState} sky @param {LivingSignals} signals @param {HTMLElement[]} orbs
+ * @param {SkyState} sky @param {LivingSignals} _signals @param {HTMLElement[]} _orbs
  * @param {number} dust @param {number} depth @param {number} pulse
- * @param {CameraState} cam @param {WaterRipple[]} ripples @param {EvidenceFlight[]} flights @param {HealthArc|null} healthArc */
+ * @param {CameraState} cam @param {WaterRipple[]} ripples @param {EvidenceFlight[]} flights @param {HealthArc|null} healthArc
+ * @param {Array<{x:number,y:number}>} [guideTrail] @param {number} [_guideHue] @param {boolean} [guideFocused] */
 function landscape(
   c,
   w,
   h,
   time,
   sky,
-  signals,
-  orbs,
+  _signals,
+  _orbs,
   dust,
   depth,
   pulse,
   cam,
   ripples,
   flights,
-  healthArc
+  healthArc,
+  guideTrail = [],
+  _guideHue = 42,
+  guideFocused = false
 ) {
   const prefs = document.documentElement.dataset;
   const cinema = prefs.sky === 'cinematic';
   const phase = sky.phase || 'night';
-  const daylight = sky.daylight;
-  const warm = phase === 'dawn' || phase === 'dusk';
-  const light = cinema ? Math.max(0.22, daylight * 0.75) : daylight;
-
-  const line = h * (0.76 - depth * 0.055) + cam.tiltY * 4;
+  const line = h * (0.74 - depth * 0.05) + cam.tiltY * 3;
   const sunX =
-    sky.sun && !sky.illustrative
-      ? w * Math.max(0.08, Math.min(0.92, sky.sun.x))
-      : w * (w < 760 ? 0.14 : 0.18 + daylight * 0.22);
+    sky.sun && !sky.illustrative ? w * Math.max(0.1, Math.min(0.9, sky.sun.x)) : w * 0.22;
   const sunY =
     phase === 'night'
-      ? line + 40
-      : line - Math.min(w * 0.72, h) * (0.06 + light * 0.28) + cam.tiltY * 6;
-  const sunR = Math.min(w * 0.032, h * 0.028);
-
+      ? line + 45
+      : line - Math.min(w * 0.65, h) * (0.04 + sky.daylight * 0.34) + cam.tiltY * 4;
+  const sunR = Math.min(w * 0.026, h * 0.024);
   const moonX =
-    sky.moon && !sky.illustrative ? w * Math.max(0.76, Math.min(0.88, sky.moon.x)) : w * 0.85;
-  const moonY = h * 0.265 + cam.tiltY * 5;
-  const moonR = Math.min(w * 0.025, h * 0.029, 25);
-  const planetX = w * 0.14 + cam.tiltX * 6;
-  const planetY = h * 0.255 + cam.tiltY * 4;
-  const planetR = Math.min(w * 0.038, h * 0.045, 38);
+    sky.moon && !sky.illustrative ? w * Math.max(0.74, Math.min(0.88, sky.moon.x)) : w * 0.84;
+  const moonY = h * 0.26 + cam.tiltY * 4;
+  const moonR = Math.min(w * 0.022, h * 0.025, 22);
+  const planetX = w * 0.14 + cam.tiltX * 4;
+  const planetY = h * 0.24 + cam.tiltY * 3;
+  const planetR = Math.min(w * 0.032, h * 0.038, 32);
 
   const wind = prefs.organic === 'false' ? 0 : time;
   const water = prefs.water === 'false' ? 0 : time;
@@ -19772,143 +19628,74 @@ function landscape(
   c.clearRect(0, 0, w, h);
   c.save();
 
-  // Gentle pinch-to-zoom camera transform around the horizon center
   if (Math.abs(cam.zoom - 1) > 0.002) {
-    c.translate(w * 0.5, h * 0.56);
+    c.translate(w * 0.5, h * 0.55);
     c.scale(cam.zoom, cam.zoom);
-    c.translate(-w * 0.5, -h * 0.56);
+    c.translate(-w * 0.5, -h * 0.55);
   }
 
-  // Rayleigh/Mie time-of-day atmospheric sky wash
-  const skyGrad = c.createLinearGradient(0, 0, 0, line);
+  // Calm atmospheric sky gradient (natural photographic tones, zero neon!)
+  const sg = c.createLinearGradient(0, 0, 0, line);
   if (phase === 'day') {
-    skyGrad.addColorStop(0, cinema ? 'rgba(20,58,118,0.86)' : 'rgba(24,74,142,0.92)');
-    skyGrad.addColorStop(0.55, 'rgba(84,152,212,0.84)');
-    skyGrad.addColorStop(1, 'rgba(196,226,246,0.9)');
+    sg.addColorStop(0, '#3a6692');
+    sg.addColorStop(0.58, '#7ea6c8');
+    sg.addColorStop(1, '#d4e2ec');
   } else if (phase === 'dawn') {
-    skyGrad.addColorStop(0, 'rgba(24,34,78,0.78)');
-    skyGrad.addColorStop(0.56, 'rgba(156,96,138,0.72)');
-    skyGrad.addColorStop(1, 'rgba(255,190,136,0.82)');
+    sg.addColorStop(0, '#222b44');
+    sg.addColorStop(0.55, '#686478');
+    sg.addColorStop(1, '#d9b59a');
   } else if (phase === 'dusk') {
-    skyGrad.addColorStop(0, 'rgba(16,24,64,0.82)');
-    skyGrad.addColorStop(0.54, 'rgba(128,68,122,0.72)');
-    skyGrad.addColorStop(1, 'rgba(255,146,104,0.76)');
+    sg.addColorStop(0, '#141c30');
+    sg.addColorStop(0.55, '#4c465c');
+    sg.addColorStop(1, '#c48f78');
   } else {
-    skyGrad.addColorStop(0, 'rgba(4,7,20,0.45)');
-    skyGrad.addColorStop(1, 'rgba(16,28,58,0.36)');
+    sg.addColorStop(0, '#050810');
+    sg.addColorStop(0.65, '#0c1322');
+    sg.addColorStop(1, '#1a2538');
   }
-  c.fillStyle = skyGrad;
-  c.fillRect(-w * 0.25, -h * 0.25, w * 1.5, line + h * 0.25);
+  c.fillStyle = sg;
+  c.fillRect(-w * 0.2, -h * 0.2, w * 1.4, line + h * 0.2);
 
-  if (cinema || phase === 'night') {
-    aurora(c, w, h, wind, (cinema ? 0.34 : 0.16) + signals.hydration.intensity * 0.22);
-  }
+  const nightAlpha = phase === 'night' ? 1 : phase === 'dusk' ? 0.5 : phase === 'dawn' ? 0.28 : 0;
+  drawNightSky(c, w, h, line, time, nightAlpha, cam);
+  drawClouds(c, w, h, line, wind, phase);
 
-  const nightAlpha = phase === 'night' ? 1 : phase === 'dusk' ? 0.58 : phase === 'dawn' ? 0.35 : 0;
-  nightSky(c, w, h, line, time, nightAlpha, cam);
-
-  // Drifting star dust & twinkling high-altitude stars
-  if (dust && nightAlpha > 0.08) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    const starCount = Math.round(130 * dust);
-    for (let i = 0; i < starCount; i++) {
-      const x = scatter(i * 7) * w + cam.tiltX * (2 + scatter(i * 4.3) * 8);
-      const y = scatter(i * 7 + 1) * line * 0.94 + cam.tiltY * 3;
-      const size = scatter(i + 12) ** 4;
-      c.globalAlpha = (0.42 + 0.36 * Math.sin(time * 1.35 + i * 7)) * nightAlpha;
-      const color = i % 3 ? '#bfe8ff' : '#ffdd96';
-      if (size > 0.68) {
-        halo(c, x, y, 8 * size, 8 * size, color + '5c');
-        halo(c, x, y, 1, 6.5 * size, color);
-        halo(c, x, y, 5.5 * size, 0.8, color);
-      }
-      disc(c, x, y, 0.5 + size, color);
-    }
-    c.restore();
-  }
-
-  clouds(c, w, h, line, wind, phase);
-
-  // Signature First Light ringed gas giant
   if (cinema) {
-    drawRingedPlanet(c, planetX, planetY, planetR, phase === 'day' ? 0.42 : 0.86);
+    drawRingedPlanet(c, planetX, planetY, planetR, phase === 'day' ? 0.24 : 0.72);
   }
 
-  // Accurate Moon crescent (+ faint daytime Moon when geometrically visible)
   const moonAlpha =
     phase === 'night'
-      ? 0.96
+      ? 0.92
       : phase === 'dusk'
-        ? 0.78
+        ? 0.68
         : phase === 'dawn'
-          ? 0.52
+          ? 0.4
           : sky.moon && sky.moon.up > 0
-            ? 0.28
+            ? 0.22
             : 0;
   drawMoon(c, moonX, moonY, moonR, sky.illumination ?? 0.5, moonAlpha);
 
-  // Sun halo & disc
   if (phase !== 'night') {
-    const tint = phase === 'dawn' ? '#ffb284' : phase === 'dusk' ? '#ff8b5a' : '#fff0c8';
-    halo(c, sunX, line, w * 0.58, h * 0.28, warm ? tint + '84' : 'rgba(200,235,255,0.45)');
-    halo(c, sunX, sunY, w * 0.3, h * 0.22, tint + '70');
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    halo(c, sunX, sunY, 5.5 * sunR, 5.5 * sunR, tint + '80');
-    halo(c, sunX, sunY, 2.8 * sunR, 2.8 * sunR, '#fff4cc94');
-    disc(c, sunX, sunY, sunR, warm ? '#fffde0' : '#ffffff');
-    halo(c, sunX, sunY, 11 * sunR, 1.4, '#fff5cfcf');
-    c.restore();
+    const glow = phase === 'day' ? 'rgba(255,250,240,0.45)' : 'rgba(242,196,154,0.48)';
+    halo(c, sunX, line, w * 0.48, h * 0.24, glow);
+    halo(c, sunX, sunY, sunR * 5, sunR * 5, glow);
+    disc(c, sunX, sunY, sunR, '#fffbf0');
   }
 
-  drawRealDayArc(c, w, line, healthArc, time);
+  drawRealDayArc(c, w, line, healthArc);
+  drawMountains(c, w, h, line, phase, cam);
+  drawMist(c, w, line, wind, phase);
+  drawWater(c, w, h, line, water, sky, sunX, moonX, ripples, cam);
+  drawLife(c, w, h, line, wind, phase, dust);
 
-  ridges(c, w, h, line, sunX, light, phase, cam);
-  valleyMist(
-    c,
-    w,
-    h,
-    line,
-    wind,
-    phase === 'dawn' ? 0.95 : phase === 'dusk' ? 0.45 : phase === 'day' ? 0.16 : 0.28
-  );
-
-  waterWorld(
-    c,
-    w,
-    h,
-    line,
-    water,
-    signals,
-    dust,
-    sky,
-    sunX,
-    sunY,
-    sunR,
-    moonX,
-    moonY,
-    moonR,
-    planetX,
-    planetY,
-    planetR,
-    cinema,
-    ripples,
-    cam
-  );
-
-  wildlife(c, w, h, line, wind, phase, dust);
-  foregroundReeds(c, w, h, wind, cam, phase);
-
-  // Confirmed write central oasis ripple
   if (pulse) {
-    halo(c, w * 0.5, h * 0.83, w * 0.42, h * 0.26, 'rgba(255,214,132,' + pulse * 0.28 + ')');
+    halo(c, w * 0.5, line, w * 0.34, h * 0.16, 'rgba(238,214,170,' + pulse * 0.18 + ')');
   }
   c.restore();
 
-  // Screen-space filaments, pointer constellations & evidence flight connect cleanly to DOM orbs
-  currents(c, w, h, time, signals, orbs, dust, cam);
   drawFlights(c, time, flights);
+  drawGuideWisp(c, guideTrail, time, guideFocused);
 }
 
 return Object.freeze({landscape});

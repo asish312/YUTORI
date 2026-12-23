@@ -99,6 +99,14 @@ function mountProceduralField(
   const ripples = [];
   /** @type {EvidenceFlight[]} */
   const flights = [];
+  /** @type {Array<{x:number,y:number}>} */
+  const guideTrail = [];
+  let guideX = innerWidth * 0.5;
+  let guideY = innerHeight * 0.45;
+  let guideTargetX = innerWidth * 0.5;
+  let guideTargetY = innerHeight * 0.45;
+  let guideFocused = false;
+  let guideHoverEl = /** @type {HTMLElement|null} */ (null);
 
   /** @typedef {{p:WebGLProgram,u:Record<string,WebGLUniformLocation|null>}} FieldProgram */
   /** @type {FieldProgram|null} */ let bgProg = null;
@@ -163,23 +171,23 @@ function mountProceduralField(
          float haze = fbm(s * 1.65 + vec2(t, -t * 0.35 + uScroll * 0.3));
          float veil = fbm(s * 2.05 - vec2(t * 0.5, t * 0.4) + haze * 1.05);
          float h = clamp(vUv.y, 0.0, 1.0);
-         vec3 nightZenith = vec3(0.014, 0.022, 0.056);
-         vec3 nightHorizon = vec3(0.042, 0.068, 0.145);
-         vec3 dayZenith = vec3(0.056, 0.135, 0.28);
-         vec3 dayHorizon = vec3(0.22, 0.36, 0.52);
-         vec3 sky = mix(mix(nightHorizon, nightZenith, pow(h, 0.7)),
-                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.72);
-         float clarity = 0.76 + uSleep * 0.34;
-         vec3 colA = vec3(0.16, 0.42 + uHydration * 0.14, 0.72);
-         vec3 colB = vec3(0.56 + uNourish * 0.3, 0.24 + uNourish * 0.22, 0.62);
-         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.42 * clarity
-                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.24 * clarity;
+         vec3 nightZenith = vec3(0.018, 0.024, 0.038);
+         vec3 nightHorizon = vec3(0.055, 0.072, 0.105);
+         vec3 dayZenith = vec3(0.10, 0.18, 0.28);
+         vec3 dayHorizon = vec3(0.32, 0.42, 0.52);
+         vec3 sky = mix(mix(nightHorizon, nightZenith, pow(h, 0.72)),
+                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.78);
+         float clarity = 0.76 + uSleep * 0.24;
+         vec3 colA = vec3(0.14, 0.19, 0.28 + uHydration * 0.04);
+         vec3 colB = vec3(0.26 + uNourish * 0.08, 0.20 + uNourish * 0.06, 0.18);
+         vec3 nebula = colA * pow(smoothstep(0.36, 0.94, veil), 1.9) * 0.28 * clarity
+                     + colB * pow(smoothstep(0.40, 0.96, haze), 2.1) * 0.18 * clarity;
          float coreR = length(s - vec2(0.0, -0.02));
-         float coreGlow = exp(-coreR * coreR * 2.2) * (0.14 + uNourish * 0.12 + uSleep * 0.06);
-         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.34;
-         vec3 col = sky + nebula * (1.0 - h * 0.3) + mix(colB, colA, 0.45) * coreGlow
-                  + vec3(0.96, 0.82, 0.52) * pulseWave;
-         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.01;
+         float coreGlow = exp(-coreR * coreR * 2.4) * (0.06 + uNourish * 0.05 + uSleep * 0.04);
+         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.24;
+         vec3 col = sky + nebula * (1.0 - h * 0.3) + vec3(0.78, 0.72, 0.62) * coreGlow
+                  + vec3(0.92, 0.84, 0.68) * pulseWave;
+         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.014;
          outCol = vec4(max(col + grain, 0.0), 1.0);
        }`
     );
@@ -297,9 +305,30 @@ function mountProceduralField(
       cam.zoom += (targetZoom - cam.zoom) * Math.min(1, dt * 6);
       cam.tiltX += (targetTiltX - cam.tiltX) * Math.min(1, dt * 5);
       cam.tiltY += (targetTiltY - cam.tiltY) * Math.min(1, dt * 5);
+      // Guiding living wisp gently orbits what's next, or swoops straight to any hovered element
+      if (guideHoverEl && guideHoverEl.isConnected) {
+        const box = guideHoverEl.getBoundingClientRect();
+        if (box.width > 0) {
+          guideTargetX = box.left + box.width * 0.5;
+          guideTargetY = box.top + box.height * 0.5;
+        }
+      } else {
+        const fallback = root.querySelector('.sanctuary-explore-btn') || orbs[0];
+        const fbox = fallback?.getBoundingClientRect();
+        const cx = fbox && fbox.width > 0 ? fbox.left + fbox.width * 0.5 : width * 0.5;
+        const cy = fbox && fbox.height > 0 ? fbox.top + fbox.height * 0.5 : height * 0.5;
+        guideTargetX = cx + Math.cos(elapsed * 0.72) * 58;
+        guideTargetY = cy + Math.sin(elapsed * 1.15) * 20;
+      }
+      const ease = Math.min(1, dt * (guideFocused ? 8.5 : 3.2));
+      guideX += (guideTargetX - guideX) * ease;
+      guideY += (guideTargetY - guideY) * ease;
+      guideTrail.push({ x: guideX, y: guideY });
+      while (guideTrail.length > (guideFocused ? 22 : 16)) guideTrail.shift();
     } else {
       cam.zoom = 1;
       cam.tiltX = cam.tiltY = cam.pointerX = cam.pointerY = pulse = 0;
+      guideTrail.length = 0;
     }
     if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.78);
     scrollDepth = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
@@ -376,7 +405,10 @@ function mountProceduralField(
         cam,
         ripples,
         flights,
-        healthArc
+        healthArc,
+        quiet ? [] : guideTrail,
+        42,
+        guideFocused
       );
     }
     if (!quiet && !document.hidden) raf = requestAnimationFrame(render);
@@ -497,6 +529,18 @@ function mountProceduralField(
     });
   }
   root.addEventListener('enable-tilt', enableTilt, { signal: lifetime.signal });
+
+  // Connect guiding living particle directly to hovered/focused sanctuary elements
+  root.addEventListener(
+    'guide-focus',
+    (e) => {
+      const target = /** @type {CustomEvent<HTMLElement|null>} */ (e).detail;
+      guideHoverEl = target;
+      guideFocused = Boolean(target);
+      if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(render);
+    },
+    { signal: lifetime.signal }
+  );
 
   // Confirmed backend write launches a real evidence comet into the central Present water nexus
   function fireEvidenceFlight() {
@@ -658,9 +702,69 @@ export function livingContinuum(
     replay
   );
 
-  // Subtle breathing headline directly in open sky (no heavy dashboard card!)
+  // Live 1-line Story Whisper telling you calmly what each light does & what to do next
+  const defaultStory =
+    openTasks.length > 0
+      ? openTasks.length +
+        ' open commitment' +
+        (openTasks.length === 1 ? '' : 's') +
+        ' · Hover any light to let the guide lead you.'
+      : signals.coverage.observed < signals.coverage.total
+        ? signals.coverage.observed +
+          ' of ' +
+          signals.coverage.total +
+          ' lit today · Quiet days are welcome here.'
+        : 'Everything chosen for today is recorded. Make room for life.';
+  const storyWhisper = el('p', defaultStory, 'sanctuary-whisper');
+  storyWhisper.setAttribute('aria-live', 'polite');
+
+  /** @param {HTMLElement} node @param {string} story */
+  function bindGuide(node, story) {
+    const enter = () => {
+      storyWhisper.textContent = story;
+      root.dispatchEvent(new CustomEvent('guide-focus', { detail: node }));
+    };
+    const leave = () => {
+      storyWhisper.textContent = defaultStory;
+      root.dispatchEvent(new CustomEvent('guide-focus', { detail: null }));
+    };
+    node.addEventListener('pointerenter', enter);
+    node.addEventListener('focus', enter);
+    node.addEventListener('pointerleave', leave);
+    node.addEventListener('blur', leave);
+  }
+  bindGuide(replay, 'Solar Atlas — zoom out to GrowingTogether, FINORA & Rewind.');
+
+  // Subtle breathing headline + minimal Explore trigger (starts collapsed & serene!)
   const hero = el('div', '', 'continuum-hero sanctuary-hero');
-  hero.append(meta, el('h1', snapshot.intention || 'Make room for life.'));
+  const collapsible = el('div', '', 'sanctuary-collapsible');
+  collapsible.hidden = true;
+  let expanded = false;
+  root.dataset.expanded = 'false';
+  const exploreToggle = button(
+    'Explore today',
+    () => setExpanded(!expanded),
+    'sanctuary-explore-btn'
+  );
+  exploreToggle.setAttribute('aria-expanded', 'false');
+  bindGuide(
+    exploreToggle,
+    'Unfold your life domains, timeline and quick capture — or stay in the quiet sky.'
+  );
+  function setExpanded(/** @type {boolean} */ open) {
+    expanded = open;
+    root.dataset.expanded = String(open);
+    collapsible.hidden = !open;
+    exploreToggle.setAttribute('aria-expanded', String(open));
+    exploreToggle.textContent = open ? 'Quiet view' : 'Explore today';
+    if (!open) closePopover();
+  }
+  hero.append(
+    meta,
+    el('h1', snapshot.intention || 'Make room for life.'),
+    storyWhisper,
+    exploreToggle
+  );
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
   const orbField = el('div', '', 'sanctuary-orbs');
@@ -726,6 +830,17 @@ export function livingContinuum(
       el('small', dom.observed + '/' + dom.total, 'orb-count')
     );
     orb.append(ring, core);
+    bindGuide(
+      orb,
+      dom.observed === 0
+        ? dom.label + ' — quiet so far today. Missing is never failure; tap to log or inspect.'
+        : dom.label +
+            ' — ' +
+            dom.observed +
+            ' of ' +
+            dom.total +
+            ' recorded today. Tap to inspect or update.'
+    );
     orbs.push(orb);
     orbField.append(orb);
   });
@@ -967,23 +1082,41 @@ export function livingContinuum(
   const nexusArc = el('div', '', 'sanctuary-arc');
   nexusArc.setAttribute('role', 'navigation');
   nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
-  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {boolean} [isPresent] */
-  const bead = (label, hint, onClick, isPresent = false) => {
+  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {string} story @param {boolean} [isPresent] */
+  const bead = (label, hint, onClick, story, isPresent = false) => {
     const b = button('', onClick, 'arc-bead' + (isPresent ? ' is-present' : ''));
     b.append(el('span', '', 'arc-node'), el('strong', label), el('small', hint));
+    bindGuide(b, story);
     nexusArc.append(b);
   };
-  bead('Life Desk', openTasks.length + ' open', () => triggerWarp({ direction: 1, onPeak: desk }));
-  bead('Patterns', 'Time flight', () => triggerWarp({ direction: 1, onPeak: patterns }));
+  bead(
+    'Life Desk',
+    openTasks.length + ' open',
+    () => triggerWarp({ direction: 1, onPeak: desk }),
+    'Life Desk — ' + openTasks.length + ' open commitment(s). Choose one next step.'
+  );
+  bead(
+    'Patterns',
+    'Time flight',
+    () => triggerWarp({ direction: 1, onPeak: patterns }),
+    'Life Patterns — travel forward and back through your real recorded days.'
+  );
   bead(
     'Present',
     signals.coverage.observed + '/' + signals.coverage.total + ' lit',
     () => capture(''),
+    'Present — record what actually happened right now in 10 seconds.',
     true
   );
-  bead('Journal', 'Reflect', () => triggerWarp({ direction: 1, onPeak: journal }));
+  bead(
+    'Journal',
+    'Reflect',
+    () => triggerWarp({ direction: 1, onPeak: journal }),
+    'Journal — quiet water for honest reflection and looking back.'
+  );
   const galaxyOrb = button('', openGalaxy, 'arc-bead');
   galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', 'Solar Atlas'));
+  bindGuide(galaxyOrb, 'Galaxy — zoom out to the Solar Atlas, GrowingTogether & FINORA.');
   nexusArc.append(galaxyOrb);
 
   // Subtle compact capture strip (1 row, unobtrusive)
@@ -1033,7 +1166,12 @@ export function livingContinuum(
     { signal: lifetime.signal }
   );
 
-  stage.append(hero, orbField, popover, nexusArc, quick);
+  bindGuide(
+    flowToggle,
+    "Today's Flow — peek at commitments, live Apple Health rhythm & connected worlds."
+  );
+  collapsible.append(orbField, nexusArc, quick);
+  stage.append(hero, collapsible, popover);
   root.append(edgeHandles, flowDrawer, stage);
 
   mountProceduralField(

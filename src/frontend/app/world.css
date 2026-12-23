@@ -3553,17 +3553,73 @@ select option {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.6vh, 24px);
+}
+.sanctuary[data-expanded='true'] .sanctuary-stage {
   justify-content: flex-start;
-  gap: clamp(14px, 2.6vh, 26px);
+  padding-top: calc(var(--bar) + 22px);
 }
 .sanctuary-hero {
-  gap: 8px;
-  margin-top: clamp(4px, 1.8vh, 18px);
-  max-width: min(640px, 76vw);
+  gap: 12px;
+  margin-top: 0;
+  max-width: min(620px, 82vw);
 }
 .sanctuary-hero h1 {
-  font-size: clamp(1.75rem, 3.8vw, 3rem);
+  font-size: clamp(1.9rem, 4.2vw, 3.3rem);
   letter-spacing: -0.015em;
+  color: #f4efe6 !important;
+  background: none !important;
+  -webkit-text-fill-color: #f4efe6;
+  filter: none !important;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.52);
+}
+.sanctuary-whisper {
+  margin: 0;
+  max-width: 520px;
+  font-size: clamp(0.84rem, 1.3vw, 0.94rem);
+  line-height: 1.5;
+  color: rgba(226, 224, 218, 0.78);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+  min-height: 1.5em;
+  transition: opacity 220ms ease;
+}
+.sanctuary-explore-btn {
+  margin-top: 6px;
+  min-height: 38px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 216, 186, 0.36);
+  background: rgba(10, 14, 22, 0.42);
+  color: #f4efe6;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    transform 220ms ease;
+}
+.sanctuary-explore-btn:hover,
+.sanctuary-explore-btn:focus-visible {
+  border-color: rgba(238, 222, 192, 0.76);
+  background: rgba(20, 24, 34, 0.62);
+  transform: translateY(-1px);
+  outline: none;
+}
+.sanctuary-collapsible {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.4vh, 24px);
+  width: 100%;
+  animation: yMagicReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sanctuary-collapsible[hidden] {
+  display: none;
 }
 .sanctuary-orbs {
   position: relative;
@@ -3586,29 +3642,28 @@ select option {
 }
 .sanctuary-orb {
   position: relative;
-  width: clamp(98px, 11.4vw, 118px);
-  height: clamp(98px, 11.4vw, 118px);
+  width: clamp(96px, 11vw, 114px);
+  height: clamp(96px, 11vw, 114px);
   min-height: 0;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid hsla(var(--dom-hue, 198), 75%, 78%, 0.34);
+  border: 1px solid rgba(232, 224, 208, 0.22);
   background: radial-gradient(
     circle at 32% 28%,
-    hsla(var(--dom-hue, 198), 92%, 82%, 0.28),
-    rgba(8, 15, 32, 0.56) 66%,
-    rgba(4, 8, 20, 0.72)
+    rgba(232, 224, 208, 0.14),
+    rgba(10, 14, 22, 0.46) 68%,
+    rgba(6, 9, 16, 0.62)
   );
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: #f4f8ff;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: #f0ece4;
   display: grid;
   place-items: center;
   cursor: pointer;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.36),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 0 26px hsla(var(--dom-hue, 198), 80%, 64%, 0.22);
-  animation: orbFloat 7s ease-in-out infinite;
+    0 12px 30px rgba(0, 0, 0, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  animation: orbFloat 8s ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
   transition:
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -3617,20 +3672,19 @@ select option {
 }
 .sanctuary-orb.is-unknown {
   border-style: dashed;
-  box-shadow:
-    0 10px 24px rgba(0, 0, 0, 0.3),
-    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  border-color: rgba(214, 218, 226, 0.22);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
 }
 .sanctuary-orb:hover,
 .sanctuary-orb:focus-visible,
 .sanctuary-orb.is-open {
   animation-play-state: paused;
-  transform: scale(1.1) translateY(-4px);
-  border-color: hsla(var(--dom-hue, 198), 92%, 82%, 0.86);
+  transform: scale(1.06) translateY(-3px);
+  border-color: rgba(238, 222, 192, 0.68);
   box-shadow:
-    0 16px 38px rgba(0, 0, 0, 0.45),
-    0 0 38px hsla(var(--dom-hue, 198), 90%, 70%, 0.46),
-    inset 0 0 16px hsla(var(--dom-hue, 198), 90%, 78%, 0.24);
+    0 16px 36px rgba(0, 0, 0, 0.45),
+    0 0 28px rgba(232, 212, 174, 0.22),
+    inset 0 0 14px rgba(238, 222, 192, 0.1);
   outline: none;
 }
 .orb-ring {
@@ -3643,13 +3697,13 @@ select option {
 }
 .orb-ring-track {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.12);
-  stroke-width: 1.5;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1.1;
 }
 .orb-ring-arc {
   fill: none;
-  stroke: hsl(var(--dom-hue, 198), 88%, 74%);
-  stroke-width: 2.2;
+  stroke: rgba(234, 216, 184, 0.85);
+  stroke-width: 1.6;
   stroke-linecap: round;
   transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -3684,17 +3738,17 @@ select option {
   width: min(360px, 90vw);
   z-index: 40;
   border-radius: 22px;
-  border: 1px solid hsla(var(--dom-hue, 198), 75%, 76%, 0.42);
-  background: rgba(6, 11, 24, 0.84);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(232, 224, 208, 0.24);
+  background: rgba(8, 12, 20, 0.9);
+  backdrop-filter: blur(28px) saturate(120%);
+  -webkit-backdrop-filter: blur(28px) saturate(120%);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.62),
-    0 0 42px hsla(var(--dom-hue, 198), 85%, 64%, 0.22);
+    0 24px 64px rgba(0, 0, 0, 0.68),
+    0 0 28px rgba(232, 212, 174, 0.08);
   padding: 16px 18px;
   display: grid;
   gap: 12px;
-  color: #f4f8ff;
+  color: #f0ece4;
   text-align: left;
   animation: yMagicReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
