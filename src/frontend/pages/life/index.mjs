@@ -4,11 +4,7 @@ import { taskContext, formatDay } from '../../shared/presentation/index.mjs';
 export function lifePage(snapshot, add, toggle) {
   const page = el('div', '', 'page'),
     header = el('section', '', 'panel page-intro');
-  header.append(
-    el('span', 'LIFE DESK', 'eyebrow'),
-    el('h1', 'Make room for what matters.'),
-    el('p', 'One responsibility at a time.', 'sub')
-  );
+  header.append(el('span', 'LIFE DESK', 'eyebrow'), el('h1', 'Your commitments'));
   const create = button('New commitment', add, 'primary');
   create.disabled = !snapshot.writesEnabled || !snapshot.tasksEnabled;
   header.append(create);
@@ -25,34 +21,42 @@ export function lifePage(snapshot, add, toggle) {
         (a.priority || 'P9').localeCompare(b.priority || 'P9', undefined, { numeric: true }) ||
         (a.date || '9999').localeCompare(b.date || '9999')
     );
-  const first = overdue[0] || current[0];
+  const first = overdue.shift() || current.shift();
   if (first) {
-    header.append(
+    const focus = el('div', '', 'desk-focus');
+    focus.append(
       el(
-        'p',
-        (overdue.length ? 'Review overdue work first' : 'Due on this date') +
+        'small',
+        (first.date < snapshot.day ? 'Earlier' : 'Next up') +
           ' · ' +
-          (first.priority || 'No priority set'),
+          formatDay(first.date, { month: 'short', day: 'numeric' }) +
+          (first.priority ? ' · ' + first.priority : ''),
         'eyebrow'
       ),
-      el('h2', first.title),
-      el(
-        'p',
-        'Choose one step you can finish in ten minutes. Mark complete only when the whole commitment is done.',
-        'sub'
-      )
+      el('h2', first.title)
     );
-  }
+    if (first.notes) focus.append(el('p', first.notes, 'sub'));
+    const context = taskContext(first, snapshot.today);
+    if (context) focus.append(el('p', context, 'task-size'));
+    const done = button('Complete', () => toggle(first.id, 'COMPLETED', first.revision));
+    done.disabled = !snapshot.writesEnabled || !snapshot.tasksEnabled;
+    focus.append(done);
+    header.append(focus);
+  } else if (!snapshot.tasks.length)
+    header.append(el('p', 'Nothing planned yet. Add a commitment when you’re ready.', 'sub'));
   const groups = [
-    { title: 'Overdue review', rows: overdue },
-    { title: 'Due on selected date', rows: current },
+    { title: 'Earlier', rows: overdue },
+    {
+      title: 'Due on ' + formatDay(snapshot.day, { month: 'short', day: 'numeric' }),
+      rows: current
+    },
     { title: 'Upcoming & backlog', rows: later },
     { title: 'Completed in scope', rows: completed },
     { title: 'Other statuses', rows: other }
   ];
   const grid = el('div', '', 'desk-grid');
   for (const group of groups) {
-    if (group.title === 'Other statuses' && !group.rows.length) continue;
+    if (!group.rows.length) continue;
     const panel = el('section', '', 'panel');
     panel.append(el('h2', group.title + ' · ' + group.rows.length));
     for (const t of group.rows) {
@@ -85,7 +89,7 @@ export function lifePage(snapshot, add, toggle) {
       } else row.append(el('small', t.status));
       panel.append(row);
     }
-    if (!group.rows.length) panel.append(el('p', 'Nothing here in this scope.', 'sub'));
+
     grid.append(panel);
   }
   page.append(grid);

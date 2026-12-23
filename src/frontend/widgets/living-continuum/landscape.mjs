@@ -49,7 +49,7 @@ function getRidge(/** @type {number} */ k) {
 /** Natural aerial-perspective mountain layers (soft, hazy, cinematic — zero neon outlines).
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {string} phase @param {CameraState} cam */
 function drawMountains(c, w, h, line, phase, cam) {
-  const scaleY = Math.min(w * 0.65, h);
+  const scaleY = Math.min(w * 0.88, h) * 1.48;
   const tones =
     phase === 'day'
       ? [
@@ -73,9 +73,9 @@ function drawMountains(c, w, h, line, phase, cam) {
               ['#0d111d', '#161c2b']
             ]
           : [
-              ['#1b2538', '#303f56'],
-              ['#121a29', '#212d42'],
-              ['#0b111c', '#151e2e'],
+              ['#223659', '#637da6'],
+              ['#112345', '#304f76'],
+              ['#081933', '#112e4b'],
               ['#060a12', '#0c121e']
             ];
 
@@ -171,8 +171,39 @@ function drawNightSky(c, w, h, line, t, alpha, cam) {
   halo(c, w * 0.04, 0, w * 0.38, h * 0.024, 'rgba(4,7,14,' + alpha * 0.38 + ')');
   c.restore();
 
-  // Natural pinpoint stars with realistic color temperature
-  const count = 175;
+  // A drifting curtain of light along the northern shore.
+  const sway = Math.sin(t * 0.085) * 0.04;
+  c.save();
+  c.globalCompositeOperation = 'screen';
+  c.globalAlpha = alpha;
+  halo(c, w * 0.49, line, w * 0.45, h * 0.17, 'rgba(255,151,86,.62)');
+  halo(c, w * (0.22 + sway), line * 0.78, w * 0.38, h * 0.21, 'rgba(38,178,190,.30)');
+  halo(c, w * 0.87, line * 0.73, w * 0.42, h * 0.25, 'rgba(120,101,201,.36)');
+  const tintBand = c.createLinearGradient(0, line * 0.2, 0, line * 0.9);
+  tintBand.addColorStop(0, 'rgba(72,121,245,0)');
+  tintBand.addColorStop(0.55, 'rgba(76,165,213,.018)');
+  tintBand.addColorStop(1, 'rgba(74,222,192,.055)');
+  c.fillStyle = tintBand;
+  for (let j = 0; j < 14; j++) {
+    const offset = j * 0.009;
+    c.beginPath();
+    c.moveTo(0, line * 0.2);
+    for (let i = 0; i <= 80; i++) {
+      const u = i / 80;
+      const f =
+        0.54 +
+        0.14 * Math.sin(6 * u + t * 0.056) +
+        0.048 * Math.sin(16 * u + t * 0.14 + offset * 4) +
+        offset;
+      c.lineTo(u * w, line * f);
+    }
+    c.lineTo(w, line * 0.2);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+  // Pinpoint stars with warm and cool highlights.
+  const count = w < 600 ? 210 : 470;
   for (let i = 0; i < count; i++) {
     const x = scatter(i * 7.3) * w + cam.tiltX * (1.5 + scatter(i * 4.1) * 5);
     const y = scatter(i * 11.7) * line * 0.96 + cam.tiltY * 2.2;
@@ -355,8 +386,8 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
     wGrad.addColorStop(0, 'rgba(116,86,86,0.34)');
     wGrad.addColorStop(1, 'rgba(9,13,24,0.82)');
   } else {
-    wGrad.addColorStop(0, 'rgba(24,36,56,0.28)');
-    wGrad.addColorStop(1, 'rgba(4,7,14,0.78)');
+    wGrad.addColorStop(0, 'rgba(50,94,140,0.76)');
+    wGrad.addColorStop(1, 'rgba(2,9,24,0.92)');
   }
   c.fillStyle = wGrad;
   c.fillRect(0, line, w, lakeH);
@@ -366,6 +397,18 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   c.rect(0, line, w, lakeH);
   c.clip();
 
+  if (phase === 'night' || phase === 'dusk') {
+    halo(c, w * 0.49, line, w * 0.33, lakeH * 0.78, 'rgba(248,144,112,.48)');
+    for (let j = 0; j < 115; j++) {
+      const d = scatter(j * 8.2) ** 2;
+      const x =
+        w * 0.49 + (scatter(j * 4.3) - 0.5) * w * (0.43 - 0.24 * d) + Math.sin(t * 0.65 + j) * 6;
+      const len = 3 + scatter(j * 1.8) * 16;
+      c.fillStyle =
+        'rgba(255,191,141,' + 0.19 * (1 - d) * (0.55 + 0.45 * Math.sin(t * 1.45 + j)) + ')';
+      c.fillRect(x, line + lakeH * d * 0.72, len, 0.9);
+    }
+  }
   // Soft feathered moonlight / sunlight glow diffused organically over water (zero hard edges!)
   const colX = phase === 'night' ? moonX : sunX;
   const colRgb =
@@ -428,7 +471,7 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   }
 
   // Quiet wooden skiff drifting calmly across the lake with understated bow lantern
-  const s = Math.max(0.72, Math.min(1.08, Math.min(w / 1150, h / 760)));
+  const s = Math.max(0.94, Math.min(1.38, Math.min(w / 870, h / 575)));
   const bx = w * 0.6 + Math.sin(t * 0.036) * (w * 0.16) + cam.tiltX * 10;
   const by = line + lakeH * 0.48 + Math.sin(t * 0.7) * 1.4 + cam.tiltY * 2;
   const lanternOn = phase !== 'day';
@@ -457,7 +500,7 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   c.fill();
   if (lanternOn) {
     const lp = 0.88 + 0.12 * Math.sin(t * 2.9);
-    halo(c, -26, -8, 16 * lp, 14 * lp, 'rgba(244,204,136,0.32)');
+    halo(c, -26, -8, 30 * lp, 27 * lp, 'rgba(255,170,70,0.64)');
     disc(c, -26, -8, 1.8, '#fff6df');
   }
   c.restore();
@@ -628,11 +671,11 @@ export function landscape(
   const sunR = Math.min(w * 0.026, h * 0.024);
   const moonX =
     sky.moon && !sky.illustrative ? w * Math.max(0.74, Math.min(0.88, sky.moon.x)) : w * 0.84;
-  const moonY = h * 0.26 + cam.tiltY * 4;
-  const moonR = Math.min(w * 0.022, h * 0.025, 22);
+  const moonY = h * (w < 600 ? 0.205 : 0.26) + cam.tiltY * 4;
+  const moonR = Math.min(w * 0.034, h * 0.038, 36);
   const planetX = w * 0.14 + cam.tiltX * 4;
-  const planetY = h * 0.24 + cam.tiltY * 3;
-  const planetR = Math.min(w * 0.032, h * 0.038, 32);
+  const planetY = h * (w < 600 ? 0.21 : 0.24) + cam.tiltY * 3;
+  const planetR = Math.min(w * 0.042, h * 0.053, 54);
 
   const wind = prefs.organic === 'false' ? 0 : time;
   const water = prefs.water === 'false' ? 0 : time;
@@ -662,8 +705,10 @@ export function landscape(
     sg.addColorStop(1, '#c48f78');
   } else {
     sg.addColorStop(0, '#050810');
-    sg.addColorStop(0.65, '#0c1322');
-    sg.addColorStop(1, '#1a2538');
+    sg.addColorStop(0.48, '#0b1935');
+    sg.addColorStop(0.78, '#173960');
+    sg.addColorStop(0.92, '#596698');
+    sg.addColorStop(1, '#fcb892');
   }
   c.fillStyle = sg;
   c.fillRect(-w * 0.2, -h * 0.2, w * 1.4, line + h * 0.2);
@@ -699,6 +744,17 @@ export function landscape(
   drawMountains(c, w, h, line, phase, cam);
   drawMist(c, w, line, wind, phase);
   drawWater(c, w, h, line, water, sky, sunX, moonX, ripples, cam);
+  // Far shore windows and their rippled reflections.
+  if (phase !== 'day') {
+    for (let i = 1; i <= 54; i++) {
+      const x = w * ((i % 2 ? 0.12 : 0.83) + 0.17 * (scatter(i * 1.37) - 0.5));
+      const y = line - 1.5 - scatter(i * 9.2) * 4;
+      const l = 0.52 + 0.31 * scatter(i * 4) + 0.12 * Math.sin(wind * 0.6 + i);
+      halo(c, x, y, 5, 4, 'rgba(255,160,71,' + l * 0.44 + ')');
+      disc(c, x, y, 0.45 + scatter(i * 7.2) * 0.62, 'rgba(255,220,157,' + l + ')');
+      halo(c, x, line + 2, 1.8, 8 + scatter(i * 3.7) * 16, 'rgba(255,175,95,' + l * 0.3 + ')');
+    }
+  }
   drawLife(c, w, h, line, wind, phase, dust);
 
   if (pulse) {

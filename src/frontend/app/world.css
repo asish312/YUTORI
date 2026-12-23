@@ -4027,3 +4027,262 @@ select option {
 :root[data-motion='false'] .sanctuary-orb {
   animation: none;
 }
+
+/* A single handwritten greeting. Keep controls and evidence in stable type. */
+.welcome-script {
+  display: block;
+  font:
+    400 clamp(58px, 7.4vw, 106px) / 1.04 Allura,
+    Georgia,
+    serif;
+  letter-spacing: normal;
+  padding: 0.1em 0.15em 0.05em;
+  margin: -0.05em 0 -0.12em;
+  background: linear-gradient(110deg, #fff6cd 10%, #ffd28f 36%, #ffb7a6 62%, #dfb9ff 84%, #b4dfff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px #03091b99) drop-shadow(0 0 22px #ffb06733);
+}
+@keyframes welcomeInk {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='true'] .is-arriving {
+    animation: welcomeInk 1.1s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+}
+@media (forced-colors: active) {
+  .welcome-script {
+    color: CanvasText;
+  }
+}
+.sanctuary[data-expanded='true'] .welcome-script {
+  display: none;
+}
+:root[data-world='Continuum'][data-route='today'] .sanctuary-hero h1 {
+  font-size: clamp(25px, 2.65vw, 42px);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  background: none;
+  color: #fff9ee !important;
+  text-shadow: 0 1px 14px #041026;
+}
+.sanctuary-hero .continuum-meta {
+  color: #cadcf3;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+}
+.sanctuary-hero .sanctuary-whisper {
+  color: #e1ebff;
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.sanctuary[data-expanded='true'] .sanctuary-whisper {
+  min-height: 2.9em;
+  max-width: 42ch;
+}
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn {
+  background: linear-gradient(108deg, #fff1c7, #ffcf9c 54%, #ffc1ad);
+  border: 1px solid #fff4d7;
+  font-size: 14px;
+  color: #231931;
+  letter-spacing: 0.025em;
+  text-transform: none;
+  font-weight: 650;
+  box-shadow:
+    0 0 32px #ffae6829,
+    0 6px 18px #0410284d;
+  min-height: 46px;
+  padding: 12px 28px;
+}
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn:hover {
+  box-shadow: 0 0 40px #ffba6d59;
+}
+.sanctuary .continuum-review {
+  color: #ecf2ff;
+  text-shadow: 0 1px 6px #000;
+  font-weight: 500;
+}
+.sanctuary .sanctuary-orb {
+  --tint: hsl(var(--dom-hue) 86% 78%);
+  background: radial-gradient(ellipse at 35% 8%, hsl(var(--dom-hue) 67% 63%/0.35), #111e39d9 68%);
+  box-shadow:
+    inset 0 1px 8px hsl(var(--dom-hue) 72% 68%/0.24),
+    0 6px 26px #02081a50;
+  animation: none;
+}
+.sanctuary-orb .orb-ring-arc {
+  stroke: var(--tint);
+}
+.sanctuary-orb .orb-count {
+  color: var(--tint);
+  font-size: 12px;
+}
+.sanctuary-orb .orb-name {
+  font-size: clamp(11px, 1vw, 14px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 10ch;
+}
+.sanctuary .arc-bead {
+  color: #f0f4ff;
+  text-shadow: 0 1px 5px #000;
+}
+.sanctuary[data-expanded='true'] .sanctuary-stage {
+  background: radial-gradient(ellipse at center, #020a1f66, transparent 72%);
+}
+:root:is([data-phase='day'], [data-phase='dawn'], [data-phase='dusk']) .sanctuary-stage:before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(#06102a66, #08163577 48%, transparent 72%);
+}
+:root[data-route='life'] .page .page-intro h1 {
+  margin: 10px 0 20px;
+  font-size: clamp(36px, 4.1vw, 64px);
+}
+.desk-focus {
+  margin-top: 24px;
+  padding: 20px 22px;
+  border: 1px solid #ffe1af33;
+  background: linear-gradient(114deg, #38273999, #101932aa);
+  border-radius: 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.desk-focus h2 {
+  margin: 8px 0;
+  font-size: 21px;
+  line-height: 1.3;
+}
+.desk-focus button {
+  margin-top: 8px;
+  color: #ffda9d;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+}
+.desk-focus .task-size {
+  color: #f7ddad;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.desk-focus button {
+  padding: 8px 20px;
+  border: 1px solid #ffdb994f;
+  border-radius: 999px;
+  background: #ffdb9912;
+}
+.desk-focus button:hover {
+  background: #ffdb9925;
+}
+.task-info small {
+  line-height: 1.5;
+}
+.task-info details {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #ffe1ba;
+}
+.task-info details p {
+  color: #e6eeff;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 950px) {
+  :root[data-route='life'] main > .page {
+    padding-top: clamp(36px, 12vh, 120px);
+    background: linear-gradient(transparent, #040817dc 200px);
+  }
+  :root[data-route='journal'] main > .page {
+    padding-top: clamp(70px, 20vh, 190px);
+  }
+  .sanctuary[data-expanded='true'] .sanctuary-stage {
+    padding-top: calc(var(--bar) + 75px);
+  }
+}
+@media (max-width: 600px) {
+  .sanctuary .sanctuary-stage {
+    padding-inline: 16px;
+    gap: 14px;
+  }
+  .sanctuary .sanctuary-hero {
+    max-width: 100%;
+    width: 100%;
+    gap: 11px;
+  }
+  .sanctuary .welcome-script {
+    font-size: clamp(43px, 13.8vw, 68px);
+  }
+  .sanctuary-hero .continuum-meta {
+    font-size: 10px;
+    gap: 6px 12px;
+    letter-spacing: 0.09em;
+    max-width: 75%;
+  }
+  .sanctuary-hero .sanctuary-whisper {
+    font-size: 13px;
+    max-width: 33ch;
+  }
+  .sanctuary[data-expanded='true'] .sanctuary-whisper {
+    min-height: 4.35em;
+  }
+  .sanctuary[data-expanded='false'] .sanctuary-stage {
+    padding-top: max(21svh, calc(var(--bar) + 76px));
+    padding-bottom: 22svh;
+  }
+  .sanctuary .continuum-review {
+    font-size: 13px;
+  }
+}
+
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  background: #853920;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+}
+@keyframes invitationLight {
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='true'] .sanctuary[data-expanded='false'] .sanctuary-explore-btn::before {
+    animation: invitationLight 3.8s ease-in-out infinite;
+  }
+}
+:root[data-phase='day'] .sanctuary-stage:before {
+  background: linear-gradient(#04143333, #081c3a96 50%, #04143333 67%, transparent 76%);
+}
+:root[data-phase='day'] .continuum-review,
+:root[data-phase='dawn'] .continuum-review {
+  background: #0a17385c;
+  border-radius: 24px;
+  padding: 8px 16px;
+}
+/* Hold the first greeting until the Solar Atlas has closed. */
+:root[data-universe-open] .welcome-script.is-arriving {
+  animation-play-state: paused;
+}

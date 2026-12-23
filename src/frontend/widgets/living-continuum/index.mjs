@@ -698,26 +698,22 @@ export function livingContinuum(
     replay
   );
 
-  // Live 1-line Story Whisper telling you calmly what each light does & what to do next
-  const defaultStory =
-    openTasks.length > 0
-      ? openTasks.length +
-        ' open commitment' +
-        (openTasks.length === 1 ? '' : 's') +
-        ' · Hover any light to let the guide lead you.'
-      : signals.coverage.observed < signals.coverage.total
-        ? signals.coverage.observed +
-          ' of ' +
-          signals.coverage.total +
-          ' lit today · Quiet days are welcome here.'
-        : 'Everything chosen for today is recorded. Make room for life.';
+  // Keep the daily summary visible until the user explores a domain.
+  const defaultStory = [
+    signals.coverage.observed + ' of ' + signals.coverage.total + ' activities recorded',
+    openTasks.length
+      ? openTasks.length + ' open commitment' + (openTasks.length === 1 ? '' : 's')
+      : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const storyWhisper = el('p', defaultStory, 'sanctuary-whisper');
   storyWhisper.setAttribute('aria-live', 'polite');
 
   /** @param {HTMLElement} node @param {string} story */
   function bindGuide(node, story) {
     const enter = () => {
-      storyWhisper.textContent = story;
+      if (expanded && node !== exploreToggle) storyWhisper.textContent = story;
       root.dispatchEvent(new CustomEvent('guide-focus', { detail: node }));
     };
     const leave = () => {
@@ -729,7 +725,7 @@ export function livingContinuum(
     node.addEventListener('pointerleave', leave);
     node.addEventListener('blur', leave);
   }
-  bindGuide(replay, 'Solar Atlas — zoom out to GrowingTogether, FINORA & Rewind.');
+  bindGuide(replay, 'Open the Solar Atlas to switch apps.');
 
   // Subtle breathing headline + minimal Explore trigger (starts collapsed & serene!)
   const hero = el('div', '', 'continuum-hero sanctuary-hero');
@@ -743,20 +739,46 @@ export function livingContinuum(
     'sanctuary-explore-btn'
   );
   exploreToggle.setAttribute('aria-expanded', 'false');
-  bindGuide(
-    exploreToggle,
-    'Unfold your life domains, timeline and quick capture — or stay in the quiet sky.'
-  );
+  bindGuide(exploreToggle, 'Choose an activity or add a moment.');
   function setExpanded(/** @type {boolean} */ open) {
     expanded = open;
+    storyWhisper.textContent = defaultStory;
     root.dataset.expanded = String(open);
     collapsible.hidden = !open;
     exploreToggle.setAttribute('aria-expanded', String(open));
     exploreToggle.textContent = open ? 'Quiet view' : 'Explore today';
     if (!open) closePopover();
   }
+  const greeting = el('span', '', 'welcome-script');
+  function welcome(/** @type {SkyState} */ state) {
+    const hour = Number(state.label.split(':')[0]);
+    const line =
+      state.phase === 'dawn'
+        ? 'Good morning'
+        : state.phase === 'day'
+          ? hour < 12
+            ? 'Good morning'
+            : 'Good afternoon'
+          : state.phase === 'dusk'
+            ? 'Good evening'
+            : 'Welcome back';
+    if (greeting.textContent !== line) greeting.textContent = line;
+  }
+  welcome(sky);
+  document.addEventListener(
+    'skytime',
+    (e) => welcome(/** @type {CustomEvent<SkyState>} */ (e).detail),
+    { signal: lifetime.signal }
+  );
+  try {
+    if (!sessionStorage.getItem('yt-welcomed')) {
+      greeting.classList.add('is-arriving');
+      sessionStorage.setItem('yt-welcomed', '1');
+    }
+  } catch {}
   hero.append(
     meta,
+    greeting,
     el('h1', snapshot.intention || 'Make room for life.'),
     storyWhisper,
     exploreToggle
@@ -829,7 +851,7 @@ export function livingContinuum(
     bindGuide(
       orb,
       dom.observed === 0
-        ? dom.label + ' — quiet so far today. Missing is never failure; tap to log or inspect.'
+        ? dom.label + ' — quiet so far today. Tap to log an activity.'
         : dom.label +
             ' — ' +
             dom.observed +

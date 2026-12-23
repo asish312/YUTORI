@@ -117,11 +117,17 @@ try {
   await home.goto(url + '?world=Garden&view=today');
   await home.locator('.sanctuary-explore-btn').waitFor();
   assert.equal(await home.locator('html').getAttribute('data-world'), 'Continuum');
+  const welcome = home.locator('.welcome-script');
+  await welcome.waitFor();
+  await home.evaluate(() => document.fonts.ready);
+  assert.ok(await home.evaluate(() => document.fonts.check('48px Allura')));
+  assert.match(await welcome.innerText(), /^(Welcome back|Good (morning|afternoon|evening))$/);
   await home.locator('.nav-toggle').click();
   for (const label of ['Life Desk', 'Life Patterns', 'Journal', 'Today']) {
     await home.locator('.nav-link[aria-label="' + label + '"]').click();
     assert.equal(await home.locator('.warp-portal').count(), 0);
   }
+  assert.equal(await home.locator('.welcome-script.is-arriving').count(), 0);
   assert.deepEqual(homeErrors, []);
   await home.close();
   const tour = await browser.newPage({
@@ -310,7 +316,7 @@ try {
     await page.locator('.coverage-orbit').waitFor({ state: 'attached' });
     await page.locator('.nav-toggle').click();
     await page.locator('#primary-navigation').getByRole('button', { name: 'Life Desk' }).click();
-    await page.getByRole('heading', { name: 'Make room for what matters.' }).waitFor();
+    await page.getByRole('heading', { name: 'Your commitments' }).waitFor();
     await page.locator('#primary-navigation').getByRole('button', { name: 'Journal' }).click();
     await page.getByRole('heading', { name: 'A quiet space for reflection.' }).waitFor();
     await page.getByRole('button', { name: 'One week earlier' }).click();

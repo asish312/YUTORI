@@ -36,6 +36,11 @@ const shell = readFileSync('src/frontend/app/shell.html', 'utf8').replace(
     () => '<body>' + fragment
   ),
   css =
+    '/* ' +
+    readFileSync('src/frontend/assets/allura/OFL.txt', 'utf8') +
+    ' */\n@font-face{font-family:Allura;src:url(data:font/woff;base64,' +
+    readFileSync('src/frontend/assets/allura/greeting.woff').toString('base64') +
+    ") format('woff');font-display:swap;}\n" +
     readFileSync('universe/tokens.css', 'utf8') +
     '\n' +
     ['styles', 'world']
