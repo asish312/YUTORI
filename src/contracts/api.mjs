@@ -49,6 +49,11 @@ const commitment = object({
   date: dayOrEmpty,
   status: text(1, 40),
   priority: text(0, 40),
+  estimatedMinutes: nullable(finite),
+  actualMinutes: nullable(finite),
+  createdDay: dayOrEmpty,
+  carriedFrom: text(0, 150),
+  notes: text(0, 2000),
   revision: text(0, 100)
 });
 const event = object({
@@ -145,6 +150,7 @@ const historyOutput = object({
   unit: text(0, 80),
   aggregation: oneOf('SUM', 'LATEST', 'COUNT'),
   points: array(seriesPoint, 90),
+  reflections: array(text(1, 300), 2),
   observedDays: count,
   mean: nullable(finite),
   minimum: nullable(finite),

@@ -1,4 +1,4 @@
-/** @typedef {{sky:'natural'|'cinematic', water:boolean,organic:boolean,particles:'off'|'soft'|'full',quality:'auto'|'economy'|'high',location:{latitude:number,longitude:number}|null,theme:'auto'|'obsidian'|'moonstone',motion:boolean,companion:boolean,compactNav:boolean,priority:'balanced'|'commitments'|'rhythm'|'off'}} Preferences */
+/** @typedef {{sky:'natural'|'cinematic', water:boolean,organic:boolean,particles:'off'|'soft'|'full',quality:'auto'|'economy'|'high',location:{latitude:number,longitude:number}|null,theme:'auto'|'obsidian'|'moonstone',warp:boolean,motion:boolean,companion:boolean,compactNav:boolean,priority:'balanced'|'commitments'|'rhythm'|'off'}} Preferences */
 /** @param {unknown} raw @returns {Preferences} */
 export function normalizePreferences(raw) {
   const p = raw && typeof raw === 'object' ? /** @type {Record<string,unknown>} */ (raw) : {};
@@ -18,6 +18,7 @@ export function normalizePreferences(raw) {
         ? { latitude: Math.round(latitude), longitude: Math.round(longitude) }
         : null,
     theme: p.theme === 'moonstone' || p.theme === 'obsidian' ? p.theme : 'auto',
+    warp: p.warp === true,
     motion: p.motion !== false,
     companion: p.companion === true,
     compactNav: p.compactNav !== false,

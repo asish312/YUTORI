@@ -11,6 +11,7 @@ import {
 } from '../../../contracts/schema.mjs';
 import { Fault } from '../../platform/fault.mjs';
 const rawSeries = object({
+  reflections: array(text(1, 300), 2),
   activityId: text(1, 64),
   unit: text(0, 80),
   aggregation: oneOf('SUM', 'LATEST', 'COUNT'),

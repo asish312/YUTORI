@@ -41,6 +41,9 @@ const SANDBOX_HUD = `
     box-shadow: 0 10px 28px rgba(0,0,0,0.55);
     font: 500 10.5px/1.1 system-ui, -apple-system, sans-serif; color: #eef4ff;
   }
+  @media (max-width: 960px) {
+    #yt-sb { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  }
   #yt-sb::-webkit-scrollbar { display: none; }
   #yt-sb .sb-tag { font-size: 9px; letter-spacing: 0.14em; color: #f1cb86; margin-right: 2px; flex-shrink: 0; }
   #yt-sb button {
@@ -106,7 +109,6 @@ const SANDBOX_HUD = `
   <button data-phase="night">Night</button>
   <button id="sb-sky">Planet: Auto</button>
   <button id="sb-comet">Evidence Comet</button>
-  <button id="sb-warp">Warp Portal</button>
   <button id="sb-comment">Comment (0)</button>
 </div>
 <script>
@@ -155,13 +157,6 @@ const SANDBOX_HUD = `
   document.getElementById('sb-comet').onclick = () => {
     document.documentElement.dataset.bloom = String(performance.now());
   };
-  document.getElementById('sb-warp').onclick = () => {
-    const cur = document.documentElement.dataset.route || 'today';
-    const target = cur === 'today' ? 'Life Patterns' : 'Today';
-    const btn = Array.from(document.querySelectorAll('button')).find((el) => el.textContent && el.textContent.trim().startsWith(target));
-    if (btn) btn.click();
-  };
-
   function renderNotes() {
     commentBtn.textContent = 'Comment (' + notes.length + ')';
     list.innerHTML = notes.slice().reverse().map((n) =>

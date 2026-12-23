@@ -1,8 +1,7 @@
-import { dailyJourney, garden, domainMoments } from '../../widgets/evidence-journey/index.mjs';
 import { livingContinuum } from '../../widgets/living-continuum/index.mjs';
 import { computeLivingSignals, horizonClock } from '../../widgets/living-horizon/index.mjs';
 import { dayBrief } from '../../widgets/day-brief/index.mjs';
-import { mandala } from './mandala.mjs';
+
 import { el, button } from '../../shared/ui/index.mjs';
 import { formatValue, applicable, formatDay } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] */
@@ -37,55 +36,35 @@ export function todayPage(
   const brief = dayBrief(snapshot, desk, capture, priority, explore, complete);
   const domains = el('details', '', 'realm-map panel');
   domains.append(el('summary', 'Life domains'));
-  domains.append(mandala(snapshot, capture));
+  for (const activity of snapshot.activities.filter((a) => applicable(a, snapshot.day))) {
+    const item = button(
+      activity.name +
+        ' · ' +
+        (activity.value === null ? 'Log' : formatValue(activity.value, activity.unit)),
+      () => capture(activity.id)
+    );
+    item.disabled = log.disabled;
+    domains.append(item);
+  }
   page.addEventListener('goal-map', () => {
     domains.open = true;
     domains.scrollIntoView({ block: 'start' });
-    domains.querySelector('select')?.focus({ preventScroll: true });
+    domains.querySelector('button')?.focus({ preventScroll: true });
   });
   domains.append(button('Open Life Patterns', explore));
   const opening = el('div', '', 'opening');
 
   opening.append(
-    document.documentElement.dataset.world === 'Continuum'
-      ? livingContinuum(
-          snapshot,
-          computeLivingSignals(snapshot),
-          horizonClock(new Date(), location),
-          capture,
-          desk,
-          explore,
-          journal,
-          particles
-        )
-      : document.documentElement.dataset.world === 'Garden'
-        ? garden(snapshot, domainMoments(snapshot), desk, explore, journal, capture, complete, () =>
-            page.querySelector('.passage')?.scrollIntoView()
-          )
-        : dailyJourney(
-            snapshot,
-            explore,
-            capture,
-            (id) => {
-              const track = page.querySelector('.passage');
-              if (!track) return;
-              const input = track.querySelector('select');
-              if (id && input && input.value !== id) {
-                input.value = id;
-                input.dispatchEvent(new Event('change'));
-              }
-              track.scrollIntoView({
-                block: 'start',
-                behavior:
-                  document.documentElement.dataset.motion === 'false' ||
-                  matchMedia('(prefers-reduced-motion:reduce)').matches
-                    ? 'instant'
-                    : 'smooth'
-              });
-              input?.focus({ preventScroll: true });
-            },
-            journal
-          )
+    livingContinuum(
+      snapshot,
+      computeLivingSignals(snapshot),
+      horizonClock(new Date(), location),
+      capture,
+      desk,
+      explore,
+      journal,
+      particles
+    )
   );
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');

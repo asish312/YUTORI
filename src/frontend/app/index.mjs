@@ -1,5 +1,4 @@
 import { horizonClock } from '../widgets/living-horizon/index.mjs';
-import { triggerWarp } from '../widgets/living-continuum/index.mjs';
 import { space } from './space.mjs';
 import { createClient } from '../shared/api/index.mjs';
 import { normalizePreferences } from '../shared/preferences/index.mjs';
@@ -195,11 +194,11 @@ export function mount(transport, launchView = async () => '') {
   });
   scopebar.append(dateCaption, scope, reset);
   const dates = button('Date', () => {
-    datesExpanded = scopebar.hidden || scopebar.getBoundingClientRect().top < top.offsetHeight - 1;
+    datesExpanded = scopebar.hidden;
     scopebar.hidden = !datesExpanded;
     ribbon.hidden = scopebar.hidden;
     dates.setAttribute('aria-expanded', String(datesExpanded));
-    if (datesExpanded) scopebar.scrollIntoView({ block: 'nearest' });
+    if (datesExpanded) scopebar.scrollIntoView({ block: 'start', behavior: 'instant' });
   });
   iconButton(dates, 'Date', 'calendar');
   dates.setAttribute('aria-controls', 'date-controls');
@@ -295,23 +294,11 @@ export function mount(transport, launchView = async () => '') {
     if (mutating || !routes.some((r) => r.id === id)) return;
     sheet.close();
     trace = null;
-    const changed = route !== id;
-    if (changed && id === 'today' && document.documentElement.dataset.world === 'Garden')
-      document.documentElement.removeAttribute('data-revealed');
     route = id;
     settingsSection = '';
     datesExpanded = false;
-    const swap = () => {
-      render();
-      window.scrollTo(0, 0);
-    };
-    if (changed && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const fromIdx = routes.findIndex((r) => r.id === document.documentElement.dataset.route);
-      const toIdx = routes.findIndex((r) => r.id === id);
-      triggerWarp({ direction: toIdx >= fromIdx ? 1 : -1, duration: 640, onPeak: swap });
-    } else {
-      swap();
-    }
+    render();
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
   /** @param {Partial<typeof prefs>} patch */
   function changePrefs(patch) {
@@ -582,6 +569,7 @@ export function mount(transport, launchView = async () => '') {
       s = state.snapshot,
       ready = state.phase === 'ready' && !mutating;
     tick();
+    document.documentElement.dataset.warp = String(prefs.warp);
     document.documentElement.dataset.motion = String(prefs.motion);
     if (document.documentElement.dataset.route !== route)
       document.documentElement.removeAttribute('data-quiet');

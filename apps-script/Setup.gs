@@ -10,6 +10,7 @@ function prepareStagingWorkbook() {
     );
     const initial = table_(db, 'Control_Center', ['config_key', 'config_value']);
     for (const [key, value] of Object.entries({
+      EXCLUDE_TEST_RECORDS: true,
       SYSTEM_ENABLED: false,
       DRY_RUN_MODE: true,
       GEMINI_ENABLED: false,
@@ -71,7 +72,7 @@ function prepareStagingWorkbook() {
         ai_access: false,
         min_value: b[0],
         max_value: b[1],
-        life_dimension: ''
+        life_dimension: defaultDimension_(r.domain)
       };
       const changes = {};
       for (const k of extra) if (r[k] === '' || r[k] == null) changes[k] = defaults[k];
@@ -254,4 +255,58 @@ function validateStagingWorkbook() {
   };
   console.log(JSON.stringify(report));
   return report;
+}
+
+/** Narrow, repeatable update for an already configured staging workbook.
+ * Only explicitly listed IDs gain AI access. An empty list preserves all grants.
+ */
+function alignStagingActivities() {
+  return locked_(() => {
+    const properties = owner_();
+    if (properties.getProperty('STAGING_ONLY') !== 'TRUE') throw Error('Private staging only.');
+    const db = db_(),
+      activities = table_(db, 'Activity_Config', [
+        'activity_id',
+        'domain',
+        'life_dimension',
+        'ai_access'
+      ]),
+      control = table_(db, 'Control_Center', ['config_key', 'config_value']);
+    const requested = new Set(
+      String(properties.getProperty('GEMINI_ACTIVITY_IDS') || '')
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+    );
+    const rows = activities.rows.filter((r) => r.activity_id);
+    for (const id of requested) {
+      if (rows.filter((r) => r.activity_id === id).length !== 1)
+        throw Error('Unknown or duplicate activity ID.');
+    }
+    const flags = control.rows.filter((r) => r.config_key === 'EXCLUDE_TEST_RECORDS');
+    if (flags.length > 1) throw Error('Duplicate EXCLUDE_TEST_RECORDS.');
+    if (flags.length) patch_(control, flags[0]._row, { config_value: true });
+    else
+      append_(control, {
+        config_key: 'EXCLUDE_TEST_RECORDS',
+        config_value: true,
+        data_type: 'BOOLEAN',
+        category: 'YUTORI'
+      });
+    let tagged = 0;
+    const unresolved = [];
+    for (const row of rows) {
+      if (!String(row.life_dimension || '').trim()) {
+        const dimension = defaultDimension_(row.domain);
+        if (dimension) {
+          patch_(activities, row._row, { life_dimension: dimension });
+          tagged++;
+        } else unresolved.push(row.activity_id);
+      }
+      if (requested.size && requested.has(row.activity_id) !== yBool_(row.ai_access))
+        patch_(activities, row._row, { ai_access: requested.has(row.activity_id) });
+    }
+    SpreadsheetApp.flush();
+    return { tagged, unresolved };
+  });
 }

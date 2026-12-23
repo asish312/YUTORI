@@ -151,7 +151,7 @@ const api = {
 const app = new Function(
   ...Object.keys(api),
   src +
-    '\nreturn {getAstronomyFact,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
+    '\nreturn {getAstronomyFact,alignStagingActivities,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
 )(...Object.values(api));
 const set = (k, v) => {
   config.find((r) => r[0] === k)[1] = v;
@@ -564,3 +564,55 @@ assert.deepEqual(liveMerged.data.digitalSummary, {
   topApp: 'VS Code'
 });
 console.log('Live Health_Daily_Metrics, Newspaper_Delivery_Log & Digital_Discipline bridge passed');
+
+assert.equal(config.find((r) => r[0] === 'EXCLUDE_TEST_RECORDS')[1], true);
+assert.equal(sheets.Activity_Config.data[1][acHeaders.indexOf('life_dimension')], 'Health');
+assert.equal(sheets.Activity_Config.data[1][acHeaders.indexOf('ai_access')], false);
+const taskRow = sheets.Commitments.data.find((r) => r[0] === task.id);
+for (const [key, value] of Object.entries({
+  estimated_minutes: 20,
+  actual_minutes: 0,
+  notes: 'One small step',
+  carried_forward_from: '2026-12-10',
+  created_at: '2026-12-09'
+}))
+  taskRow[sheets.Commitments.data[0].indexOf(key)] = value;
+const enriched = rpc('today.get', { day: null }).data.tasks.find((t) => t.id === task.id);
+assert.equal(enriched.actualMinutes, 0);
+assert.equal(enriched.estimatedMinutes, 20);
+assert.equal(enriched.notes, 'One small step');
+assert.equal(enriched.carriedFrom, '2026-12-10');
+assert.equal(enriched.createdDay, '2026-12-09');
+sheets.Newspaper_Subscriptions = makeSheet([
+  ['subscription_id', 'end_date', 'extension_days'],
+  ['HINDU_2026_H2', '2027-02-28', 3]
+]);
+sheets.Digital_Discipline = makeSheet([
+  ['local_date', 'Worth', 'is_test', 'quality_status'],
+  ['2026-12-07', 'No', false, 'VALID'],
+  ['2026-12-06', 'No', false, 'VALID'],
+  ['2026-12-09', 'No', true, 'VALID'],
+  ['2026-12-08', 'No', false, 'VOID']
+]);
+const signals = rpc('observatory.get', { activityId: 'READING', end: '2026-12-13', days: 30 }).data
+  .reflections;
+assert.match(signals[0], /^1 session marked/);
+assert.match(signals[1], /HINDU_2026_H2 ends 2027-02-28 · 3 extension days/);
+const originalActivity = sheets.Activity_Config.data[1];
+originalActivity[acHeaders.indexOf('life_dimension')] = '';
+props.STAGING_ONLY = 'FALSE';
+assert.throws(() => app.alignStagingActivities(), /staging/);
+props.STAGING_ONLY = 'TRUE';
+props.GEMINI_ACTIVITY_IDS = 'UNKNOWN_ID';
+assert.throws(() => app.alignStagingActivities(), /Unknown/);
+props.GEMINI_ACTIVITY_IDS = 'READING';
+assert.ok(app.alignStagingActivities().tagged >= 1);
+assert.equal(app.alignStagingActivities().tagged, 0);
+assert.equal(originalActivity[acHeaders.indexOf('life_dimension')], 'Health');
+assert.deepEqual(
+  sheets.Activity_Config.data
+    .slice(1)
+    .filter((r) => r[acHeaders.indexOf('ai_access')] === true)
+    .map((r) => r[0]),
+  ['READING']
+);

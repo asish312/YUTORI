@@ -113,6 +113,11 @@ export function previewTransport(today = localDay()) {
   /** @type {Snapshot['tasks']} */ const tasks = [
     {
       id: 'demo-task-001',
+      estimatedMinutes: 25,
+      actualMinutes: 10,
+      createdDay: shift(today, -3),
+      carriedFrom: shift(today, -1),
+      notes: 'Start with one page of the next chapter.',
       title: 'Make progress on one learning goal',
       date: today,
       status: 'OPEN',
@@ -121,6 +126,11 @@ export function previewTransport(today = localDay()) {
     },
     {
       id: 'demo-task-002',
+      estimatedMinutes: 10,
+      actualMinutes: null,
+      createdDay: today,
+      carriedFrom: '',
+      notes: '',
       title: 'Plan a quiet family evening',
       date: today,
       status: 'OPEN',
@@ -202,6 +212,11 @@ export function previewTransport(today = localDay()) {
       date: input.date,
       status: 'OPEN',
       priority: 'P2',
+      estimatedMinutes: null,
+      actualMinutes: null,
+      createdDay: today,
+      carriedFrom: '',
+      notes: '',
       revision: String(++revision)
     });
     keys.set(key, { id, signature });
@@ -281,6 +296,10 @@ export function previewTransport(today = localDay()) {
           activityId: a.id,
           unit: a.unit,
           aggregation: a.aggregation,
+          reflections: [
+            '2 sessions marked “Worth: No” in 7 days. What could you shorten next time?',
+            'Newspaper · 1 missed delivery credited.'
+          ],
           points: Array.from({ length: input.days }, (_, i) => {
             const date = shift(input.end, i - input.days + 1),
               v = aggregate(a, date);

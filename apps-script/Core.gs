@@ -49,7 +49,7 @@ function yActivities_(rows, cfg) {
         id,
         name: String(r.activity_name || id),
         domain: String(r.domain || ''),
-        dimension: String(r.life_dimension || ''),
+        dimension: String(r.life_dimension || '').trim() || defaultDimension_(r.domain),
         unit,
         type,
         aggregation,
@@ -152,4 +152,19 @@ function yRequestId_(v) {
   if (typeof v !== 'string' || !/^[A-Za-z0-9_.:-]{8,150}$/.test(v))
     throw Error('Invalid request ID.');
   return v;
+}
+
+function defaultDimension_(domain) {
+  const key = String(domain || '')
+    .trim()
+    .toUpperCase();
+  return (
+    new Map([
+      ['HEALTH', 'Health'],
+      ['HABITS', 'Habits'],
+      ['HABIT', 'Habits'],
+      ['FOCUS', 'Focus'],
+      ['HOUSEHOLD', 'Household']
+    ]).get(key) || ''
+  );
 }

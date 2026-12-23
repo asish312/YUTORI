@@ -97,7 +97,7 @@ assert.equal(momentIndex(0.5, 7), 3);
 console.log('Journey projection and date navigation checks passed');
 
 import { localDraft } from '../src/frontend/widgets/workspace/index.mjs';
-import { validWorld } from '../src/frontend/widgets/evidence-journey/index.mjs';
+
 const reading = {
   type: 'NUMBER',
   name: 'Reading',
@@ -119,9 +119,8 @@ for (const phrase of [
   assert.equal(localDraft(phrase, [reading]), null);
 assert.equal(localDraft('Read 20', [reading, { ...reading, name: 'School' }]), null);
 assert.equal(localDraft('Read 20', [{ ...reading, type: 'TEXT' }]), null);
-for (const name of ['Horizon', 'Canopy', 'Orbit', 'Weave']) assert.equal(validWorld(name), name);
-assert.equal(validWorld('invalid'), 'Horizon');
-console.log('Local capture bounds, ambiguity and world selection passed');
+
+console.log('Local capture bounds and ambiguity checks passed');
 
 const morning = sky('2026-03-20T09:00:00Z', 24);
 const afternoon = sky('2026-03-20T15:00:00Z', 24);
@@ -149,10 +148,8 @@ assert.deepEqual(
   ]
 );
 
-import { grade } from '../src/frontend/widgets/evidence-journey/grove.mjs';
 import { pairedDays } from '../src/frontend/pages/rhythm/index.mjs';
-assert.ok(grade(0).level < grade(12).level);
-assert.notEqual(grade(6).hue, grade(12).hue);
+
 const observations = Array.from({ length: 22 }, (_, value) => ({ date: String(value), value }));
 assert.equal(pairedDays(observations, observations.slice(2)).status, 'short');
 assert.equal(
@@ -252,3 +249,20 @@ assert.equal(daySignals.domains.length, 3);
 assert.equal(daySignals.coverage.observed, 4);
 assert.equal(daySignals.coverage.total, 5);
 console.log('Living world signal invariants passed');
+import { normalizePreferences } from '../src/frontend/shared/preferences/index.mjs';
+import { taskContext } from '../src/frontend/shared/presentation/index.mjs';
+assert.equal(normalizePreferences({ motion: true }).warp, false);
+assert.equal(normalizePreferences({ motion: false, warp: true }).warp, true);
+assert.match(
+  taskContext(
+    {
+      createdDay: '2026-12-10',
+      status: 'OPEN',
+      actualMinutes: 0,
+      estimatedMinutes: 8,
+      carriedFrom: '2026-12-11'
+    },
+    '2026-12-13'
+  ),
+  /Open 3 days · Carried from 2026-12-11 · 8 min planned · 0 min spent · Try 8 min/
+);

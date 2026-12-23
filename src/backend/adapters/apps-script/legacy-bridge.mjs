@@ -47,7 +47,19 @@ export function normalizeSnapshot(value) {
       ])
     ),
     tasks: list(row.tasks).map((t) =>
-      pick(t, ['id', 'title', 'date', 'status', 'priority', 'revision'])
+      pick(t, [
+        'id',
+        'title',
+        'date',
+        'status',
+        'priority',
+        'estimatedMinutes',
+        'actualMinutes',
+        'createdDay',
+        'carriedFrom',
+        'notes',
+        'revision'
+      ])
     ),
     events: list(row.events).map((e) => pick(e, ['id', 'activity', 'value', 'unit', 'source']))
   };

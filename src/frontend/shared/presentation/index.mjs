@@ -68,3 +68,18 @@ export function searchRank(term, label, aliases = '') {
   if (extra.includes(query)) return 2;
   return 0;
 }
+
+/** @param {import('../../../contracts/api.mjs').Snapshot['tasks'][number]} task @param {string} today */
+export function taskContext(task, today) {
+  const parts = [];
+  const age = (Date.parse(today) - Date.parse(task.createdDay)) / 86400000;
+  if (task.status === 'OPEN' && age >= 1)
+    parts.push('Open ' + age + (age === 1 ? ' day' : ' days'));
+  if (task.carriedFrom) parts.push('Carried from ' + task.carriedFrom);
+  if (task.estimatedMinutes !== null) parts.push(task.estimatedMinutes + ' min planned');
+  if (task.actualMinutes !== null) parts.push(task.actualMinutes + ' min spent');
+  const left = (task.estimatedMinutes ?? 0) - (task.actualMinutes ?? 0);
+  if (task.status === 'OPEN' && left > 0)
+    parts.push('Try ' + Math.min(10, Math.ceil(left)) + ' min');
+  return parts.join(' · ');
+}

@@ -25,6 +25,7 @@ function acceptedActivityEvents_(c) {
     .rows.filter(
       (row) =>
         row.event_id &&
+        (!yBool_(c.cfg.EXCLUDE_TEST_RECORDS) || !yBool_(row.is_test)) &&
         row.quality_status === 'VALID' &&
         !String(row.source || '').startsWith('TEST')
     )
@@ -212,7 +213,13 @@ function readDigitalSummary_(c, day) {
       topMin = -1,
       found = false;
     for (const row of t.rows) {
-      if (!row.local_date || date_(row.local_date, c.tz) !== day) continue;
+      if (
+        !row.local_date ||
+        yBool_(row.is_test) ||
+        String(row.source || '').startsWith('TEST') ||
+        date_(row.local_date, c.tz) !== day
+      )
+        continue;
       if (row.quality_status && String(row.quality_status).toUpperCase() !== 'VALID') continue;
       found = true;
       const m = Number(row.duration_minutes);

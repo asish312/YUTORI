@@ -6,13 +6,14 @@ import { previewTransport } from '../src/preview/entry.mjs';
 import { createClient } from '../src/frontend/shared/api/index.mjs';
 
 const html = readFileSync('docs/index.html', 'utf8');
-const art = html.match(/\.\/assets\/sentinel\.webp\?v=[a-f0-9]+/)[0];
+assert.ok(!html.includes('./assets/sentinel.webp'));
+const art = './index.html';
 let reads = 0;
 const server = createServer((req, res) => {
   if (req.url === '/' + art.slice(2)) {
     reads++;
-    res.writeHead(200, { 'Cache-Control': 'public, max-age=3600', 'Content-Type': 'image/webp' });
-    res.end(readFileSync('docs/assets/sentinel.webp'));
+    res.writeHead(200, { 'Cache-Control': 'public, max-age=3600', 'Content-Type': 'text/html' });
+    res.end(html);
   } else if (req.url === '/pilot.mjs') {
     res.writeHead(200, { 'Content-Type': 'text/javascript' });
     res.end(readFileSync('tests/offline-pilot.mjs'));

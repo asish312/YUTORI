@@ -38,6 +38,10 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
     life = el('section', '', 'panel'),
     data = el('section', '', 'panel');
   appearance.append(el('h2', 'Appearance'), el('p', 'Quiet by design.', 'sub'));
+  const warp = button('Warp Portal: ' + (prefs.warp ? 'On' : 'Off'), () =>
+    change({ warp: !prefs.warp })
+  );
+  warp.setAttribute('aria-pressed', String(prefs.warp));
   const motion = button('Motion: ' + (prefs.motion ? 'On' : 'Off'), () =>
     change({ motion: !prefs.motion })
   );
@@ -139,6 +143,8 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
   appearance.append(
     field('Theme', theme),
     motion,
+    warp,
+    el('p', 'Only when opening the Solar Atlas from Today. Requires motion.', 'sub'),
     preference('Horizon', 'sky', [
       ['natural', 'Natural Sky · Auto'],
       ['cinematic', 'Cinematic · First Light']

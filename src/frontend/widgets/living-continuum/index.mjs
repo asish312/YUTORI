@@ -1,15 +1,13 @@
-import { landscape } from './landscape.mjs';
 import { getWarpPortal } from './warp-portal.mjs';
+import { landscape } from './landscape.mjs';
 import { el, button, glyph } from '../../shared/ui/index.mjs';
-import { formatDay, formatValue } from '../../shared/presentation/index.mjs';
+import { taskContext, formatDay, formatValue } from '../../shared/presentation/index.mjs';
 
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
  * Minimalistic hidden world: open living sky on arrival, every detail tucked
  * cleanly inside collapsible glass orbs, a horizon nexus arc, and an on-demand
  * Flow drawer.
- *
- * Exports triggerWarp / pulseWarp for the curved spacetime wormhole transition.
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
@@ -18,16 +16,6 @@ import { formatDay, formatValue } from '../../shared/presentation/index.mjs';
 /** @typedef {import('./landscape.mjs').CameraState} CameraState */
 /** @typedef {import('./landscape.mjs').WaterRipple} WaterRipple */
 /** @typedef {import('./landscape.mjs').EvidenceFlight} EvidenceFlight */
-
-/** @param {import('./warp-portal.mjs').WarpOptions} [options] */
-export function triggerWarp(options) {
-  getWarpPortal().trigger(options);
-}
-
-/** @param {number} velocity */
-export function pulseWarp(velocity) {
-  getWarpPortal().pulse(velocity);
-}
 
 /** @param {SkyState} sky */
 function skyLabel(sky) {
@@ -435,7 +423,7 @@ function mountProceduralField(
     if (!document.hidden && !raf && !disposed) raf = requestAnimationFrame(render);
   }
 
-  // Pinch-to-zoom & wheel depth zoom (pinch out past threshold warps into Galaxy!)
+  // Pinch-to-zoom & wheel depth zoom (pinch out past threshold opens the Galaxy)
   let pinchStart = 0;
   let pinchBase = 1;
   let swipeStartX = /** @type {number|null} */ (null);
@@ -475,10 +463,7 @@ function mountProceduralField(
         if (targetZoom < 0.7) {
           pinchStart = 0;
           targetZoom = 1;
-          triggerWarp({
-            direction: -1,
-            onPeak: () => document.dispatchEvent(new Event('universeopen'))
-          });
+          document.dispatchEvent(new Event('universeopen'));
         }
       }
     },
@@ -507,10 +492,7 @@ function mountProceduralField(
         targetZoom = Math.max(0.75, Math.min(1.45, targetZoom - e.deltaY * 0.0018));
         if (targetZoom < 0.78) {
           targetZoom = 1;
-          triggerWarp({
-            direction: -1,
-            onPeak: () => document.dispatchEvent(new Event('universeopen'))
-          });
+          document.dispatchEvent(new Event('universeopen'));
         }
       }
     },
@@ -686,12 +668,26 @@ export function livingContinuum(
 
   const stage = el('div', '', 'continuum-stage sanctuary-stage');
 
-  // Quiet top identity whisper (opens Solar Atlas via curved Warp Portal!)
+  // Quiet top identity whisper (opens Solar Atlas)
   const meta = el('div', '', 'continuum-meta');
-  const openGalaxy = () =>
-    triggerWarp({ direction: -1, onPeak: () => document.dispatchEvent(new Event('universeopen')) });
+  const openGalaxy = () => {
+    const open = () => document.dispatchEvent(new Event('universeopen'));
+    if (
+      document.documentElement.dataset.warp === 'true' &&
+      document.documentElement.dataset.motion === 'true' &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      getWarpPortal().trigger({
+        direction: -1,
+        duration: 520,
+        onPeak: () => {
+          if (root.isConnected) open();
+        }
+      });
+    else open();
+  };
   const replay = button(skyLabel(sky), openGalaxy, 'continuum-sky sky-replay');
-  replay.title = 'Warp to Solar Atlas & Galaxy';
+  replay.title = 'Open Solar Atlas & Galaxy';
   replay.setAttribute('aria-label', skyLabel(sky) + ' · Open the solar system');
   meta.append(
     el(
@@ -890,7 +886,7 @@ export function livingContinuum(
         'Explore patterns →',
         () => {
           closePopover();
-          triggerWarp({ direction: 1, onPeak: patterns });
+          patterns();
         },
         'orb-pop-link'
       ),
@@ -932,7 +928,13 @@ export function livingContinuum(
   if (openTasks.length) {
     for (const t of openTasks.slice(0, 4)) {
       const row = el('div', '', 'flow-item');
-      row.append(el('span', t.title), el('em', t.priority || 'Open'));
+      const detail = el('details');
+      detail.append(
+        el('summary', t.title),
+        el('p', taskContext(t, snapshot.today) || 'No time estimate')
+      );
+      if (t.notes) detail.append(el('p', t.notes));
+      row.append(detail, el('em', t.priority || 'Open'));
       taskSec.append(row);
     }
   } else {
@@ -943,7 +945,7 @@ export function livingContinuum(
       'Open Life Desk →',
       () => {
         flowDrawer.hidden = true;
-        triggerWarp({ direction: 1, onPeak: desk });
+        desk();
       },
       'orb-pop-link'
     )
@@ -1098,13 +1100,13 @@ export function livingContinuum(
   bead(
     'Life Desk',
     openTasks.length + ' open',
-    () => triggerWarp({ direction: 1, onPeak: desk }),
+    () => desk(),
     'Life Desk — ' + openTasks.length + ' open commitment(s). Choose one next step.'
   );
   bead(
     'Patterns',
     'Time flight',
-    () => triggerWarp({ direction: 1, onPeak: patterns }),
+    () => patterns(),
     'Life Patterns — travel forward and back through your real recorded days.'
   );
   bead(
@@ -1117,7 +1119,7 @@ export function livingContinuum(
   bead(
     'Journal',
     'Reflect',
-    () => triggerWarp({ direction: 1, onPeak: journal }),
+    () => journal(),
     'Journal — quiet water for honest reflection and looking back.'
   );
   const galaxyOrb = button('', openGalaxy, 'arc-bead');
@@ -1143,12 +1145,13 @@ export function livingContinuum(
     quick.append(qBtn);
   }
 
-  // Swipe left/right cleanly warps to adjacent sanctuary rooms
+  // Swipe left/right to open adjacent sanctuary rooms
   root.addEventListener(
     'sanctuary-swipe',
     (e) => {
       const dir = /** @type {CustomEvent<number>} */ (e).detail;
-      triggerWarp({ direction: dir, onPeak: dir > 0 ? patterns : desk });
+      if (dir > 0) patterns();
+      else desk();
     },
     { signal: lifetime.signal }
   );

@@ -2,11 +2,7 @@
  * Curved Spacetime Warp Portal — pure procedural WebGL2 (+ Canvas 2D fallback).
  * Zero external dependencies, zero CDN, bundler-safe static module.
  *
- * Powers cinematic movement transitions:
- * - Galaxy / Solar Atlas <-> Today Sanctuary
- * - Room-to-room travel (Today <-> Life Desk <-> Observatory <-> Journal)
- * - Scroll-velocity reversible time flight inside Observatory
- *
+ * Optional transition for explicit Solar Atlas entry only.
  * Honors prefers-reduced-motion & data-motion="false" (calm instant fade fallback).
  */
 
@@ -189,7 +185,6 @@ function createWarpPortal() {
     peakFired = false,
     /** @type {null | (()=>void)} */
     onPeak = null,
-    externalIntensity = 0,
     elapsed = 0,
     lastMs = 0;
 
@@ -260,14 +255,14 @@ function createWarpPortal() {
     if (document.hidden) {
       host.hidden = true;
       active = false;
-      externalIntensity = 0;
+      onPeak = null;
       return;
     }
     const dt = Math.min(0.08, lastMs ? (ms - lastMs) / 1000 : 0.016);
     lastMs = ms;
     elapsed += dt;
 
-    let intensity = externalIntensity;
+    let intensity = 0;
     let phase = elapsed;
     if (active) {
       const p = Math.min(1, (ms - startedAt) / duration);
@@ -283,11 +278,7 @@ function createWarpPortal() {
         onPeak = null;
       }
     }
-    if (externalIntensity > 0.004) {
-      externalIntensity = Math.max(0, externalIntensity - dt * 2.8);
-    } else externalIntensity = 0;
-
-    if (!active && externalIntensity <= 0.004) {
+    if (!active) {
       host.hidden = true;
       lastMs = 0;
       return;
@@ -315,21 +306,5 @@ function createWarpPortal() {
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
-  /** Drive subtle wormhole tunnel response during scroll travel in Observatory.
-   * @param {number} velocity */
-  function pulse(velocity) {
-    if (quiet() || !Number.isFinite(velocity)) return;
-    const mag = Math.min(0.72, Math.abs(velocity));
-    if (mag < 0.03) return;
-    direction = velocity >= 0 ? 1 : -1;
-    externalIntensity = Math.max(externalIntensity, mag);
-    if (host.hidden) {
-      resize();
-      host.hidden = false;
-      lastMs = 0;
-    }
-    if (!raf) raf = requestAnimationFrame(tick);
-  }
-
-  return { trigger, pulse };
+  return { trigger };
 }

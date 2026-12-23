@@ -1,5 +1,5 @@
 import { el, button } from '../../shared/ui/index.mjs';
-import { formatDay } from '../../shared/presentation/index.mjs';
+import { taskContext, formatDay } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {()=>void} add @param {(id:string,status:'OPEN'|'COMPLETED',revision:string)=>void} toggle */
 export function lifePage(snapshot, add, toggle) {
   const page = el('div', '', 'page'),
@@ -67,6 +67,13 @@ export function lifePage(snapshot, add, toggle) {
             : 'Backlog') + (t.priority ? ' · ' + t.priority : '')
         )
       );
+      const context = taskContext(t, snapshot.today);
+      if (context) info.append(el('small', context));
+      if (t.notes) {
+        const note = el('details');
+        note.append(el('summary', 'Notes'), el('p', t.notes));
+        info.append(note);
+      }
       row.append(info);
       if (t.status === 'OPEN' || t.status === 'COMPLETED') {
         const next = t.status === 'OPEN' ? 'COMPLETED' : 'OPEN';

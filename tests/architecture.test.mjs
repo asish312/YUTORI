@@ -76,6 +76,7 @@ const deps = {
       activityId: input.activityId,
       unit: 'MINUTES',
       aggregation: 'SUM',
+      reflections: [],
       points: Array.from({ length: input.days }, (_, i) => ({
         date: new Date(Date.parse(input.end + 'T00:00:00Z') - (input.days - 1 - i) * 86400000)
           .toISOString()

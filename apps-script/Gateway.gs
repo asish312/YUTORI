@@ -128,7 +128,19 @@ function normalizeSnapshot(value) {
       ])
     ),
     tasks: list(row.tasks).map((t) =>
-      pick(t, ['id', 'title', 'date', 'status', 'priority', 'revision'])
+      pick(t, [
+        'id',
+        'title',
+        'date',
+        'status',
+        'priority',
+        'estimatedMinutes',
+        'actualMinutes',
+        'createdDay',
+        'carriedFrom',
+        'notes',
+        'revision'
+      ])
     ),
     events: list(row.events).map((e) => pick(e, ['id', 'activity', 'value', 'unit', 'source']))
   };
@@ -422,6 +434,7 @@ const {
 } = load("src/contracts/schema.mjs");
 const { Fault } = load("src/backend/platform/fault.mjs");
 const rawSeries = object({
+  reflections: array(text(1, 300), 2),
   activityId: text(1, 64),
   unit: text(0, 80),
   aggregation: oneOf('SUM', 'LATEST', 'COUNT'),
@@ -600,6 +613,11 @@ const commitment = object({
   date: dayOrEmpty,
   status: text(1, 40),
   priority: text(0, 40),
+  estimatedMinutes: nullable(finite),
+  actualMinutes: nullable(finite),
+  createdDay: dayOrEmpty,
+  carriedFrom: text(0, 150),
+  notes: text(0, 2000),
   revision: text(0, 100)
 });
 const event = object({
@@ -696,6 +714,7 @@ const historyOutput = object({
   unit: text(0, 80),
   aggregation: oneOf('SUM', 'LATEST', 'COUNT'),
   points: array(seriesPoint, 90),
+  reflections: array(text(1, 300), 2),
   observedDays: count,
   mean: nullable(finite),
   minimum: nullable(finite),

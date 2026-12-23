@@ -346,10 +346,10 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   // Subtle atmospheric water tint (deep natural lake, zero saturated neon)
   const wGrad = c.createLinearGradient(0, line, 0, h);
   if (phase === 'day') {
-    wGrad.addColorStop(0, 'rgba(92,126,154,0.42)');
+    wGrad.addColorStop(0, w < 600 ? 'rgba(48,86,120,0.60)' : 'rgba(92,126,154,0.42)');
     wGrad.addColorStop(1, 'rgba(12,24,38,0.72)');
   } else if (phase === 'dawn') {
-    wGrad.addColorStop(0, 'rgba(138,118,114,0.34)');
+    wGrad.addColorStop(0, w < 600 ? 'rgba(96,83,90,0.51)' : 'rgba(138,118,114,0.34)');
     wGrad.addColorStop(1, 'rgba(12,18,28,0.78)');
   } else if (phase === 'dusk') {
     wGrad.addColorStop(0, 'rgba(116,86,86,0.34)');
@@ -617,7 +617,8 @@ export function landscape(
   const prefs = document.documentElement.dataset;
   const cinema = prefs.sky === 'cinematic';
   const phase = sky.phase || 'night';
-  const line = h * (0.74 - depth * 0.05) + cam.tiltY * 3;
+  const brightPhone = w < 600 && (phase === 'day' || phase === 'dawn');
+  const line = h * ((brightPhone ? 0.71 : 0.74) - depth * 0.05) + cam.tiltY * 3;
   const sunX =
     sky.sun && !sky.illustrative ? w * Math.max(0.1, Math.min(0.9, sky.sun.x)) : w * 0.22;
   const sunY =

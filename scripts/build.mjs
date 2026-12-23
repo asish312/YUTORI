@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+
 import { join } from 'node:path';
 import { part, server, browser, page } from './module-bundle.mjs';
 import { universeFiles } from '../universe/build.mjs';
@@ -31,37 +31,15 @@ const core = part(read(corePaths)),
       ...files.filter((p) => p.startsWith('src/preview/'))
     ])
   );
-const sprites = ['day', 'day-tall', 'earth', 'storms']
-  .map(
-    (name) =>
-      '<img hidden alt="" id="art-' +
-      name +
-      '" ' +
-      (name === 'earth' ? 'src' : 'data-src') +
-      '="data:image/webp;base64,' +
-      readFileSync('src/frontend/assets/' + name + '.webp').toString('base64') +
-      '">'
-  )
-  .join('');
 const shell = readFileSync('src/frontend/app/shell.html', 'utf8').replace(
     '<body>',
-    () => '<body>' + fragment + sprites
+    () => '<body>' + fragment
   ),
   css =
     readFileSync('universe/tokens.css', 'utf8') +
     '\n' +
     ['styles', 'world']
       .map((name) => readFileSync('src/frontend/app/' + name + '.css', 'utf8'))
-      .join('\n') +
-    ['horizon', 'canopy', 'portrait', 'valley', 'sentinel']
-      .map(
-        (name) =>
-          '.' +
-          name +
-          '-art{background-image:url(data:image/webp;base64,' +
-          readFileSync('src/frontend/assets/' + name + '.webp').toString('base64') +
-          ')}'
-      )
       .join('\n');
 const privateScript = browser(core, ui, '', 'load("src/frontend/app/private-entry.mjs");'),
   publicScript = browser(core, ui, demo, 'load("src/preview/entry.mjs").startPreview();'),
@@ -69,23 +47,11 @@ const privateScript = browser(core, ui, '', 'load("src/frontend/app/private-entr
 new Function(privateScript);
 new Function(publicScript);
 new Function(gateway);
-// Apps Script keeps the single file. Pages caches versioned artwork separately.
-const assets = {};
-let preview = page(shell, css, publicScript, 'demo');
-for (const name of readdirSync('src/frontend/assets').filter((n) => n.endsWith('.webp'))) {
-  const bytes = readFileSync('src/frontend/assets/' + name);
-  const inline = 'data:image/webp;base64,' + bytes.toString('base64');
-  if (!preview.includes(inline)) continue;
-  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 14);
-  assets['docs/assets/' + name] = bytes;
-  preview = preview.replaceAll(inline, './assets/' + name + '?v=' + digest);
-}
 const outputs = {
-  ...assets,
   'docs/universe.html': standalone,
   'apps-script/Gateway.gs': gateway,
   'apps-script/Index.html': page(shell, css, privateScript, 'private'),
-  'docs/index.html': preview
+  'docs/index.html': page(shell, css, publicScript, 'demo')
 };
 for (const [path, content] of Object.entries(outputs)) {
   if (process.argv.includes('--write')) {

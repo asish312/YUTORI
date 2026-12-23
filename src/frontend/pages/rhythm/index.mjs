@@ -1,5 +1,4 @@
 import { historicalJourney } from '../../widgets/evidence-journey/index.mjs';
-import { pulseWarp } from '../../widgets/living-continuum/index.mjs';
 import { el, button } from '../../shared/ui/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Output<'observatory.get'>} Series */
 /** Descriptive comparison only. Keep each cutoff on the paired sample.
@@ -339,23 +338,6 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
   page.addEventListener('pointerdown', bindGlow, { passive: true });
 
   page.append(controls, guideHint, result);
-  // Subtle scroll-velocity spacetime warp tunnel inside Observatory time flight
-  let lastScrollY = window.scrollY;
-  let lastScrollT = performance.now();
-  const onScrollWarp = () => {
-    if (!page.isConnected) {
-      window.removeEventListener('scroll', onScrollWarp);
-      return;
-    }
-    const now = performance.now();
-    const dt = Math.max(16, now - lastScrollT);
-    const dy = window.scrollY - lastScrollY;
-    lastScrollY = window.scrollY;
-    lastScrollT = now;
-    const velocity = dy / (dt * 2.2);
-    if (Math.abs(velocity) > 0.14) pulseWarp(velocity);
-  };
-  window.addEventListener('scroll', onScrollWarp, { passive: true });
   let generation = 0;
   async function load() {
     const current = ++generation;
@@ -381,6 +363,15 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
             snapshot.writesEnabled && snapshot.tasksEnabled
           )
         );
+        if (data.reflections.length) {
+          const panel = el('section', '', 'panel');
+          panel.append(
+            el('h2', 'Life signals'),
+            el('small', '7 days ending ' + data.points[data.points.length - 1].date)
+          );
+          for (const reflection of data.reflections) panel.append(el('p', reflection));
+          result.append(panel);
+        }
         if (activities.length > 1) {
           const panel = el('section', '', 'panel'),
             compareBar = el('div', '', 'rhythm-pills'),

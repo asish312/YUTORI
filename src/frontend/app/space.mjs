@@ -2,76 +2,11 @@ import { skyDome } from './firmament.mjs';
 import { heavens, random } from './celestial.mjs';
 import { habitat } from './habitat.mjs';
 import { groveState } from '../entities/day/index.mjs';
-import { validWorld } from '../widgets/evidence-journey/index.mjs';
+
 import { el } from '../shared/ui/index.mjs';
 /** Persistent camera. Keep the stars in world coordinates as the page moves. */
 export function space() {
   const root = document.documentElement;
-  // Only the older worlds hide controls to expose their full-screen scenes.
-  const homeActive = () =>
-    root.dataset.world !== 'Continuum' &&
-    root.dataset.route === 'today' &&
-    !root.hasAttribute('data-universe-open');
-  document.addEventListener(
-    'click',
-    (event) => {
-      if (
-        !homeActive() ||
-        !(event.target instanceof Element) ||
-        document.querySelector('dialog[open]')
-      )
-        return;
-      if (root.dataset.world === 'Garden' && event.target.closest('.garden')) return;
-      if (
-        !root.hasAttribute('data-revealed') &&
-        event.clientY >= window.innerHeight * 0.88 &&
-        event.target.closest('.opening') &&
-        !event.target.closest('button,details') &&
-        document.querySelector('.fab:not([hidden]):not(.companion)')
-      ) {
-        document.dispatchEvent(new Event('quickcapture'));
-        return;
-      }
-      if (!root.hasAttribute('data-revealed')) root.setAttribute('data-revealed', '');
-      else if (
-        event.target.closest('.opening') &&
-        !event.target.closest('button, a, details, input, select, .light-lens, .day-story') &&
-        !document.querySelector('.light-lens:not([hidden]),.view-picker[open]')
-      )
-        root.removeAttribute('data-revealed');
-    },
-    true
-  );
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (!homeActive()) return;
-      if (
-        event.key === 'Escape' &&
-        !document.querySelector('dialog[open]') &&
-        root.dataset.world === 'Garden'
-      ) {
-        document.querySelector('.garden')?.dispatchEvent(new Event('rest'));
-        window.scrollTo(0, 0);
-      }
-      if (event.key === 'Tab' || (event.key === 'Enter' && root.dataset.world !== 'Garden'))
-        root.setAttribute('data-revealed', '');
-      if (
-        event.key === 'Escape' &&
-        !document.querySelector('dialog[open],.light-lens:not([hidden]),.view-picker[open]')
-      )
-        root.removeAttribute('data-revealed');
-    },
-    true
-  );
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (homeActive() && scrollY > 12) root.setAttribute('data-revealed', '');
-    },
-    { passive: true }
-  );
-  // An open tool can be put away without losing the current selection.
   const quiet = () => root.hasAttribute('data-quiet');
   document.addEventListener('click', (event) => {
     if (
@@ -121,12 +56,7 @@ export function space() {
     sessionStorage.setItem('yutori-arrived', '1');
   } catch {}
   document.documentElement.dataset.entering = String(entering);
-  let world = 'Continuum';
-  const requested = new URLSearchParams(location.search).get('world');
-  if (requested === 'Garden' || (requested && validWorld(requested) === requested))
-    world = requested;
-  document.documentElement.dataset.world = world;
-
+  root.dataset.world = 'Continuum';
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   function camera() {
     const home = document.documentElement.dataset.route === 'today';
@@ -391,8 +321,7 @@ export function space() {
   const observer = new ResizeObserver(resize);
   observer.observe(lake);
   observer.observe(grove);
-  for (const id of ['art-earth', 'art-day', 'art-day-tall'])
-    document.getElementById(id)?.addEventListener('load', refresh);
+
   new MutationObserver(resize).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-route']

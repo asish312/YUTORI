@@ -17,6 +17,12 @@ function taskRevision_(value) {
   return value instanceof Date ? value.toISOString() : String(value || '');
 }
 
+function taskMinutes_(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  return String(value).trim() && Number.isFinite(Number(value)) && Number(value) >= 0
+    ? Number(value)
+    : null;
+}
 function readCommitments_(c, day) {
   return taskTable_(c)
     .rows.filter((row) => row.task_id)
@@ -26,6 +32,17 @@ function readCommitments_(c, day) {
       date: row.local_date ? date_(row.local_date, c.tz) : '',
       status: String(row.status),
       priority: String(row.priority || ''),
+      estimatedMinutes: taskMinutes_(row.estimated_minutes),
+      actualMinutes: taskMinutes_(row.actual_minutes),
+      createdDay:
+        row.created_at && /^\d{4}-\d{2}-\d{2}$/.test(date_(row.created_at, c.tz))
+          ? date_(row.created_at, c.tz)
+          : '',
+      carriedFrom:
+        row.carried_forward_from instanceof Date
+          ? date_(row.carried_forward_from, c.tz)
+          : String(row.carried_forward_from || '').slice(0, 150),
+      notes: String(row.notes || '').slice(0, 2000),
       revision: taskRevision_(row.updated_at)
     }))
     .filter((task) => task.status === 'OPEN' || task.date === day);
