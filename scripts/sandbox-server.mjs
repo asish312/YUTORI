@@ -44,9 +44,10 @@ const SANDBOX_HUD = `
   #yt-sb::-webkit-scrollbar { display: none; }
   #yt-sb .sb-tag { font-size: 9px; letter-spacing: 0.14em; color: #f1cb86; margin-right: 2px; flex-shrink: 0; }
   #yt-sb button {
-    flex-shrink: 0; white-space: nowrap;
+    flex-shrink: 0; white-space: nowrap; min-height: 0 !important; min-width: 0 !important;
     border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
-    color: #eef4ff; border-radius: 999px; padding: 3px 8px; font: inherit; cursor: pointer;
+    color: #eef4ff; border-radius: 999px; padding: 5px 10px !important; font: inherit; cursor: pointer;
+    line-height: 1 !important;
   }
   #yt-sb button:hover, #yt-sb button.on {
     border-color: rgba(241,203,134,0.75); background: rgba(241,203,134,0.2); color: #fff8e6;

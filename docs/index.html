@@ -6538,39 +6538,38 @@ select option {
   gap: 6px;
 }
 /* Bottom horizon journey arc — strictly transparent, single clean horizontal row */
-nav.sanctuary-arc {
-  position: relative;
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: flex-end;
-  gap: clamp(12px, 3.2vw, 34px);
-  width: min(740px, 100%);
-  padding: 8px 12px 2px;
+.sanctuary-arc {
+  position: relative !important;
+  inset: auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: clamp(10px, 3vw, 34px);
+  width: min(680px, 100%) !important;
+  height: auto !important;
+  padding: 6px 10px 2px !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow-x: visible;
 }
-nav.sanctuary-arc::-webkit-scrollbar {
-  display: none;
-}
-nav.sanctuary-arc::before {
+.sanctuary-arc::before {
   content: '';
   position: absolute;
   left: 6%;
   right: 6%;
-  top: 26px;
+  top: 24px;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(242, 203, 130, 0.25) 22%,
-    rgba(255, 232, 168, 0.68) 50%,
-    rgba(130, 212, 255, 0.25) 78%,
+    rgba(242, 203, 130, 0.28) 22%,
+    rgba(255, 232, 168, 0.72) 50%,
+    rgba(130, 212, 255, 0.28) 78%,
     transparent
   );
   pointer-events: none;
@@ -18702,7 +18701,8 @@ function livingContinuum(
   }
 
   // Horizon Journey Arc (minimal bottom timeline beads leading through the living world)
-  const nexusArc = el('nav', '', 'sanctuary-arc');
+  const nexusArc = el('div', '', 'sanctuary-arc');
+  nexusArc.setAttribute('role', 'navigation');
   nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
   /** @param {string} label @param {string} hint @param {()=>void} onClick @param {boolean} [isPresent] */
   const bead = (label, hint, onClick, isPresent = false) => {
@@ -19759,11 +19759,11 @@ function landscape(
   const sunR = Math.min(w * 0.032, h * 0.028);
 
   const moonX =
-    sky.moon && !sky.illustrative ? w * Math.max(0.8, Math.min(0.92, sky.moon.x)) : w * 0.88;
-  const moonY = h * 0.165 + cam.tiltY * 5;
+    sky.moon && !sky.illustrative ? w * Math.max(0.76, Math.min(0.88, sky.moon.x)) : w * 0.85;
+  const moonY = h * 0.265 + cam.tiltY * 5;
   const moonR = Math.min(w * 0.025, h * 0.029, 25);
-  const planetX = w * 0.15 + cam.tiltX * 6;
-  const planetY = h * 0.235 + cam.tiltY * 4;
+  const planetX = w * 0.14 + cam.tiltX * 6;
+  const planetY = h * 0.255 + cam.tiltY * 4;
   const planetR = Math.min(w * 0.038, h * 0.045, 38);
 
   const wind = prefs.organic === 'false' ? 0 : time;

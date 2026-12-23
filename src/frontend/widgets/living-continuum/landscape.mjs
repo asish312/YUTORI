@@ -967,11 +967,11 @@ export function landscape(
   const sunR = Math.min(w * 0.032, h * 0.028);
 
   const moonX =
-    sky.moon && !sky.illustrative ? w * Math.max(0.8, Math.min(0.92, sky.moon.x)) : w * 0.88;
-  const moonY = h * 0.165 + cam.tiltY * 5;
+    sky.moon && !sky.illustrative ? w * Math.max(0.76, Math.min(0.88, sky.moon.x)) : w * 0.85;
+  const moonY = h * 0.265 + cam.tiltY * 5;
   const moonR = Math.min(w * 0.025, h * 0.029, 25);
-  const planetX = w * 0.15 + cam.tiltX * 6;
-  const planetY = h * 0.235 + cam.tiltY * 4;
+  const planetX = w * 0.14 + cam.tiltX * 6;
+  const planetY = h * 0.255 + cam.tiltY * 4;
   const planetR = Math.min(w * 0.038, h * 0.045, 38);
 
   const wind = prefs.organic === 'false' ? 0 : time;

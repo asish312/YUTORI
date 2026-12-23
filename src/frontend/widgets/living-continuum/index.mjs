@@ -964,7 +964,8 @@ export function livingContinuum(
   }
 
   // Horizon Journey Arc (minimal bottom timeline beads leading through the living world)
-  const nexusArc = el('nav', '', 'sanctuary-arc');
+  const nexusArc = el('div', '', 'sanctuary-arc');
+  nexusArc.setAttribute('role', 'navigation');
   nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
   /** @param {string} label @param {string} hint @param {()=>void} onClick @param {boolean} [isPresent] */
   const bead = (label, hint, onClick, isPresent = false) => {
