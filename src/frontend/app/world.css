@@ -3532,3 +3532,418 @@ select option {
   text-shadow: 0 0 12px #ffbf49;
   background: none;
 }
+
+/* =====================================================================
+   LIVING SANCTUARY · HIDDEN WORLD ORBS, FLOW DRAWER & WARP PORTAL
+   ===================================================================== */
+.warp-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+}
+.warp-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+.sanctuary-stage {
+  min-height: 100svh;
+  padding: calc(var(--bar) + 28px) clamp(18px, 4vw, 48px) 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.sanctuary-hero {
+  gap: 10px;
+  margin-top: clamp(6px, 2vh, 22px);
+}
+.sanctuary-hero h1 {
+  font-size: clamp(1.95rem, 4.4vw, 3.3rem);
+  letter-spacing: -0.015em;
+}
+.sanctuary-orbs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(14px, 2.8vw, 32px);
+  max-width: 860px;
+  padding: 18px 8px;
+}
+@keyframes orbFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+.sanctuary-orb {
+  position: relative;
+  width: clamp(86px, 11vw, 108px);
+  height: clamp(86px, 11vw, 108px);
+  border-radius: 50%;
+  border: 1px solid hsla(var(--dom-hue, 198), 75%, 78%, 0.34);
+  background: radial-gradient(
+    circle at 32% 28%,
+    hsla(var(--dom-hue, 198), 92%, 82%, 0.28),
+    rgba(8, 15, 32, 0.56) 66%,
+    rgba(4, 8, 20, 0.72)
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #f4f8ff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.36),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    0 0 26px hsla(var(--dom-hue, 198), 80%, 64%, 0.22);
+  animation: orbFloat 7s ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+}
+.sanctuary-orb.is-unknown {
+  border-style: dashed;
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+}
+.sanctuary-orb:hover,
+.sanctuary-orb:focus-visible,
+.sanctuary-orb.is-open {
+  animation-play-state: paused;
+  transform: scale(1.1) translateY(-4px);
+  border-color: hsla(var(--dom-hue, 198), 92%, 82%, 0.86);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.45),
+    0 0 38px hsla(var(--dom-hue, 198), 90%, 70%, 0.46),
+    inset 0 0 16px hsla(var(--dom-hue, 198), 90%, 78%, 0.24);
+  outline: none;
+}
+.orb-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.orb-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 1.5;
+}
+.orb-ring-arc {
+  fill: none;
+  stroke: hsl(var(--dom-hue, 198), 88%, 74%);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.orb-core {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+  padding: 6px;
+}
+.orb-name {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+.orb-count {
+  font-size: 10px;
+  color: rgba(220, 232, 252, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+/* Floating glass popover when tapping any orb */
+.orb-popover {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, 90vw);
+  z-index: 40;
+  border-radius: 22px;
+  border: 1px solid hsla(var(--dom-hue, 198), 75%, 76%, 0.42);
+  background: rgba(6, 11, 24, 0.84);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.62),
+    0 0 42px hsla(var(--dom-hue, 198), 85%, 64%, 0.22);
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  color: #f4f8ff;
+  text-align: left;
+  animation: yMagicReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.orb-popover[hidden] {
+  display: none;
+}
+.orb-pop-head,
+.flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 8px;
+}
+.orb-pop-close {
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8f0ff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.orb-pop-list {
+  display: grid;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+}
+.orb-pop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.orb-pop-info {
+  display: grid;
+  gap: 2px;
+}
+.orb-pop-info small {
+  color: rgba(206, 224, 248, 0.72);
+  font-size: 11px;
+}
+.orb-pop-log {
+  border: 1px solid rgba(242, 203, 130, 0.48);
+  background: rgba(242, 203, 130, 0.16);
+  color: #fff6e0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.orb-pop-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+.orb-pop-link {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 238, 255, 0.9);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+/* Collapsible top-right Flow & Tilt edge handles */
+.sanctuary-handles {
+  position: fixed;
+  top: calc(var(--bar) + 12px);
+  right: clamp(14px, 3vw, 28px);
+  z-index: 25;
+  display: flex;
+  gap: 8px;
+}
+.sanctuary-chip {
+  border: 1px solid rgba(242, 203, 130, 0.42);
+  background: rgba(6, 11, 24, 0.58);
+  color: #fff4d8;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+}
+.sanctuary-chip.is-subtle {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(214, 228, 248, 0.8);
+}
+.sanctuary-chip.is-lit {
+  border-color: rgba(116, 240, 198, 0.65);
+  color: #d6fff0;
+}
+.flow-drawer {
+  position: fixed;
+  top: calc(var(--bar) + 52px);
+  right: clamp(14px, 3vw, 28px);
+  width: min(330px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 35;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(6, 11, 24, 0.82);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.56);
+  padding: 15px 16px;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+  animation: yMagicReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.flow-drawer[hidden] {
+  display: none;
+}
+.flow-body {
+  display: grid;
+  gap: 12px;
+}
+.flow-sec {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.flow-sec:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.flow-label {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: #f1cb86;
+}
+.flow-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #edf3ff;
+}
+.flow-item em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #93ead0;
+}
+.flow-text {
+  margin: 0;
+  font-size: 12px;
+  color: #eef4ff;
+}
+.flow-muted {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(206, 224, 248, 0.68);
+}
+.flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* Bottom horizon journey arc (Present nexus flanked by rooms) */
+.sanctuary-arc {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(10px, 2.4vw, 24px);
+  width: min(760px, 100%);
+  padding: 6px 8px 2px;
+}
+.sanctuary-arc::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 34px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(242, 203, 130, 0.25) 28%,
+    rgba(255, 232, 168, 0.62) 50%,
+    rgba(130, 212, 255, 0.25) 72%,
+    transparent
+  );
+  pointer-events: none;
+}
+.arc-bead {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: rgba(226, 236, 252, 0.84);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  cursor: pointer;
+  transition:
+    transform 200ms ease,
+    color 200ms ease;
+}
+.arc-bead:hover,
+.arc-bead:focus-visible {
+  transform: translateY(-3px);
+  color: #fff6dc;
+  outline: none;
+}
+.arc-node,
+.arc-bead svg {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: radial-gradient(circle, rgba(255, 232, 178, 0.22), rgba(8, 14, 28, 0.62));
+  backdrop-filter: blur(10px);
+  padding: 5px;
+}
+.arc-bead.is-present .arc-node {
+  width: 44px;
+  height: 44px;
+  border-color: rgba(245, 208, 132, 0.88);
+  background: radial-gradient(circle, rgba(255, 232, 168, 0.52), rgba(245, 190, 96, 0.16) 70%);
+  box-shadow: 0 0 28px rgba(245, 200, 107, 0.55);
+}
+.arc-bead strong {
+  font-size: 11px;
+  font-weight: 500;
+}
+.arc-bead small {
+  font-size: 9.5px;
+  color: rgba(206, 224, 248, 0.66);
+}
+.sanctuary-quick {
+  margin-top: 0;
+}
+.sanctuary-cta {
+  padding: 7px 16px;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sanctuary-orb {
+    animation: none;
+  }
+}
+:root[data-motion='false'] .sanctuary-orb {
+  animation: none;
+}

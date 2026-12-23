@@ -1,4 +1,5 @@
 import { horizonClock } from '../widgets/living-horizon/index.mjs';
+import { triggerWarp } from '../widgets/living-continuum/index.mjs';
 import { space } from './space.mjs';
 import { createClient } from '../shared/api/index.mjs';
 import { normalizePreferences } from '../shared/preferences/index.mjs';
@@ -300,16 +301,17 @@ export function mount(transport, launchView = async () => '') {
     route = id;
     settingsSection = '';
     datesExpanded = false;
-    render();
-    window.scrollTo(0, 0);
-    if (changed && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      main.firstElementChild?.animate(
-        [
-          { opacity: 0.25, transform: 'translateY(8px)' },
-          { opacity: 1, transform: 'none' }
-        ],
-        { duration: 320, easing: 'ease-out' }
-      );
+    const swap = () => {
+      render();
+      window.scrollTo(0, 0);
+    };
+    if (changed && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const fromIdx = routes.findIndex((r) => r.id === document.documentElement.dataset.route);
+      const toIdx = routes.findIndex((r) => r.id === id);
+      triggerWarp({ direction: toIdx >= fromIdx ? 1 : -1, duration: 640, onPeak: swap });
+    } else {
+      swap();
+    }
   }
   /** @param {Partial<typeof prefs>} patch */
   function changePrefs(patch) {

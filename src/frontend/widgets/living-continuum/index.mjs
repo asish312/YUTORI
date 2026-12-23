@@ -1,42 +1,71 @@
 import { landscape } from './landscape.mjs';
+import { getWarpPortal } from './warp-portal.mjs';
 import { el, button, glyph } from '../../shared/ui/index.mjs';
-import { formatDay } from '../../shared/presentation/index.mjs';
+import { formatDay, formatValue } from '../../shared/presentation/index.mjs';
 
 /**
- * Pure-procedural Living Continuum home surface for YUTORI Today.
- * Zero static AI-painted wallpapers, zero invisible hotspots, zero cartoons.
+ * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
+ * Minimalistic hidden world: open living sky on arrival, every detail tucked
+ * cleanly inside collapsible glass orbs, a horizon nexus arc, and an on-demand
+ * Flow drawer.
  *
- * Driven by three independent clocks:
- * - Cosmic Time: solar elevation / daylight / Moon phase (`clock`).
- * - Living Time: continuous WebGL2 FBM nebula & ambient particle drift.
- * - Personal Time: real accepted Activity_Config evidence (`signals`).
+ * Exports triggerWarp / pulseWarp for the curved spacetime wormhole transition.
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
+/** @typedef {import('./landscape.mjs').SkyState} SkyState */
+/** @typedef {import('./landscape.mjs').CameraState} CameraState */
+/** @typedef {import('./landscape.mjs').WaterRipple} WaterRipple */
+/** @typedef {import('./landscape.mjs').EvidenceFlight} EvidenceFlight */
 
-/** @typedef {{daylight:number,phase:string,illumination:number,label:string,illustrative:boolean}} Sky */
-/** @param {Sky} sky */
-function skyLabel(sky) {
-  return sky.phase + ' · Moon ' + Math.round(sky.illumination * 100) + '%';
+/** @param {import('./warp-portal.mjs').WarpOptions} [options] */
+export function triggerWarp(options) {
+  getWarpPortal().trigger(options);
 }
 
-/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLButtonElement} replay @param {HTMLElement[]} chips @param {LivingSignals} signals @param {number} daylight @param {'off'|'soft'|'full'} particles @param {AbortController} lifetime */
+/** @param {number} velocity */
+export function pulseWarp(velocity) {
+  getWarpPortal().pulse(velocity);
+}
+
+/** @param {SkyState} sky */
+function skyLabel(sky) {
+  const phaseName =
+    sky.phase === 'dawn'
+      ? 'Morning'
+      : sky.phase === 'day'
+        ? 'Daylight'
+        : sky.phase === 'dusk'
+          ? 'Twilight'
+          : 'Night';
+  return phaseName + ' · Moon ' + Math.round(sky.illumination * 100) + '%';
+}
+
+/** @param {number} v */
+const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLButtonElement} replay
+ * @param {HTMLElement[]} orbs @param {LivingSignals} signals @param {SkyState} initialSky
+ * @param {'off'|'soft'|'full'} particles @param {Snapshot['healthArc']} healthArc
+ * @param {AbortController} lifetime @param {HTMLElement} root */
 function mountProceduralField(
   canvas,
   light,
   replay,
-  chips,
+  orbs,
   signals,
-  daylight,
+  initialSky,
   particles,
-  lifetime
+  healthArc,
+  lifetime,
+  root
 ) {
   const overlay = light.getContext('2d');
   const prefs = document.documentElement.dataset;
   const economy = () =>
     prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
-  const dust = particles === 'off' ? 0 : particles === 'soft' ? 0.4 : 1;
+  const dust = particles === 'off' ? 0 : particles === 'soft' ? 0.45 : 1;
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let gl = canvas.getContext('webgl2', {
     alpha: false,
@@ -45,56 +74,62 @@ function mountProceduralField(
     powerPreference: 'low-power'
   });
   let ctx = gl ? null : canvas.getContext('2d');
-  /** @param {number} v */
-  const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
   const still = () => media.matches || document.documentElement.dataset.motion === 'false';
 
-  let width = 1;
-  let height = 1;
-  let dpr = 1;
-  let raf = 0;
-  let lastMs = 0;
-  let elapsed = 0;
-  let disposed = false;
-  let pointerX = 0;
-  let pointerY = 0;
-  let scrollDepth = 0;
-  let pulse = 0;
-  let lastBloom = document.documentElement.dataset.bloom || '';
+  let width = 1,
+    height = 1,
+    dpr = 1,
+    raf = 0,
+    lastMs = 0,
+    elapsed = 0,
+    disposed = false,
+    scrollDepth = 0,
+    pulse = 0,
+    sky = initialSky,
+    lastBloom = document.documentElement.dataset.bloom || '';
+
+  /** @type {CameraState} */
+  const cam = { zoom: 1, tiltX: 0, tiltY: 0, pointerX: 0, pointerY: 0, pointerActive: false };
+  let targetZoom = 1,
+    targetTiltX = 0,
+    targetTiltY = 0,
+    lastRippleAt = 0;
+
+  /** @type {WaterRipple[]} */
+  const ripples = [];
+  /** @type {EvidenceFlight[]} */
+  const flights = [];
 
   /** @typedef {{p:WebGLProgram,u:Record<string,WebGLUniformLocation|null>}} FieldProgram */
-  /** @type {FieldProgram|null} */
-  let bgProg = null;
-  /** @type {FieldProgram|null} */
-  let ptProg = null;
-  /** @type {WebGLVertexArrayObject|null} */
-  let emptyVao = null;
+  /** @type {FieldProgram|null} */ let bgProg = null;
+  /** @type {FieldProgram|null} */ let ptProg = null;
+  /** @type {WebGLVertexArrayObject|null} */ let emptyVao = null;
 
-  function initGL(/** @type {WebGL2RenderingContext} */ gl) {
+  function initGL(/** @type {WebGL2RenderingContext} */ g) {
     /** @param {number} type @param {string} src */
     const compile = (type, src) => {
-      const sh = gl.createShader(type);
+      const sh = g.createShader(type);
       if (!sh) throw Error('Shader creation failed');
-      gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
-        throw Error(gl.getShaderInfoLog(sh) || 'Shader error');
+      g.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + src);
+      g.compileShader(sh);
+      if (!g.getShaderParameter(sh, g.COMPILE_STATUS))
+        throw Error(g.getShaderInfoLog(sh) || 'Shader error');
       return sh;
     };
     /** @param {string} vs @param {string} fs */
     const program = (vs, fs) => {
-      const p = gl.createProgram();
+      const p = g.createProgram();
       if (!p) throw Error('Program creation failed');
-      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
-      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
-      gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-        throw Error(gl.getProgramInfoLog(p) || 'Link error');
+      g.attachShader(p, compile(g.VERTEX_SHADER, vs));
+      g.attachShader(p, compile(g.FRAGMENT_SHADER, fs));
+      g.linkProgram(p);
+      if (!g.getProgramParameter(p, g.LINK_STATUS))
+        throw Error(g.getProgramInfoLog(p) || 'Link error');
       /** @type {Record<string, WebGLUniformLocation|null>} */
       const u = {};
-      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
-        const info = gl.getActiveUniform(p, i);
-        if (info) u[info.name] = gl.getUniformLocation(p, info.name);
+      for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) {
+        const info = g.getActiveUniform(p, i);
+        if (info) u[info.name] = g.getUniformLocation(p, info.name);
       }
       return { p, u };
     };
@@ -109,7 +144,6 @@ function mountProceduralField(
        uniform float uTime, uAspect, uDaylight, uSleep, uHydration, uNourish, uScroll, uPulse;
        uniform vec2 uPointer;
        out vec4 outCol;
-
        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
        float noise(vec2 p){
          vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -125,36 +159,27 @@ function mountProceduralField(
        void main(){
          vec2 uv = vUv * 2.0 - 1.0;
          vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.06;
-         float t = uTime * 0.032;
+         float t = uTime * 0.03;
          float haze = fbm(s * 1.65 + vec2(t, -t * 0.35 + uScroll * 0.3));
-         float veil = fbm(s * 2.0 - vec2(t * 0.55, t * 0.45) + haze * 1.05);
+         float veil = fbm(s * 2.05 - vec2(t * 0.5, t * 0.4) + haze * 1.05);
          float h = clamp(vUv.y, 0.0, 1.0);
-
          vec3 nightZenith = vec3(0.014, 0.022, 0.056);
          vec3 nightHorizon = vec3(0.042, 0.068, 0.145);
-         vec3 dayZenith = vec3(0.046, 0.098, 0.205);
-         vec3 dayHorizon = vec3(0.16, 0.26, 0.40);
+         vec3 dayZenith = vec3(0.056, 0.135, 0.28);
+         vec3 dayHorizon = vec3(0.22, 0.36, 0.52);
          vec3 sky = mix(mix(nightHorizon, nightZenith, pow(h, 0.7)),
-                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.68);
-
-         // Restrained sleep-clarity atmospheric stillness & nourishment core warmth
+                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.72);
          float clarity = 0.76 + uSleep * 0.34;
-         vec3 colA = vec3(0.16, 0.40 + uHydration * 0.14, 0.68);
-         vec3 colB = vec3(0.58 + uNourish * 0.32, 0.23 + uNourish * 0.24, 0.61);
-         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.43 * clarity
-                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.23 * clarity;
-
-         // Core gentle living glow behind central domain constellation
-         float coreR = length(s - vec2(0.0, 0.04));
-         float coreGlow = exp(-coreR * coreR * 2.4) * (0.14 + uNourish * 0.12 + uSleep * 0.06);
-         float horizonRim = exp(-pow((h - 0.18) * 5.6, 2.0)) * (0.06 + uHydration * 0.1)
-                          * (0.72 + 0.28 * sin(s.x * 4.5 - uTime * 0.55 + haze * 3.0));
-         // Confirmed-write convergence ripple (triggers strictly on accepted new records)
+         vec3 colA = vec3(0.16, 0.42 + uHydration * 0.14, 0.72);
+         vec3 colB = vec3(0.56 + uNourish * 0.3, 0.24 + uNourish * 0.22, 0.62);
+         vec3 nebula = colA * pow(smoothstep(0.32, 0.92, veil), 1.65) * 0.42 * clarity
+                     + colB * pow(smoothstep(0.36, 0.94, haze), 1.85) * 0.24 * clarity;
+         float coreR = length(s - vec2(0.0, -0.02));
+         float coreGlow = exp(-coreR * coreR * 2.2) * (0.14 + uNourish * 0.12 + uSleep * 0.06);
          float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.34;
          vec3 col = sky + nebula * (1.0 - h * 0.3) + mix(colB, colA, 0.45) * coreGlow
-                  + vec3(0.46, 0.84, 0.94) * horizonRim
                   + vec3(0.96, 0.82, 0.52) * pulseWave;
-         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.011;
+         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.01;
          outCol = vec4(max(col + grain, 0.0), 1.0);
        }`
     );
@@ -172,13 +197,17 @@ function mountProceduralField(
          float pace = 0.003 + uMovement * 0.007;
          float x = fract(hx + uTime * pace * (0.3 + hz)) * 2.2 - 1.1;
          float y = fract(hy + sin(uTime * 0.24 + id * 0.13) * 0.014 + uScroll * 0.14 * hz) * 2.2 - 1.1;
-         vec2 p = vec2(x, y) + uPointer * (1.0 - hz) * 0.075;
+         vec2 p = vec2(x, y) + uPointer * (1.0 - hz) * 0.08;
+         // Subtle celestial swirl pull toward cursor / finger
+         vec2 d = p - uPointer;
+         float wake = exp(-dot(d, d) * 12.0);
+         p += vec2(-d.y, d.x) * wake * 0.045;
          gl_Position = vec4(p.x, p.y, 0.0, 1.0);
-         float size = (0.95 + hz * 2.7 + uHydration * 0.35) * uPixel;
-         gl_PointSize = clamp(size, 1.0, 6.0 * uPixel);
+         float size = (0.95 + hz * 2.7 + wake * 1.4 + uHydration * 0.35) * uPixel;
+         gl_PointSize = clamp(size, 1.0, 6.2 * uPixel);
          float twinkle = 0.68 + 0.32 * sin(uTime * (0.8 + hx * 2.0) + id);
          vCol = mix(vec3(0.68, 0.86, 1.0), vec3(0.98, 0.88, 0.68), hash(id * 7.7));
-         vAlpha = (0.16 + hz * 0.52) * twinkle * (1.0 - uDaylight * 0.35);
+         vAlpha = (0.16 + hz * 0.54) * twinkle * (1.0 - uDaylight * 0.38);
        }`,
       `in vec3 vCol; in float vAlpha; out vec4 outCol;
        void main(){
@@ -189,14 +218,13 @@ function mountProceduralField(
          outCol = vec4(vCol * a, a);
        }`
     );
-    emptyVao = gl.createVertexArray();
+    emptyVao = g.createVertexArray();
   }
   function prepareGL() {
     if (!gl) return;
     try {
       initGL(gl);
     } catch {
-      // Leave Today usable even if this device rejects a shader.
       const fallback = canvas.cloneNode(false);
       if (fallback instanceof HTMLCanvasElement) {
         canvas.replaceWith(fallback);
@@ -264,10 +292,19 @@ function mountProceduralField(
     }
     const dt = Math.min(0.18, lastMs ? (ms - lastMs) / 1000 : 0.016);
     lastMs = ms;
-    if (!quiet) elapsed += dt;
-    else pointerX = pointerY = pulse = 0;
-    if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.85);
+    if (!quiet) {
+      elapsed += dt;
+      cam.zoom += (targetZoom - cam.zoom) * Math.min(1, dt * 6);
+      cam.tiltX += (targetTiltX - cam.tiltX) * Math.min(1, dt * 5);
+      cam.tiltY += (targetTiltY - cam.tiltY) * Math.min(1, dt * 5);
+    } else {
+      cam.zoom = 1;
+      cam.tiltX = cam.tiltY = cam.pointerX = cam.pointerY = pulse = 0;
+    }
+    if (pulse > 0) pulse = Math.max(0, pulse - dt * 0.78);
     scrollDepth = Math.min(1, Math.max(0, scrollY / Math.max(height, 1)));
+    while (ripples.length > 10) ripples.shift();
+    while (flights.length > 4) flights.shift();
 
     if (gl && bgProg && ptProg) {
       gl.disable(gl.BLEND);
@@ -275,13 +312,13 @@ function mountProceduralField(
       gl.bindVertexArray(emptyVao);
       gl.uniform1f(bgProg.u.uTime, prefs.organic === 'false' ? 0 : elapsed);
       gl.uniform1f(bgProg.u.uAspect, width / Math.max(1, height));
-      gl.uniform1f(bgProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(daylight));
+      gl.uniform1f(bgProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
       gl.uniform1f(bgProg.u.uSleep, clamp01(signals.sleep.intensity));
       gl.uniform1f(bgProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(bgProg.u.uNourish, clamp01(signals.nourishment.intensity));
       gl.uniform1f(bgProg.u.uScroll, scrollDepth);
       gl.uniform1f(bgProg.u.uPulse, quiet ? 0 : pulse);
-      gl.uniform2f(bgProg.u.uPointer, pointerX, pointerY);
+      gl.uniform2f(bgProg.u.uPointer, cam.pointerX, cam.pointerY);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       gl.enable(gl.BLEND);
@@ -291,9 +328,9 @@ function mountProceduralField(
       gl.uniform1f(ptProg.u.uPixel, dpr);
       gl.uniform1f(ptProg.u.uMovement, clamp01(signals.movement.intensity));
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
-      gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(daylight));
+      gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
-      gl.uniform2f(ptProg.u.uPointer, pointerX, pointerY);
+      gl.uniform2f(ptProg.u.uPointer, cam.pointerX, cam.pointerY);
       const count =
         particles === 'off'
           ? 0
@@ -323,50 +360,180 @@ function mountProceduralField(
       }
       ctx.globalAlpha = 1;
     }
-    if (overlay)
+
+    if (overlay) {
       landscape(
         overlay,
         width,
         height,
         elapsed,
-        daylight,
+        sky,
         signals,
-        chips,
+        orbs,
         dust,
         quiet ? 0 : scrollDepth,
-        quiet ? 0 : pulse
+        quiet ? 0 : pulse,
+        cam,
+        ripples,
+        flights,
+        healthArc
       );
+    }
     if (!quiet && !document.hidden) raf = requestAnimationFrame(render);
   }
 
   /** @param {PointerEvent} e */
   function onPointer(e) {
-    pointerX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
-    pointerY = 1 - (e.clientY / Math.max(1, innerHeight)) * 2;
+    cam.pointerX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
+    cam.pointerY = 1 - (e.clientY / Math.max(1, innerHeight)) * 2;
+    cam.pointerActive = true;
+    targetTiltX = cam.pointerX;
+    targetTiltY = cam.pointerY;
+    // Gentle lake wake ripple when gliding across the water line
+    if (e.clientY > height * 0.74 && elapsed - lastRippleAt > 0.22) {
+      lastRippleAt = elapsed;
+      ripples.push({ x: e.clientX, y: e.clientY, born: elapsed });
+    }
+  }
+  function onPointerLeave() {
+    cam.pointerActive = false;
   }
   function onVis() {
     lastMs = 0;
     if (!document.hidden && !raf && !disposed) raf = requestAnimationFrame(render);
   }
+
+  // Pinch-to-zoom & wheel depth zoom (pinch out past threshold warps into Galaxy!)
+  let pinchStart = 0;
+  let pinchBase = 1;
+  let swipeStartX = /** @type {number|null} */ (null);
+  let swipeStartY = 0;
+  const dist2 = (/** @type {TouchEvent} */ e) =>
+    Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+
+  root.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 2) {
+        pinchStart = dist2(e);
+        pinchBase = targetZoom;
+        swipeStartX = null;
+      } else if (
+        e.touches.length === 1 &&
+        e.target instanceof Element &&
+        !e.target.closest('button,a,details,input,select,.orb-popover,.flow-drawer')
+      ) {
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+        if (e.touches[0].clientY > height * 0.7) {
+          ripples.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, born: elapsed });
+        }
+      }
+    },
+    { passive: true, signal: lifetime.signal }
+  );
+  root.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length === 2 && pinchStart > 0) {
+        targetZoom = Math.max(0.65, Math.min(1.48, (pinchBase * dist2(e)) / pinchStart));
+        if (targetZoom < 0.7) {
+          pinchStart = 0;
+          targetZoom = 1;
+          triggerWarp({
+            direction: -1,
+            onPeak: () => document.dispatchEvent(new Event('universeopen'))
+          });
+        }
+      }
+    },
+    { passive: true, signal: lifetime.signal }
+  );
+  root.addEventListener(
+    'touchend',
+    (e) => {
+      if (pinchStart > 0 && e.touches.length < 2) pinchStart = 0;
+      if (swipeStartX !== null && e.changedTouches.length === 1) {
+        const dx = e.changedTouches[0].clientX - swipeStartX;
+        const dy = Math.abs(e.changedTouches[0].clientY - swipeStartY);
+        swipeStartX = null;
+        if (Math.abs(dx) > 78 && dy < 60) {
+          root.dispatchEvent(new CustomEvent('sanctuary-swipe', { detail: dx < 0 ? 1 : -1 }));
+        }
+      }
+    },
+    { passive: true, signal: lifetime.signal }
+  );
+  root.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        targetZoom = Math.max(0.75, Math.min(1.45, targetZoom - e.deltaY * 0.0018));
+        if (targetZoom < 0.78) {
+          targetZoom = 1;
+          triggerWarp({
+            direction: -1,
+            onPeak: () => document.dispatchEvent(new Event('universeopen'))
+          });
+        }
+      }
+    },
+    { passive: false, signal: lifetime.signal }
+  );
+
+  // Opt-in gyroscope parallax handler (called from UI Tilt button for iOS permission safety)
+  function enableTilt() {
+    const onOrient = (/** @type {DeviceOrientationEvent} */ e) => {
+      if (typeof e.gamma === 'number') targetTiltX = Math.max(-1, Math.min(1, e.gamma / 28));
+      if (typeof e.beta === 'number') targetTiltY = Math.max(-1, Math.min(1, (e.beta - 38) / 28));
+    };
+    window.addEventListener('deviceorientation', onOrient, {
+      passive: true,
+      signal: lifetime.signal
+    });
+  }
+  root.addEventListener('enable-tilt', enableTilt, { signal: lifetime.signal });
+
+  // Confirmed backend write launches a real evidence comet into the central Present water nexus
+  function fireEvidenceFlight() {
+    const observedIdx = signals.domains.findIndex((d) => d.observed > 0);
+    const orb = observedIdx >= 0 ? orbs[observedIdx] : null;
+    const dom = observedIdx >= 0 ? signals.domains[observedIdx] : null;
+    const box = orb?.getBoundingClientRect();
+    const sx = box ? box.left + box.width * 0.5 : width * 0.5;
+    const sy = box ? box.top + box.height * 0.5 : height * 0.35;
+    flights.push({
+      sx,
+      sy,
+      tx: width * 0.5,
+      ty: height * 0.83,
+      hue: dom ? dom.hue : 42,
+      born: elapsed
+    });
+    ripples.push({ x: width * 0.5, y: height * 0.83, born: elapsed + 0.9 });
+  }
+
   document.addEventListener(
     'skytime',
     (event) => {
-      const sky = /** @type {CustomEvent<Sky>} */ (event).detail;
-      const label = skyLabel(sky);
+      const next = /** @type {CustomEvent<SkyState>} */ (event).detail;
+      sky = next;
+      const label = skyLabel(next);
       if (replay.textContent !== label) {
         replay.textContent = label;
         replay.setAttribute('aria-label', label + ' · Open the solar system');
       }
-      if (Math.abs(daylight - sky.daylight) > 0.002) {
-        daylight = sky.daylight;
-        onVis();
-      }
+      onVis();
     },
     { signal: lifetime.signal }
   );
-  for (const chip of chips) {
+  for (const orb of orbs) {
     for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur'])
-      chip.addEventListener(type, onVis);
+      orb.addEventListener(type, onVis);
   }
   const bloomObserver = new MutationObserver(() => {
     if (!canvas.isConnected) return dispose();
@@ -375,6 +542,7 @@ function mountProceduralField(
     if (next && next !== lastBloom) {
       lastBloom = next;
       pulse = 1;
+      fireEvidenceFlight();
       if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(render);
     }
   });
@@ -382,7 +550,6 @@ function mountProceduralField(
     attributes: true,
     attributeFilter: ['data-bloom', 'data-motion', 'data-route']
   });
-  // Reduced motion can leave the animation loop idle when a new snapshot replaces Today.
   const removed = new MutationObserver(() => {
     if (!canvas.isConnected) dispose();
   });
@@ -396,6 +563,7 @@ function mountProceduralField(
     cancelAnimationFrame(raf);
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointer);
+    document.removeEventListener('pointerleave', onPointerLeave);
     document.removeEventListener('visibilitychange', onVis);
     document.removeEventListener('universechange', onVis);
     media.removeEventListener('change', onVis);
@@ -408,13 +576,13 @@ function mountProceduralField(
 
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointer, { passive: true });
+  document.addEventListener('pointerleave', onPointerLeave, { passive: true });
   document.addEventListener('visibilitychange', onVis);
   document.addEventListener('universechange', onVis);
   media.addEventListener('change', onVis);
   resize();
 }
 
-// Only today's owner-authorized snapshot can describe a current condition.
 function readEcosystemData() {
   const host =
     /** @type {(HTMLElement & {worldDestination?:(key:string,intent:string)=>string})|null} */ (
@@ -442,7 +610,7 @@ function readEcosystemData() {
 /**
  * @param {Snapshot} snapshot
  * @param {LivingSignals} signals
- * @param {{daylight:number,phase:string,illumination:number,label:string,illustrative:boolean}} sky
+ * @param {SkyState} sky
  * @param {(id:string)=>void} capture
  * @param {()=>void} desk
  * @param {()=>void} patterns
@@ -460,24 +628,26 @@ export function livingContinuum(
   particles = 'full'
 ) {
   document.documentElement.setAttribute('data-revealed', '');
-  const root = el('section', '', 'continuum');
-  root.setAttribute('aria-label', 'Living Continuum');
+  const root = el('section', '', 'continuum sanctuary');
+  root.setAttribute('aria-label', 'Living Continuum Sanctuary');
   const canvas = el('canvas', '', 'continuum-canvas');
   canvas.setAttribute('aria-hidden', 'true');
   const light = el('canvas', '', 'continuum-light');
   light.setAttribute('aria-hidden', 'true');
   root.append(canvas, light);
 
-  const stage = el('div', '', 'continuum-stage');
+  const lifetime = new AbortController();
+  const canWrite = snapshot.writesEnabled && snapshot.day <= snapshot.today;
+  const openTasks = snapshot.tasks.filter((t) => t.status === 'OPEN');
 
-  // Quiet top identity row inside the open field (day + real sky phase)
+  const stage = el('div', '', 'continuum-stage sanctuary-stage');
+
+  // Quiet top identity whisper (opens Solar Atlas via curved Warp Portal!)
   const meta = el('div', '', 'continuum-meta');
-  const replay = button(
-    skyLabel(sky),
-    () => document.dispatchEvent(new Event('universeopen')),
-    'continuum-sky sky-replay'
-  );
-  replay.title = 'Open the solar system';
+  const openGalaxy = () =>
+    triggerWarp({ direction: -1, onPeak: () => document.dispatchEvent(new Event('universeopen')) });
+  const replay = button(skyLabel(sky), openGalaxy, 'continuum-sky sky-replay');
+  replay.title = 'Warp to Solar Atlas & Galaxy';
   replay.setAttribute('aria-label', skyLabel(sky) + ' · Open the solar system');
   meta.append(
     el(
@@ -488,179 +658,394 @@ export function livingContinuum(
     replay
   );
 
-  // One calm hero intention + primary action
-  const hero = el('div', '', 'continuum-hero');
-  const title = el('h1', snapshot.intention || 'Make room for life.');
-  const openCount = snapshot.tasks.filter((t) => t.status === 'OPEN').length;
-  const sub = el(
-    'p',
-    signals.coverage.observed +
-      ' of ' +
-      signals.coverage.total +
-      ' configured activities recorded' +
-      (openCount ? ' · ' + openCount + ' open commitment' + (openCount === 1 ? '' : 's') : '')
-  );
-  const actions = el('div', '', 'continuum-actions');
-  const canWrite = snapshot.writesEnabled && snapshot.day <= snapshot.today;
-  const addBtn = button('+ Capture', () => capture(''), 'continuum-cta');
-  addBtn.disabled = !snapshot.writesEnabled || (!snapshot.tasksEnabled && !canWrite);
-  const galaxyBtn = button(
-    'Galaxy',
-    () => document.dispatchEvent(new Event('universeopen')),
-    'continuum-link'
-  );
-  galaxyBtn.prepend(glyph('orbit'));
-  actions.append(
-    addBtn,
-    button('Life Desk', desk, 'continuum-link'),
-    button('Observatory', patterns, 'continuum-link'),
-    button('Journal', journal, 'continuum-link'),
-    galaxyBtn
-  );
-  hero.append(meta, title, sub, actions);
+  // Subtle breathing headline directly in open sky (no heavy dashboard card!)
+  const hero = el('div', '', 'continuum-hero sanctuary-hero');
+  hero.append(meta, el('h1', snapshot.intention || 'Make room for life.'));
 
-  // Orbiting configured Activity_Config domain chips (always discoverable & keyboard-accessible)
-  const domainWrap = el('div', '', 'continuum-domains');
-  domainWrap.setAttribute('role', 'list');
-  domainWrap.setAttribute('aria-label', 'Configured life domains');
-  const chips = [];
-  for (const dom of signals.domains) {
-    const chip = button(
-      '',
-      () => {
-        root.dispatchEvent(new CustomEvent('inspect-domain', { bubbles: true, detail: dom.label }));
-      },
-      'continuum-domain' + (dom.observed === 0 ? ' is-unknown' : '')
-    );
-    chip.setAttribute('role', 'listitem');
-    chip.style.setProperty('--dom-hue', String(dom.hue));
-    chip.append(
-      el('span', '', 'continuum-dot'),
-      el('span', dom.label, 'continuum-dom-name'),
-      el('small', dom.observed + '/' + dom.total, 'continuum-dom-count')
-    );
-    chips.push(chip);
-    domainWrap.append(chip);
-  }
+  // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
+  const orbField = el('div', '', 'sanctuary-orbs');
+  orbField.setAttribute('role', 'list');
+  orbField.setAttribute('aria-label', 'Configured life domains');
 
-  // Truthful environmental signal indicators (sleep, movement, water, meals)
-  const sigRow = el('div', '', 'continuum-signals');
-  sigRow.setAttribute('aria-label', 'Living world signals driven by accepted records');
-  /** @type {[string, string, import('../living-horizon/signals.mjs').EnvironmentalChannel][]} */
-  const defs = [
-    ['Sleep', 'Clarity', signals.sleep],
-    ['Movement', 'Current', signals.movement],
-    ['Water', 'Shimmer', signals.hydration],
-    ['Meals', 'Warmth', signals.nourishment]
-  ];
-  for (const [label, effect, ch] of defs) {
-    const stateText = ch.missed ? 'Missed' : ch.zero ? '0' : ch.observed ? 'Recorded' : 'Unknown';
-    const item = el('div', '', 'continuum-sig' + (ch.observed && !ch.missed ? ' is-lit' : ''));
-    item.title = label + ' → atmosphere ' + effect.toLowerCase() + ' (' + stateText + ')';
-    item.append(el('strong', label), el('small', stateText));
-    sigRow.append(item);
-  }
+  // Shared floating popover that expands seamlessly when any Domain Orb is tapped
+  const popover = el('div', '', 'orb-popover');
+  popover.hidden = true;
+  popover.setAttribute('role', 'dialog');
+  popover.setAttribute('aria-label', 'Domain details');
+  let activeOrbIdx = -1;
 
-  // Quiet 3-layer Ecosystem Life Pulse (owner-only redacted bridge; zero amounts/notes)
-  const lifetime = new AbortController();
-  const { host, family, finora } = readEcosystemData();
-  const ecosystem = el('div', '', 'continuum-pulse');
-  ecosystem.setAttribute('aria-label', 'Connected life layers');
-  /** @param {string} name @param {string} status @param {()=>void} action */
-  const layer = (name, status, action) => {
-    const pill = button('', action, 'continuum-pulse-item');
-    pill.append(el('span', name), el('small', status));
-    ecosystem.append(pill);
-    return pill;
-  };
-  layer(
-    'Action · YUTORI',
-    signals.coverage.observed ? signals.coverage.observed + ' logged' : 'Life Desk',
-    desk
-  );
-  /** @param {string} key @param {string} title @param {string} intent @param {string} label */
-  function destination(key, title, intent, label) {
-    const resolve = () => host?.worldDestination?.(key, intent);
-    const pill = layer(title, resolve() ? label : 'Open Galaxy', () => {
-      const url = resolve();
-      if (!url) document.dispatchEvent(new Event('universeopen'));
-      else window.open(url, '_blank', 'noopener,noreferrer');
+  /** @type {HTMLButtonElement[]} */
+  const orbs = [];
+
+  function closePopover() {
+    popover.hidden = true;
+    orbs.forEach((o) => {
+      o.classList.remove('is-open');
+      o.setAttribute('aria-expanded', 'false');
     });
-    function displayDestination() {
-      const connected = !!resolve();
-      const status = pill.querySelector('small');
-      if (status) status.textContent = connected ? label : 'Open Galaxy';
-      pill.title = connected ? 'Open ' + label + ' in a new tab' : 'Choose a destination in Galaxy';
-    }
-    displayDestination();
-    host?.addEventListener('worldlinkschange', displayDestination, { signal: lifetime.signal });
+    activeOrbIdx = -1;
   }
-  destination(
-    'family',
-    'Meaning · GrowingTogether',
-    family === 'Care soon' ? 'care' : 'threads',
-    family || 'Life Threads'
-  );
-  destination(
-    'finora',
-    'Resources · FINORA',
-    'review',
-    finora ? finora[0].toUpperCase() + finora.slice(1) : 'Open FINORA'
-  );
 
-  // Quiet 1-line dismissible Transparent Context Lens (only when guide exists; collapsed by default)
-  const guide = snapshot.guide;
-  /** @type {HTMLElement|null} */
-  let lensEl = null;
-  if (guide && (guide.action || guide.goal)) {
-    const lens = el('details', '', 'continuum-lens');
-    const summary = el('summary', '', 'continuum-lens-summary');
-    summary.append(
-      el('span', guide.ai ? 'Gemini · Next step' : 'Next step', 'continuum-lens-tag'),
-      el('span', guide.goal || guide.action, 'continuum-lens-text'),
-      el('small', 'Why?', 'continuum-lens-why')
+  signals.domains.forEach((dom, idx) => {
+    const orb = button(
+      '',
+      () => openDomainPopover(idx),
+      'sanctuary-orb' + (dom.observed === 0 ? ' is-unknown' : '')
     );
-    const body = el('div', '', 'continuum-lens-body');
-    if (guide.why) body.append(el('p', guide.why, 'continuum-lens-reason'));
-    if (guide.goal && guide.action) body.append(el('p', guide.action, 'continuum-lens-action'));
-    const lensBtns = el('div', '', 'continuum-lens-btns');
-    if (guide.activity && canWrite) {
-      lensBtns.append(
-        button('Log this', () => capture(guide.activity || ''), 'continuum-lens-cta')
+    orb.setAttribute('role', 'listitem');
+    orb.setAttribute('aria-expanded', 'false');
+    orb.style.setProperty('--dom-hue', String(dom.hue));
+    orb.style.setProperty('--float-delay', String(-(idx * 1.15)) + 's');
+    const ratio = dom.total > 0 ? dom.observed / dom.total : 0;
+    orb.style.setProperty('--orb-fill', String(Math.round(ratio * 100)) + '%');
+
+    // Subtle luminous SVG halo ring showing coverage honestly (open dashed when unknown)
+    const ns = 'http://www.w3.org/2000/svg';
+    const ring = document.createElementNS(ns, 'svg');
+    ring.setAttribute('viewBox', '0 0 64 64');
+    ring.setAttribute('aria-hidden', 'true');
+    ring.classList.add('orb-ring');
+    const track = document.createElementNS(ns, 'circle');
+    track.setAttribute('cx', '32');
+    track.setAttribute('cy', '32');
+    track.setAttribute('r', '28');
+    track.classList.add('orb-ring-track');
+    const arc = document.createElementNS(ns, 'circle');
+    arc.setAttribute('cx', '32');
+    arc.setAttribute('cy', '32');
+    arc.setAttribute('r', '28');
+    const circ = 2 * Math.PI * 28;
+    arc.setAttribute('stroke-dasharray', String(circ));
+    arc.setAttribute('stroke-dashoffset', String(circ * (1 - ratio)));
+    arc.classList.add('orb-ring-arc');
+    ring.append(track, arc);
+
+    const core = el('span', '', 'orb-core');
+    core.append(
+      el('span', dom.label, 'orb-name'),
+      el('small', dom.observed + '/' + dom.total, 'orb-count')
+    );
+    orb.append(ring, core);
+    orbs.push(orb);
+    orbField.append(orb);
+  });
+
+  function openDomainPopover(/** @type {number} */ idx) {
+    if (activeOrbIdx === idx && !popover.hidden) {
+      closePopover();
+      return;
+    }
+    const dom = signals.domains[idx];
+    if (!dom) return;
+    activeOrbIdx = idx;
+    orbs.forEach((o, j) => {
+      o.classList.toggle('is-open', j === idx);
+      o.setAttribute('aria-expanded', String(j === idx));
+    });
+    const acts = snapshot.activities.filter(
+      (a) => (a.dimension.trim() || 'Observations').toLowerCase() === dom.label.toLowerCase()
+    );
+    popover.replaceChildren();
+    popover.style.setProperty('--dom-hue', String(dom.hue));
+    const head = el('div', '', 'orb-pop-head');
+    head.append(el('strong', dom.label), button('×', closePopover, 'orb-pop-close'));
+    const body = el('div', '', 'orb-pop-list');
+    for (const a of acts) {
+      const row = el('div', '', 'orb-pop-row');
+      const info = el('div', '', 'orb-pop-info');
+      info.append(
+        el('span', a.name),
+        el('small', a.count > 0 ? formatValue(a.value, a.unit) : 'Not recorded')
+      );
+      const logBtn = button(
+        a.count > 0 ? 'Update' : '+ Log',
+        () => {
+          closePopover();
+          capture(a.id);
+        },
+        'orb-pop-log'
+      );
+      logBtn.disabled = !canWrite;
+      row.append(info, logBtn);
+      body.append(row);
+    }
+    const foot = el('div', '', 'orb-pop-foot');
+    foot.append(
+      button(
+        'Explore patterns →',
+        () => {
+          closePopover();
+          triggerWarp({ direction: 1, onPeak: patterns });
+        },
+        'orb-pop-link'
+      ),
+      button(
+        'Daily records',
+        () => {
+          closePopover();
+          root.dispatchEvent(
+            new CustomEvent('inspect-domain', { bubbles: true, detail: dom.label })
+          );
+        },
+        'orb-pop-link'
+      )
+    );
+    popover.append(head, body, foot);
+    popover.hidden = false;
+  }
+
+  // Collapsible right-edge "Flow" drawer (hidden until clicked — zero clutter on arrival!)
+  const flowDrawer = el('aside', '', 'flow-drawer');
+  flowDrawer.hidden = true;
+  flowDrawer.setAttribute('aria-label', "Today's Flow and quiet signals");
+  const flowHead = el('div', '', 'flow-head');
+  flowHead.append(
+    el('strong', "Today's Flow"),
+    button(
+      '×',
+      () => {
+        flowDrawer.hidden = true;
+      },
+      'orb-pop-close'
+    )
+  );
+  const flowBody = el('div', '', 'flow-body');
+
+  // 1) Open commitments preview
+  const taskSec = el('div', '', 'flow-sec');
+  taskSec.append(el('small', 'COMMITMENTS', 'flow-label'));
+  if (openTasks.length) {
+    for (const t of openTasks.slice(0, 4)) {
+      const row = el('div', '', 'flow-item');
+      row.append(el('span', t.title), el('em', t.priority || 'Open'));
+      taskSec.append(row);
+    }
+  } else {
+    taskSec.append(el('p', 'No open commitments right now.', 'flow-muted'));
+  }
+  taskSec.append(
+    button(
+      'Open Life Desk →',
+      () => {
+        flowDrawer.hidden = true;
+        triggerWarp({ direction: 1, onPeak: desk });
+      },
+      'orb-pop-link'
+    )
+  );
+  flowBody.append(taskSec);
+
+  // 2) Real live Health_Daily_Metrics telemetry whisper (when available)
+  if (snapshot.healthArc) {
+    const hSec = el('div', '', 'flow-sec');
+    hSec.append(el('small', 'LIVE RHYTHM', 'flow-label'));
+    const h = snapshot.healthArc;
+    if (h.sleepStart && h.sleepEnd) {
+      hSec.append(
+        el(
+          'div',
+          'Sleep window · ' + h.sleepStart.slice(11, 16) + ' → ' + h.sleepEnd.slice(11, 16),
+          'flow-item'
+        )
       );
     }
-    const dismiss = button('Dismiss', () => lens.remove(), 'continuum-lens-dismiss');
-    lensBtns.append(dismiss);
-    body.append(lensBtns);
-    lens.append(summary, body);
-    lensEl = lens;
+    if (h.napHours !== null) hSec.append(el('div', 'Nap · ' + h.napHours + ' hrs', 'flow-item'));
+    if (h.hourlySteps.length) {
+      const total = h.hourlySteps.reduce((s, p) => s + p.steps, 0);
+      hSec.append(
+        el(
+          'div',
+          'Hourly steps · ' + total.toLocaleString() + ' across ' + h.hourlySteps.length + ' hrs',
+          'flow-item'
+        )
+      );
+    }
+    flowBody.append(hSec);
   }
 
-  // Clean 1-row quick-capture bar driven directly by configured snapshot.activities (no hardcoded items)
-  const quick = el('div', '', 'continuum-quick');
+  // 3) Digital Discipline quiet signal (when present)
+  if (snapshot.digitalSummary) {
+    const dSec = el('div', '', 'flow-sec');
+    dSec.append(el('small', 'DIGITAL DISCIPLINE', 'flow-label'));
+    const ds = snapshot.digitalSummary;
+    dSec.append(
+      el(
+        'div',
+        ds.minutes +
+          ' min logged' +
+          (ds.worthNoCount ? ' · ' + ds.worthNoCount + ' marked Worth: No' : '') +
+          (ds.topApp ? ' · Top: ' + ds.topApp : ''),
+        'flow-item'
+      )
+    );
+    flowBody.append(dSec);
+  }
+
+  // 4) Transparent Context Lens (when guide exists)
+  if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
+    const gSec = el('div', '', 'flow-sec');
+    gSec.append(el('small', snapshot.guide.ai ? 'GEMINI · NEXT STEP' : 'NEXT STEP', 'flow-label'));
+    gSec.append(el('p', snapshot.guide.goal || snapshot.guide.action, 'flow-text'));
+    if (snapshot.guide.why) gSec.append(el('p', snapshot.guide.why, 'flow-muted'));
+    if (snapshot.guide.activity && canWrite) {
+      gSec.append(
+        button(
+          'Log this',
+          () => {
+            flowDrawer.hidden = true;
+            capture(snapshot.guide?.activity || '');
+          },
+          'orb-pop-log'
+        )
+      );
+    }
+    flowBody.append(gSec);
+  }
+
+  // 5) Connected 3-layer ecosystem pulse (redacted owner-only)
+  const { host, family, finora } = readEcosystemData();
+  const eSec = el('div', '', 'flow-sec');
+  eSec.append(el('small', 'CONNECTED WORLDS', 'flow-label'));
+  const destRow = el('div', '', 'flow-links');
+  /** @param {string} key @param {string} label @param {string} intent */
+  const worldBtn = (key, label, intent) => {
+    const b = button(
+      label,
+      () => {
+        const url = host?.worldDestination?.(key, intent);
+        if (!url) openGalaxy();
+        else window.open(url, '_blank', 'noopener,noreferrer');
+      },
+      'orb-pop-link'
+    );
+    destRow.append(b);
+  };
+  worldBtn('family', family || 'GrowingTogether', family === 'Care soon' ? 'care' : 'threads');
+  worldBtn('finora', finora ? 'FINORA · ' + finora : 'FINORA', 'review');
+  eSec.append(destRow);
+  flowBody.append(eSec);
+  flowDrawer.append(flowHead, flowBody);
+
+  // Collapsible right-corner Flow handle + optional gyroscope Tilt toggle
+  const edgeHandles = el('div', '', 'sanctuary-handles');
+  const flowToggle = button(
+    '✦ Flow' + (openTasks.length ? ' · ' + openTasks.length : ''),
+    () => {
+      flowDrawer.hidden = !flowDrawer.hidden;
+    },
+    'sanctuary-chip'
+  );
+  flowToggle.title = 'Open commitments, live rhythm & connected worlds';
+  edgeHandles.append(flowToggle);
+
+  if (typeof DeviceOrientationEvent !== 'undefined') {
+    const tiltBtn = button(
+      'Tilt',
+      async () => {
+        try {
+          const perm = /** @type {{requestPermission?:()=>Promise<string>}} */ (
+            DeviceOrientationEvent
+          ).requestPermission;
+          if (typeof perm === 'function') {
+            const res = await perm();
+            if (res !== 'granted') return;
+          }
+          root.dispatchEvent(new Event('enable-tilt'));
+          tiltBtn.classList.add('is-lit');
+          tiltBtn.textContent = 'Tilt · On';
+        } catch {
+          /* Keep pointer parallax cleanly active if permission declined. */
+        }
+      },
+      'sanctuary-chip is-subtle'
+    );
+    tiltBtn.title = 'Enable subtle 3D phone tilt parallax';
+    edgeHandles.append(tiltBtn);
+  }
+
+  // Horizon Journey Arc (minimal bottom timeline beads leading through the living world)
+  const nexusArc = el('nav', '', 'sanctuary-arc');
+  nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
+  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {boolean} [isPresent] */
+  const bead = (label, hint, onClick, isPresent = false) => {
+    const b = button('', onClick, 'arc-bead' + (isPresent ? ' is-present' : ''));
+    b.append(el('span', '', 'arc-node'), el('strong', label), el('small', hint));
+    nexusArc.append(b);
+  };
+  bead('Life Desk', openTasks.length + ' open', () => triggerWarp({ direction: 1, onPeak: desk }));
+  bead('Patterns', 'Time flight', () => triggerWarp({ direction: 1, onPeak: patterns }));
+  bead(
+    'Present',
+    signals.coverage.observed + '/' + signals.coverage.total + ' lit',
+    () => capture(''),
+    true
+  );
+  bead('Journal', 'Reflect', () => triggerWarp({ direction: 1, onPeak: journal }));
+  const galaxyOrb = button('', openGalaxy, 'arc-bead');
+  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', 'Solar Atlas'));
+  nexusArc.append(galaxyOrb);
+
+  // Subtle compact capture strip (1 row, unobtrusive)
+  const quick = el('div', '', 'continuum-quick sanctuary-quick');
   quick.setAttribute('role', 'group');
   quick.setAttribute('aria-label', 'Quick capture');
-  const quickItems = snapshot.activities.slice(0, 5);
-  for (const act of quickItems) {
+  const addBtn = button('+ Capture', () => capture(''), 'continuum-cta sanctuary-cta');
+  addBtn.disabled = !canWrite;
+  quick.append(addBtn);
+  for (const act of snapshot.activities.slice(0, 4)) {
     const logged = act.count > 0 && act.value !== null && act.value !== '';
     const qBtn = button(
-      (logged ? '✦ ' : '+ ') + act.name,
+      (logged ? '✦ ' : '') + act.name,
       () => capture(act.id),
       'continuum-quick-pill' + (logged ? ' is-lit' : '')
     );
     qBtn.disabled = !canWrite;
-    qBtn.title = logged ? act.name + ' recorded today' : 'Log ' + act.name;
     quick.append(qBtn);
   }
-  const moreBtn = button('+ More', () => capture(''), 'continuum-quick-pill is-more');
-  moreBtn.disabled = !canWrite;
-  quick.append(moreBtn);
 
-  stage.append(hero, domainWrap, sigRow, ecosystem);
-  if (quickItems.length) stage.append(quick);
-  if (lensEl) stage.append(lensEl);
-  root.append(stage);
+  // Swipe left/right cleanly warps to adjacent sanctuary rooms
+  root.addEventListener(
+    'sanctuary-swipe',
+    (e) => {
+      const dir = /** @type {CustomEvent<number>} */ (e).detail;
+      triggerWarp({ direction: dir, onPeak: dir > 0 ? patterns : desk });
+    },
+    { signal: lifetime.signal }
+  );
 
-  mountProceduralField(canvas, light, replay, chips, signals, sky.daylight, particles, lifetime);
+  // Click empty sky to dismiss open popovers cleanly
+  root.addEventListener(
+    'click',
+    (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (!popover.hidden && !popover.contains(e.target) && !e.target.closest('.sanctuary-orb')) {
+        closePopover();
+      }
+      if (
+        !flowDrawer.hidden &&
+        !flowDrawer.contains(e.target) &&
+        !e.target.closest('.sanctuary-handles')
+      ) {
+        flowDrawer.hidden = true;
+      }
+    },
+    { signal: lifetime.signal }
+  );
+
+  stage.append(hero, orbField, popover, nexusArc, quick);
+  root.append(edgeHandles, flowDrawer, stage);
+
+  mountProceduralField(
+    canvas,
+    light,
+    replay,
+    orbs,
+    signals,
+    sky,
+    particles,
+    snapshot.healthArc,
+    lifetime,
+    root
+  );
   return root;
 }
