@@ -1001,6 +1001,12 @@ export function livingContinuum(
     const gSec = el('div', '', 'flow-sec');
     gSec.append(el('small', snapshot.guide.ai ? 'GEMINI · NEXT STEP' : 'NEXT STEP', 'flow-label'));
     gSec.append(el('p', snapshot.guide.goal || snapshot.guide.action, 'flow-text'));
+    if (
+      snapshot.guide.goal &&
+      snapshot.guide.action &&
+      snapshot.guide.action !== snapshot.guide.goal
+    )
+      gSec.append(el('p', snapshot.guide.action, 'flow-text'));
     if (snapshot.guide.why) gSec.append(el('p', snapshot.guide.why, 'flow-muted'));
     if (snapshot.guide.activity && canWrite) {
       gSec.append(

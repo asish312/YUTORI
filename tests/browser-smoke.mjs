@@ -78,9 +78,18 @@ try {
   const stillSky = await pixels();
   await skyPage.waitForTimeout(300);
   assert.equal(stillSky, await pixels());
-  await skyPage.locator('.continuum-domain').last().hover();
-  await skyPage.waitForTimeout(100);
-  assert.notEqual(stillSky, await pixels(), 'Hover reveals the domain even while the sky is still');
+  const explore = skyPage.locator('.sanctuary-explore-btn');
+  assert.equal(await explore.getAttribute('aria-expanded'), 'false');
+  await explore.click();
+  const orbs = skyPage.locator('.sanctuary-orb');
+  await orbs.last().hover();
+  assert.match(await skyPage.locator('.sanctuary-whisper').innerText(), /tap to/i);
+  assert.equal(
+    stillSky,
+    await pixels(),
+    'Reduced motion keeps the sky still while guidance changes'
+  );
+  await explore.click();
   await skyPage.getByRole('button', { name: 'Settings', exact: true }).click();
   await skyPage.getByRole('button', { name: /Appearance/ }).click();
   await skyPage.getByLabel('Horizon').selectOption('natural');
@@ -96,7 +105,8 @@ try {
   assert.equal(await skyPage.locator('html').getAttribute('data-particles'), 'off');
   assert.notEqual(stillSky, await pixels());
   const noParticles = await pixels();
-  await skyPage.locator('.continuum-domain').first().hover();
+  await explore.click();
+  await orbs.first().hover();
   await skyPage.waitForTimeout(100);
   assert.equal(noParticles, await pixels(), 'Particles off also disables activity trails');
   assert.deepEqual(skyErrors, []);
@@ -192,13 +202,16 @@ try {
   await links.first().tap();
   await galaxy.waitFor({ state: 'hidden' });
   await tour.locator('.continuum-canvas').waitFor();
-  assert.equal(await tour.locator('.continuum-pulse-item').count(), 3);
+  const expandToday = tour.locator('.sanctuary-explore-btn');
+  await expandToday.tap();
+  assert.equal(await tour.locator('.arc-bead').count(), 5);
   assert.equal(await tour.evaluate(() => document.documentElement.scrollWidth), 390);
   await tour.locator('.continuum-cta').tap();
   await tour.locator('.quick-list').waitFor();
   await tour.keyboard.press('Escape');
   await tour.touchscreen.tap(8, 160);
-  await tour.locator('.continuum-actions').getByText('Galaxy').tap();
+  if ((await expandToday.getAttribute('aria-expanded')) === 'false') await expandToday.tap();
+  await tour.locator('.arc-bead').filter({ hasText: 'Galaxy' }).tap();
   await galaxy.locator('#rewind').tap();
   await galaxy.locator('#star').tap();
   const range = galaxy.locator('#date');
@@ -225,7 +238,8 @@ try {
   await galaxy.waitFor({ state: 'hidden' });
   await tour.locator('main[data-day="2026-01-01"]').waitFor();
   assert.equal(tour.url(), url + '/?view=universe');
-  await tour.locator('.continuum-actions').getByText('Galaxy').tap();
+  if ((await expandToday.getAttribute('aria-expanded')) === 'false') await expandToday.tap();
+  await tour.locator('.arc-bead').filter({ hasText: 'Galaxy' }).tap();
   await galaxy.locator('#close').tap();
   await galaxy.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
@@ -641,28 +655,28 @@ try {
   }, JSON.stringify(mock));
   await page.goto(url + '/private');
   await page.locator('.continuum-canvas').waitFor({ state: 'attached' });
-  assert.match(await page.locator('.continuum-pulse-item').nth(1).innerText(), /Open Galaxy/i);
+  const flow = page.locator('.sanctuary-chip').filter({ hasText: 'Flow' });
+  const linksInFlow = page.locator('.flow-links button');
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.locator('.continuum-lens-summary').click();
-  assert.match(await page.locator('.continuum-lens-body').innerText(), /Choose a book/);
+  await flow.click();
+  const drawer = page.locator('.flow-drawer');
+  await drawer.waitFor();
+  assert.match(await drawer.innerText(), /Choose a book/);
+  assert.equal(await linksInFlow.count(), 2);
   assert.ok(
-    await page.evaluate(
-      () =>
-        document.querySelector('.continuum-lens').getBoundingClientRect().bottom <=
-          document.querySelector('.opening').getBoundingClientRect().bottom &&
+    await drawer.evaluate(
+      (el) =>
+        el.getBoundingClientRect().bottom <= innerHeight + 1 &&
         document.documentElement.scrollWidth <= innerWidth
     )
   );
-  await page.locator('.continuum-review').click();
-  assert.ok(await page.locator('.review').evaluate((el) => el === document.activeElement));
-  assert.equal(
-    await page.locator('.continuum-canvas').evaluate((el) => el.getBoundingClientRect().top),
-    0
-  );
-  await page.locator('.continuum-lens-dismiss').click();
-  assert.equal(await page.locator('.continuum-lens').count(), 0);
+  await linksInFlow.first().click();
+  await page.locator('#living-universe dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await drawer.locator('.orb-pop-close').click();
+  await drawer.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.keyboard.press('c');
@@ -701,9 +715,14 @@ try {
       { times: 1 }
     );
     await page.goto(url + '/private');
-    const pills = page.locator('.continuum-pulse-item');
-    assert.match(await pills.nth(1).innerText(), fresh ? /Care soon/i : /Life Threads/i);
-    assert.match(await pills.nth(2).innerText(), /Open Galaxy/i);
+    await flow.click();
+    assert.match(await linksInFlow.first().innerText(), fresh ? /Care soon/i : /GrowingTogether/i);
+    assert.equal(
+      await page
+        .locator('#living-universe')
+        .evaluate((host) => host.worldDestination('finora', 'review')),
+      ''
+    );
     assert.equal(
       await page
         .locator('#living-universe')
@@ -715,7 +734,7 @@ try {
         window.destination = args;
       };
     });
-    await pills.nth(1).click();
+    await linksInFlow.first().click();
     assert.deepEqual(await page.evaluate(() => window.destination), [
       'https://family.test/exec?launch=1&intent=' + (fresh ? 'care' : 'threads') + '#app',
       '_blank',

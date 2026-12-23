@@ -236,7 +236,9 @@ const server = http.createServer((req, res) => {
   }
   if (urlPath === '/__notes' && req.method === 'POST') {
     let body = '';
-    req.on('data', (chunk) => { body += chunk; });
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
     req.on('end', () => {
       try {
         const entry = JSON.parse(body);
