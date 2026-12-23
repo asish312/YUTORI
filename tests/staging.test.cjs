@@ -414,3 +414,153 @@ delete props.NASA_BASE_URL;
 props.NASA_ENDPOINT = 'unsupported';
 assert.equal(app.getAstronomyFact(), null);
 assert.equal(attempts, 3);
+
+// Live ingestion bridge: Health_Daily_Metrics, Newspaper_Delivery_Log, Digital_Discipline
+function makeSheet(rows) {
+  return {
+    data: rows,
+    formulas: new Map(),
+    getLastColumn() {
+      return Math.max(...rows.map((x) => x.length));
+    },
+    getLastRow() {
+      return rows.length;
+    },
+    getRange(row, col, nr = 1, nc = 1) {
+      return {
+        getValues() {
+          return Array.from({ length: nr }, (_, i) =>
+            Array.from({ length: nc }, (_, j) => rows[row + i - 1]?.[col + j - 1] ?? '')
+          );
+        },
+        setValue() {
+          return this;
+        },
+        setValues() {
+          return this;
+        },
+        getFormulas() {
+          return Array.from({ length: nr }, () => Array.from({ length: nc }, () => ''));
+        },
+        getFormula() {
+          return '';
+        },
+        setNumberFormat() {
+          return this;
+        }
+      };
+    }
+  };
+}
+const acHeaders = sheets.Activity_Config.data[0];
+function pushActivity(obj) {
+  if (sheets.Activity_Config.data.some((r) => r[0] === obj.activity_id)) return;
+  sheets.Activity_Config.data.push(acHeaders.map((k) => (obj[k] !== undefined ? obj[k] : '')));
+}
+pushActivity({
+  activity_id: 'SLEEP_LOG',
+  domain: 'HEALTH',
+  activity_name: 'Sleep Duration',
+  enabled: true,
+  applicable_days: '1,2,3,4,5,6,7',
+  target_value: 7.5,
+  target_unit: 'HOURS',
+  feature_flag: 'FEATURE_HEALTH_METRICS_ENABLED',
+  input_type: 'NUMBER',
+  aggregation_rule: 'LATEST',
+  quick_capture: true,
+  min_value: 0,
+  max_value: 24,
+  life_dimension: 'health'
+});
+pushActivity({
+  activity_id: 'WATER_INTAKE',
+  domain: 'HEALTH',
+  activity_name: 'Water Intake',
+  enabled: true,
+  applicable_days: '1,2,3,4,5,6,7',
+  target_value: 3,
+  target_unit: 'LITRES',
+  feature_flag: 'FEATURE_HEALTH_METRICS_ENABLED',
+  input_type: 'NUMBER',
+  aggregation_rule: 'LATEST',
+  quick_capture: true,
+  min_value: 0,
+  max_value: 30,
+  life_dimension: 'health'
+});
+pushActivity({
+  activity_id: 'NEWSPAPER_DELIVERY',
+  domain: 'HOUSEHOLD',
+  activity_name: 'Newspaper delivery',
+  enabled: true,
+  applicable_days: '1,2,3,4,5,6,7',
+  target_unit: 'STATUS',
+  input_type: 'SELECT',
+  aggregation_rule: 'LATEST',
+  allowed_values: 'Received|Missed',
+  quick_capture: true,
+  min_value: 0,
+  life_dimension: 'harmony'
+});
+sheets.Health_Daily_Metrics = makeSheet([
+  [
+    'local_date',
+    'water_litres',
+    'steps',
+    'morning_walk',
+    'post_lunch_walk',
+    'evening_walk',
+    'steps_hourly_json',
+    'sleep_hours',
+    'sleep_start',
+    'sleep_end',
+    'nap_hours',
+    'source',
+    'event_id',
+    'is_test'
+  ],
+  [
+    '2026-12-13',
+    2.25,
+    6400,
+    'YES',
+    '',
+    'NO',
+    '07: 620, 18: 1850',
+    7.5,
+    '2026-12-13T00:15:00+05:30',
+    '2026-12-13T07:45:00+05:30',
+    0.5,
+    'APPLE_HEALTH',
+    'hdm-live-1',
+    false
+  ],
+  ['2026-12-13', 99, 99999, '', '', '', '', 12, '', '', '', 'APPLE_HEALTH', 'hdm-test-1', true]
+]);
+sheets.Newspaper_Delivery_Log = makeSheet([
+  ['local_date', 'subscription_id', 'delivery_status', 'source', 'event_id', 'is_test'],
+  ['2026-12-13', 'HINDU_2026_H2', 'YES', 'IOS_SHORTCUT', 'news-1', false]
+]);
+sheets.Digital_Discipline = makeSheet([
+  ['local_date', 'App', 'Worth', 'duration_minutes', 'quality_status'],
+  ['2026-12-13', 'Instagram', 'No', 42, 'VALID'],
+  ['2026-12-13', 'VS Code', 'Yes', 90, 'VALID']
+]);
+const liveMerged = rpc('today.get', { day: '2026-12-13' });
+assert.equal(liveMerged.ok, true);
+assert.equal(liveMerged.data.activities.find((a) => a.id === 'SLEEP_LOG').value, 7.5);
+assert.equal(liveMerged.data.activities.find((a) => a.id === 'WATER_INTAKE').value, 2.25);
+assert.equal(
+  liveMerged.data.activities.find((a) => a.id === 'NEWSPAPER_DELIVERY').value,
+  'Received'
+);
+assert.equal(liveMerged.data.healthArc.napHours, 0.5);
+assert.equal(liveMerged.data.healthArc.hourlySteps.length, 2);
+assert.equal(liveMerged.data.healthArc.hourlySteps[1].steps, 1850);
+assert.deepEqual(liveMerged.data.digitalSummary, {
+  minutes: 132,
+  worthNoCount: 1,
+  topApp: 'VS Code'
+});
+console.log('Live Health_Daily_Metrics, Newspaper_Delivery_Log & Digital_Discipline bridge passed');

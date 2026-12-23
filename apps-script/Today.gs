@@ -32,6 +32,8 @@ function getState(day) {
     ai: aiEnabled_(c),
     writesEnabled: writable,
     guide: day === c.today ? personalGuide_(c, accepted, writable) : null,
+    healthArc: readHealthArc_(c, day),
+    digitalSummary: readDigitalSummary_(c, day),
     tasksEnabled: yBool_(c.cfg.FEATURE_TASKS_FOCUS_ENABLED),
     activities: c.activities.map((activity) => ({ ...activity, ...yAggregate_(activity, events) })),
     tasks,

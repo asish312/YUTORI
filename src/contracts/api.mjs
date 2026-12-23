@@ -58,6 +58,20 @@ const event = object({
   unit: text(0, 80),
   source: text(0, 80)
 });
+const healthArc = object({
+  sleepStart: text(0, 40),
+  sleepEnd: text(0, 40),
+  napHours: nullable(finite),
+  morningWalk: text(0, 10),
+  postLunchWalk: text(0, 10),
+  eveningWalk: text(0, 10),
+  hourlySteps: array(object({ hour: finite, steps: finite }), 24)
+});
+const digitalSummary = object({
+  minutes: finite,
+  worthNoCount: count,
+  topApp: text(0, 120)
+});
 const snapshot = object({
   mode: oneOf('demo', 'live'),
   day: date,
@@ -73,6 +87,8 @@ const snapshot = object({
       principles: array(text(1, 240), 12)
     })
   ),
+  healthArc: nullable(healthArc),
+  digitalSummary: nullable(digitalSummary),
   writesEnabled: boolean,
   tasksEnabled: boolean,
   ai: boolean,

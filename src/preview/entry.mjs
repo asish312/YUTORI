@@ -215,6 +215,25 @@ export function previewTransport(today = localDay()) {
         return {
           mode: 'demo',
           guide: null,
+          healthArc:
+            selected === today
+              ? {
+                  sleepStart: today + 'T00:15:00+05:30',
+                  sleepEnd: today + 'T07:30:00+05:30',
+                  napHours: null,
+                  morningWalk: 'YES',
+                  postLunchWalk: '',
+                  eveningWalk: '',
+                  hourlySteps: [
+                    { hour: 7, steps: 640 },
+                    { hour: 8, steps: 1420 },
+                    { hour: 12, steps: 510 },
+                    { hour: 14, steps: 980 },
+                    { hour: 18, steps: 2150 }
+                  ]
+                }
+              : null,
+          digitalSummary: null,
           day: selected,
           today,
           intention: 'Make room for what matters.',

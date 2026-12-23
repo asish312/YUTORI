@@ -24,6 +24,8 @@ export function normalizeSnapshot(value) {
       'tasksEnabled',
       'ai'
     ]),
+    healthArc: row.healthArc ?? null,
+    digitalSummary: row.digitalSummary ?? null,
     activities: list(row.activities).map((a) =>
       pick(a, [
         'id',
