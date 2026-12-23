@@ -366,21 +366,26 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   c.rect(0, line, w, lakeH);
   c.clip();
 
-  // Soft vertical moonlight / sunlight column blended smoothly (zero blocky rectangles!)
+  // Soft feathered moonlight / sunlight glow diffused organically over water (zero hard edges!)
   const colX = phase === 'night' ? moonX : sunX;
   const colRgb =
     phase === 'night' ? '210,224,242' : phase === 'day' ? '234,244,252' : '242,202,162';
-  const refGrad = c.createLinearGradient(colX, line, colX, line + lakeH * 0.78);
-  refGrad.addColorStop(0, 'rgba(' + colRgb + ',' + (phase === 'night' ? 0.16 : 0.24) + ')');
-  refGrad.addColorStop(1, 'rgba(' + colRgb + ',0)');
-  c.fillStyle = refGrad;
-  c.beginPath();
-  c.moveTo(colX - 24, line);
-  c.lineTo(colX + 24, line);
-  c.lineTo(colX + 108, h);
-  c.lineTo(colX - 108, h);
-  c.closePath();
-  c.fill();
+  halo(
+    c,
+    colX,
+    line + 4,
+    Math.min(w * 0.24, 175),
+    lakeH * 0.92,
+    'rgba(' + colRgb + ',' + (phase === 'night' ? 0.14 : 0.22) + ')'
+  );
+  halo(
+    c,
+    colX,
+    line + 2,
+    Math.min(w * 0.09, 64),
+    lakeH * 0.56,
+    'rgba(' + colRgb + ',' + (phase === 'night' ? 0.18 : 0.26) + ')'
+  );
 
   // Ultra-fine tapered organic wave crests (looks like real rippling glass water)
   c.globalCompositeOperation = 'lighter';
@@ -429,17 +434,7 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
   const lanternOn = phase !== 'day';
   if (lanternOn) {
     const lp = 0.86 + 0.14 * Math.sin(t * 2.6);
-    const lrg = c.createLinearGradient(bx - 26 * s, by + 4 * s, bx - 26 * s, by + lakeH * 0.36);
-    lrg.addColorStop(0, 'rgba(242,202,138,' + 0.26 * lp + ')');
-    lrg.addColorStop(1, 'rgba(242,202,138,0)');
-    c.fillStyle = lrg;
-    c.beginPath();
-    c.moveTo(bx - 30 * s, by + 4 * s);
-    c.lineTo(bx - 22 * s, by + 4 * s);
-    c.lineTo(bx - 12 * s, by + lakeH * 0.36);
-    c.lineTo(bx - 40 * s, by + lakeH * 0.36);
-    c.closePath();
-    c.fill();
+    halo(c, bx - 26 * s, by + 10 * s, 26 * s, lakeH * 0.34, 'rgba(242,202,138,' + 0.24 * lp + ')');
   }
   c.save();
   c.translate(bx, by);
