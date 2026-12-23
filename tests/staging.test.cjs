@@ -151,7 +151,7 @@ const api = {
 const app = new Function(
   ...Object.keys(api),
   src +
-    '\nreturn {prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
+    '\nreturn {getAstronomyFact,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
 )(...Object.values(api));
 const set = (k, v) => {
   config.find((r) => r[0] === k)[1] = v;
@@ -353,3 +353,38 @@ active = 'owner@example.test';
 props.STAGING_ONLY = 'FALSE';
 assert.throws(() => app.getState());
 console.log('Simulated staging and batch receipt assertions passed');
+
+// Astronomy is optional. Only the server sees the key, even on a failed request.
+props.STAGING_ONLY = 'TRUE';
+const astronomy = new Map();
+api.CacheService.getScriptCache = () => ({
+  get: (key) => astronomy.get(key),
+  put: (key, value) => astronomy.set(key, value)
+});
+let attempts = 0;
+props.NASA_API_KEY = 'synthetic-secret';
+api.UrlFetchApp.fetch = (url) => {
+  attempts++;
+  assert.equal(url, 'https://api.nasa.gov/planetary/apod?api_key=synthetic-secret');
+  return {
+    getResponseCode: () => 200,
+    getContentText: () =>
+      JSON.stringify({ date: '2026-01-12', explanation: 'A star shines. Longer text.' })
+  };
+};
+const fact = app.getAstronomyFact();
+assert.deepEqual(fact, {
+  title: 'Astronomy of the day',
+  note: 'A star shines.',
+  url: 'https://apod.nasa.gov/apod/ap260112.html'
+});
+assert.deepEqual(app.getAstronomyFact(), fact);
+assert.equal(attempts, 1);
+astronomy.clear();
+api.UrlFetchApp.fetch = () => {
+  attempts++;
+  throw Error('offline');
+};
+assert.equal(app.getAstronomyFact(), null);
+assert.equal(app.getAstronomyFact(), null);
+assert.equal(attempts, 2);

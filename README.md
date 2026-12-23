@@ -16,7 +16,7 @@ Imagine traveling through your recorded days in a field of light. Configured lif
 
 ## What you can do today
 
-- [Open Today](https://asish312.github.io/YUTORI/?view=today) — opens straight into **First Light** on **Living Continuum** (procedural ringed planet, lake, observed-domain trail, live sky clock, and 3-layer `Life Pulse` pills).
+- Open the solar system and choose the Sun to enter YUTORI. [Open Today](https://asish312.github.io/YUTORI/?view=today) skips the map.
 - Click **+ Capture** (or press **C**) to record an activity. If a save loses its connection, Retry resends the same request safely.
 - Navigate via the floating bottom celestial pill dock (**Today · Life Desk · Life Patterns · Journal**) or click **Galaxy** to zoom out to Earth (**GrowingTogether**), ringed **FINORA**, and the Moon (**Rewind** timeline).
 - Open **Settings** for device coordinates, sky clock, motion, particle density, and **World links**.

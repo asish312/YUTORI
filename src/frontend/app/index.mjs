@@ -1,4 +1,3 @@
-import { startFirstLight } from '../widgets/living-continuum/index.mjs';
 import { horizonClock } from '../widgets/living-horizon/index.mjs';
 import { space } from './space.mjs';
 import { createClient } from '../shared/api/index.mjs';
@@ -769,13 +768,6 @@ export function mount(transport, launchView = async () => '') {
   store.subscribe(render);
   render();
   const demo = document.documentElement.dataset.runtime === 'demo';
-  const page = document.documentElement.dataset;
-  if (
-    page.world === 'Continuum' &&
-    page.entering === 'true' &&
-    (!demo || (new URLSearchParams(location.search).get('view') || 'today') === 'today')
-  )
-    startFirstLight();
   const intent = demo
     ? Promise.resolve(new URLSearchParams(location.search).get('view') || '')
     : launchView().catch(() => '');
@@ -786,7 +778,6 @@ export function mount(transport, launchView = async () => '') {
       if (ready && !sheet.dialog.open && !mutating) {
         if (view === 'quick-add') quickAdd();
         else if (view === 'observatory') navigate('rhythm');
-        else if (!demo && view === 'universe') universe();
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));

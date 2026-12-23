@@ -84,17 +84,36 @@ const saved = read('options', {});
 let options = { ...defaults, sound: false, touch: false, still: false };
 for (const k of keys) options[k] = valid(saved[k]) || defaults[k];
 for (const k of ['sound', 'touch', 'still']) options[k] = saved[k] === true;
-let repeat = false,
-  speed = 1,
-  peekUntil = 0,
-  peekTimer,
-  wakeTimer;
-function peek() {
-  peekUntil = performance.now() + 2400;
-  clearTimeout(peekTimer);
-  peekTimer = setTimeout(refresh, 2450);
-  refresh();
+let speed = 1, wakeTimer;
+const fact = get('#fact'), resume = get('#continue');
+function showFact(title, note, url) {
+  fact.firstElementChild.textContent = 'NASA · ' + title;
+  fact.lastElementChild.textContent = note;
+  fact.href = url;
 }
+const placePlanets = discoveryPlanets(get('#planets'), showFact);
+const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
+showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
+let countdown, requested = false;
+function stay() {
+  clearInterval(countdown);
+  resume.hidden = true;
+}
+function launch() {
+  enter();
+  let remaining = 30;
+  resume.hidden = false;
+  const tick = () => resume.textContent = 'Enter YUTORI · ' + remaining + 's';
+  tick();
+  countdown = setInterval(() => {
+    if (document.hidden) return;
+    if (--remaining === 0) leave();
+    else tick();
+  }, 1000);
+}
+resume.onclick = leave;
+for (const type of ['pointerdown', 'keydown', 'wheel', 'click'])
+  dialog.addEventListener(type, e => { if (e.target !== resume) stay(); }, true);
 let t = 0,
   last = 0,
   w = 0,
@@ -316,7 +335,7 @@ function skip() {
   intro = 1;
   space.style.opacity = '1';
   nav.style.opacity = '1';
-  repeat = false;
+
   get('#eclipse').style.opacity = '0';
   dialog.setAttribute('data-ready', '');
   refresh();
@@ -375,7 +394,7 @@ function render(ms) {
   const shown = ease((intro - 0.255) / 0.43);
   dialog.toggleAttribute('data-ready', intro >= 0.9);
   nav.style.opacity = ease((intro - 0.71) / 0.25);
-  if (!flight) space.style.opacity = repeat && !quiet ? ease((ms - start) / 600) : 1;
+  if (!flight) space.style.opacity = 1;
   sky.style.opacity = shown;
   sky.style.transform = 'translate(' + pan.x * 6 + 'px,' + pan.y * 5 + 'px) scale(1.04)';
   const pull = (1 - clamp((intro - 0.255) / 0.46)) ** 3;
@@ -409,7 +428,8 @@ function render(ms) {
   current = layout(w, h, ...phases(elapsed, spin, h > w * 1.08), ui.footer.y - ui.footer.h / 2);
   const points = current.bodies,
     labels = captions(w, h, points, sizes, current.moon, ui);
-  const reveal = !zen && !panel && !flight && intro > 0.71 && (ms < peekUntil || intro < 1);
+  const reveal = !zen && !panel && !flight;
+  placePlanets(w,h,current,labels,spin,elapsed);
   current.labels = [];
 
   current.motion = quiet ? 0 : 1;
@@ -502,6 +522,8 @@ function show(next) {
   panel = next;
   for (const p of [routes, form, album]) p.hidden = next !== p;
   nav.inert = !!next;
+  get('#planets').inert = !!next;
+  fact.hidden = !!next;
   get('#moon').inert = !!next;
   quick.setAttribute('aria-expanded', String(next === routes));
   rewind.setAttribute('aria-expanded', String(next === album));
@@ -517,8 +539,9 @@ function show(next) {
 function setZen(value) {
   show(null);
   zen = value;
-  for (const el of [get('header'), get('footer'), nav, get('#moon')])
+  for (const el of [get('header'), get('footer'), nav, get('#moon'), fact])
     el.style.visibility = value ? 'hidden' : '';
+  get('#planets').inert = value;
   if (value) dialog.focus({ preventScroll: true });
   refresh();
 }
@@ -526,7 +549,7 @@ function leave() {
   flight = null;
   opened = false;
   clearTimeout(wakeTimer);
-  clearTimeout(peekTimer);
+  stay();
   token++;
   cancelAnimationFrame(frame);
   frame = 0;
@@ -582,9 +605,7 @@ function updateLinks() {
           : options[key];
       if (
         key === 'yutori' &&
-        (key !== here || standalone) &&
-        !(preview || publicDemo) &&
-        options[key] === defaults[key]
+        (key !== here || standalone)
       ) {
         const dest = new URL(item.href);
         if (!dest.searchParams.has('view')) dest.searchParams.set('view', 'today');
@@ -726,7 +747,7 @@ dialog.addEventListener(
 );
 space.onpointerdown = (e) => {
   if (e.target !== space || flight) return;
-  peek();
+
   drag = { x: e.clientX, y: e.clientY, spin };
   space.setPointerCapture(e.pointerId);
 };
@@ -764,14 +785,15 @@ async function enter() {
   held = 0;
   spin = 0;
   elapsed = 0;
-  repeat = true;
-  try {
-    repeat = sessionStorage.getItem(prefix + 'eclipse') === '1';
-    sessionStorage.setItem(prefix + 'eclipse', '1');
-  } catch {}
   speed = 1;
-  peekUntil = 0;
-  intro = still() || repeat || document.documentElement.hasAttribute('data-skip-opening') ? 1 : 0;
+  intro = 1;
+  if (!requested && here === 'yutori' && !demo && !standalone && window.google?.script?.run?.getAstronomyFact) {
+    requested = true;
+    const link = fact.href;
+    google.script.run.withFailureHandler(() => {}).withSuccessHandler(item => {
+      if (item && link === fact.href) showFact(item.title, item.note, item.url);
+    }).getAstronomyFact();
+  }
   document.documentElement.removeAttribute('data-skip-opening');
   dialog.removeAttribute('data-ready');
   space.style.transform = '';
@@ -815,7 +837,9 @@ const trigger = document.querySelector('[data-worlds]');
 if (trigger) {
   trigger.title = 'Return to the universe';
   trigger.setAttribute('aria-label', 'YUTORI universe home');
-  const icon = get('#settings svg').cloneNode(true);
+  const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');
+  icon.innerHTML = '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="17 4"/><circle cx="19" cy="6" r="2" fill="currentColor"/>';
   icon.setAttribute('width', '21');
   icon.setAttribute('height', '21');
   icon.setAttribute('fill', 'none');
@@ -842,5 +866,8 @@ document.addEventListener('click', (e) => {
   }
 });
 
-const entry = new URLSearchParams(location.search).get('view');
-if (standalone || (here === 'yutori' && demo && entry === 'universe')) enter();
+const query = new URLSearchParams(location.search);
+const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view;
+
+if (standalone || (here === 'yutori' && entry === 'universe')) enter();
+else if (here === 'yutori' && entry === '') launch();

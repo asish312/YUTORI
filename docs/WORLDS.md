@@ -1,8 +1,10 @@
 # One YUTORI universe
 
-Use the ringed planet in any app's top bar to open the galaxy. Select the Sun for YUTORI, Earth for GrowingTogether or the golden ringed world for FINORA. The three dots offer stationary shortcuts. Your current world resumes in place. Selecting another world uses the same tab. Save any unfinished edits before switching. The sandboxed private app uses a top-level link activated directly by your tap.
+Use the orbit button in any app’s top bar to open the solar system. Choose the Sun for YUTORI, Earth for Growing Together or Saturn for FINORA. The three dots offer stationary shortcuts.
 
-YUTORI opens Today. Private access checks still run before entry. Select Galaxy or use `?view=universe` to zoom out. Close Galaxy to return to the same screen. Direct app views take precedence. Tap, scroll or press a key to skip the 2.7-second eclipse opening. Repeat visits in this tab fade in over 600 ms. Hover, focus, or tap empty space to reveal world names. Drag the sky to move the planets. Choose the framed circle for Zen mode and tap anywhere to come back. System reduced motion is respected.
+The default YUTORI page opens the map after access checks. Select the Sun or Enter YUTORI to go straight in. After 30 visible seconds without interaction it opens Today. Using the map cancels the countdown. Use `?view=today` to skip it or `?view=universe` to explore without a timer.
+
+The six other planets show short facts and NASA links immediately. In private YUTORI, optionally set `NASA_API_KEY` in Script Properties. The server requests Astronomy Picture of the Day in the background, using DEMO_KEY if unset. Only a brief excerpt or title and link reach the browser. A successful response is cached for six hours and an unavailable feed for 15 minutes, with a key per UTC date. Public previews use built-in facts.
 
 The silver Moon and the clock both open **Rewind**. Drag the slider or use Earlier and Later to skip to recorded dates. The first line shows marks on the selected date. The totals count distinct days per category from January through that date. Replay starts at the first marked day. With reduced motion, Today returns to the end without animation.
 
@@ -44,7 +46,7 @@ For example, set `WORLD_ALLOWED_USERS` in GrowingTogether to `parent1@example.or
 
 The list can only restrict existing access. Google deployment permissions still apply. YUTORI requires its configured owner and staging workbook. GrowingTogether still honors `ALLOWED_USERS`. FINORA still enforces its owner and `PFIS_ALLOWED_EMAILS` rules. This change covers the FINORA dashboard. Its separate transaction ingestion endpoint keeps its existing authentication. Never broaden a deployment just to make a link work.
 
-Use **Settings → World links** or the ringed icon on the map to override HTTPS links in one browser for that app. Restore defaults and save to follow project settings again. Use public addresses without credentials, access tokens or personal data. Project changes apply on reload. Public previews use fictional records and keep link edits for the tab.
+Use **Settings → World links** or **Universe settings** on the map to override the default HTTPS addresses for this app in one browser. Restore defaults and save to clear overrides. Shared project links come from Script Properties at startup, without a separate spreadsheet read.
 
 The Workers currently redirect to Google Apps Script. Share the Worker URLs or point branded domains at those Workers. Google controls the final address during sign-in and after a redirect. Keeping a branded address in the bar throughout would require a separate hosted frontend and an authenticated API. The current UI relies on Apps Script's HTML service and google.script.run.
 
@@ -63,7 +65,7 @@ The library keeps a deduplicated list of dates for each category and the account
 
 Edit the files in `YUTORI/universe/`. They provide the map, link settings, JavaScript and server helpers. The [imagery credits and rendering notes](../universe/textures/README.md) cover NASA, ESO and Solar System Scope. Each app embeds a generated copy so a remote script cannot inspect private records or unexpectedly change a release. The only handwritten integration in each app is the trigger, settings entry and server connection.
 
-With YUTORI and GrowingTogether checked out side by side, run these commands from YUTORI. Use the family-only sync while Gate 0 is closed.
+With all three repositories side by side, use `node scripts/universe.mjs --siblings --ui-only --write` to sync only the shared interface. Omit `--write` to check it. This leaves the sibling access helpers unchanged. For a family-only update, run the following from YUTORI.
 
 ```sh
 npm run build

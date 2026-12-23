@@ -1,4 +1,4 @@
-import { scatter, disc, halo, orbit, planetPosition } from './first-light.mjs';
+import { scatter, disc, halo } from './first-light.mjs';
 
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 /** @typedef {CanvasRenderingContext2D} Brush */
@@ -216,7 +216,15 @@ function riverOfLight(c, w, h, line, t, signals, dust, phaseGlow) {
     c.strokeStyle = '#d9e6ff';
     c.lineWidth = 0.8;
     c.beginPath();
-    c.ellipse(bx + phase * 18 * s, by + 3 * s, (38 + phase * 46) * s, (3 + phase * 4) * s, 0, 0, Math.PI * 2);
+    c.ellipse(
+      bx + phase * 18 * s,
+      by + 3 * s,
+      (38 + phase * 46) * s,
+      (3 + phase * 4) * s,
+      0,
+      0,
+      Math.PI * 2
+    );
     c.stroke();
   }
   c.restore();
@@ -468,10 +476,6 @@ export function landscape(c, w, h, time, daylight, signals, chips, dust, depth, 
     c.fillRect(x, line + d * (h - line), 1 + scatter(i + 5) * (12 + d * 32), 0.6 + d * 1.25);
   }
   c.restore();
-  if (cinema && !document.querySelector('#first-light:not([hidden])')) {
-    const p = planetPosition(w, h);
-    orbit(c, p.x, p.y - h * depth * 0.14, p.r, wind, 1, dust);
-  }
   halo(
     c,
     w * 0.5,

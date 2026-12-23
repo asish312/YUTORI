@@ -4,7 +4,10 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { previewTransport } from '../src/preview/entry.mjs';
 const html = readFileSync('docs/index.html');
-const privateHtml = readFileSync('apps-script/Index.html');
+const privateHtml = readFileSync('apps-script/Index.html', 'utf8').replace(
+  'data-links=""',
+  'data-view="today" data-links=""'
+);
 const server = createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
@@ -30,12 +33,17 @@ try {
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
       return kind === 'webgl2' ? null : get.call(this, kind, ...args);
     };
-    document.addEventListener('firstlightend', () => {
-      window.ended = true;
-    });
   });
+  await skyPage.goto(url);
+  const intro = skyPage.locator('#living-universe dialog');
+  await intro.locator('#worlds a[data-lit]').first().waitFor();
+  assert.equal(await intro.locator('#planets button').count(), 6);
+  assert.equal(await intro.locator('#continue').isVisible(), true);
+  await intro.locator('[aria-label^="Mars"]').press('Enter');
+  assert.match(await intro.locator('#fact').innerText(), /Mars/);
+  assert.equal(await intro.locator('#continue').isVisible(), false);
+  await intro.locator('#close').click();
   await skyPage.goto(url + '?view=today');
-  const intro = skyPage.locator('#first-light');
   const replay = skyPage.locator('.sky-replay');
   const field = skyPage.locator('.continuum-light');
   const pixels = () =>
@@ -46,7 +54,7 @@ try {
       sample.getContext('2d').drawImage(canvas, 0, 0, 120, 240);
       return sample.toDataURL();
     });
-  await skyPage.waitForFunction(() => window.ended);
+  await skyPage.waitForFunction(() => document.querySelector('.continuum-light')?.width === 390);
   assert.equal(await intro.isVisible(), false);
   assert.equal(await field.evaluate((c) => c.width), 390);
   const moving = await pixels();
@@ -57,7 +65,7 @@ try {
   await skyPage.keyboard.press('Escape');
   await intro.waitFor({ state: 'hidden' });
   await skyPage.emulateMedia({ reducedMotion: 'reduce' });
-  await skyPage.locator('.sky-replay:disabled').waitFor();
+  await skyPage.waitForTimeout(350);
   const stillSky = await pixels();
   await skyPage.waitForTimeout(300);
   assert.equal(stillSky, await pixels());
@@ -72,7 +80,7 @@ try {
   await skyPage.getByLabel('Rendering').selectOption('high');
   await skyPage.reload();
   await field.waitFor();
-  await skyPage.locator('.sky-replay:disabled').waitFor();
+  await skyPage.waitForTimeout(350);
   assert.equal(await intro.isVisible(), false);
   assert.equal(await field.evaluate((c) => c.width), 780);
   assert.equal(await skyPage.locator('html').getAttribute('data-sky'), 'natural');
@@ -84,7 +92,7 @@ try {
   assert.equal(noParticles, await pixels(), 'Particles off also disables activity trails');
   assert.deepEqual(skyErrors, []);
   await skyPage.close();
-  console.log('First Light, replay, reduced motion, fallback and sky settings passed');
+  console.log('Solar system, entry, reduced motion, fallback and sky settings passed');
   const home = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const homeErrors = [];
   home.on('pageerror', (e) => homeErrors.push(e.message));
@@ -151,7 +159,7 @@ try {
   assert.equal(await tour.locator('html').getAttribute('data-universe-open'), '');
   assert.equal(await tour.getByText('Opening your space…').count(), 0);
   assert.equal(await galaxy.locator('#portal').count(), 0);
-  assert.equal(await galaxy.locator('#worlds [data-lit]').count(), 0);
+  assert.equal(await galaxy.locator('#worlds [data-lit]').count(), 3);
   await tour.touchscreen.tap(40, 400);
   await tour.waitForFunction(
     () =>
@@ -166,7 +174,7 @@ try {
   await galaxy.locator('#quick').tap();
   const links = galaxy.locator('#routes a');
   assert.equal(await links.count(), 3);
-  assert.equal(await galaxy.locator('a[target="_blank"]').count(), 0);
+  assert.equal(await galaxy.locator('a[target="_blank"]:not(#fact)').count(), 0);
   assert.equal(await links.nth(2).getAttribute('target'), '_self');
   assert.equal(
     await links.nth(2).getAttribute('href'),
@@ -384,9 +392,7 @@ try {
       await page.locator('dialog .result').filter({ hasText: 'View history' }).click();
       assert.equal(
         await page
-          .locator('.observatory .controls select')
-          .first()
-          .locator('option:checked')
+          .locator('.rhythm-pills[aria-label="Activity"] [aria-pressed="true"]')
           .textContent(),
         'Movement'
       );

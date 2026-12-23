@@ -1,4 +1,3 @@
-import { openSky } from './first-light.mjs';
 import { landscape } from './landscape.mjs';
 import { el, button, glyph } from '../../shared/ui/index.mjs';
 import { formatDay } from '../../shared/presentation/index.mjs';
@@ -15,11 +14,6 @@ import { formatDay } from '../../shared/presentation/index.mjs';
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
-
-export function startFirstLight() {
-  const canvas = document.getElementById('first-light');
-  if (canvas instanceof HTMLCanvasElement && canvas.hidden) openSky(canvas);
-}
 
 /** @typedef {{daylight:number,phase:string,illumination:number,label:string,illustrative:boolean}} Sky */
 /** @param {Sky} sky */
@@ -264,9 +258,6 @@ function mountProceduralField(
       return;
     }
     const quiet = still();
-    if (replay.disabled !== quiet) replay.disabled = quiet;
-    // The opaque first half needs only the opening canvas.
-    if (!quiet && document.querySelector('#first-light:not([hidden]):not([data-reveal])')) return;
     if (!quiet && lastMs && ms - lastMs < (economy() ? 48 : prefs.quality === 'high' ? 0 : 31)) {
       raf = requestAnimationFrame(render);
       return;
@@ -364,7 +355,7 @@ function mountProceduralField(
       const label = skyLabel(sky);
       if (replay.textContent !== label) {
         replay.textContent = label;
-        replay.setAttribute('aria-label', label + ' · Replay First Light');
+        replay.setAttribute('aria-label', label + ' · Open the solar system');
       }
       if (Math.abs(daylight - sky.daylight) > 0.002) {
         daylight = sky.daylight;
@@ -415,8 +406,6 @@ function mountProceduralField(
     }
   }
 
-  document.addEventListener('firstlightreveal', onVis, { signal: lifetime.signal });
-  document.addEventListener('firstlightend', onVis, { signal: lifetime.signal });
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointer, { passive: true });
   document.addEventListener('visibilitychange', onVis);
@@ -483,9 +472,13 @@ export function livingContinuum(
 
   // Quiet top identity row inside the open field (day + real sky phase)
   const meta = el('div', '', 'continuum-meta');
-  const replay = button(skyLabel(sky), startFirstLight, 'continuum-sky sky-replay');
-  replay.title = 'Replay First Light';
-  replay.setAttribute('aria-label', skyLabel(sky) + ' · Replay First Light');
+  const replay = button(
+    skyLabel(sky),
+    () => document.dispatchEvent(new Event('universeopen')),
+    'continuum-sky sky-replay'
+  );
+  replay.title = 'Open the solar system';
+  replay.setAttribute('aria-label', skyLabel(sky) + ' · Open the solar system');
   meta.append(
     el(
       'span',

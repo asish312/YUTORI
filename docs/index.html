@@ -2662,14 +2662,6 @@ html[data-boot]:not([data-universe-open]) .first-light-status {
   letter-spacing: 0.12em;
   z-index: 9989;
 }
-#first-light:not([hidden]) {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 9990;
-  pointer-events: none;
-}
 
 /* A single camera behind the semantic page. Image URLs are embedded at build time. */
 :root {
@@ -6281,6 +6273,16 @@ dialog[data-ready] :is(header,footer):is(:hover,:focus-within){opacity:1}
 dialog[data-ready] :is(header,footer) button{opacity:1}
 @media(max-width:550px),(max-height:499px){#worlds span{font-size:10px;letter-spacing:.12em}#worlds span small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){#worlds span,header,footer{transition:none}}
+#planets button{position:absolute;transform:translate(-50%,-50%);width:max(44px,var(--d));height:max(44px,var(--d));border-radius:50%}
+#planets canvas,#planets button:after{content:'';position:absolute;inset:0;margin:auto;width:var(--d);height:var(--d);border-radius:50%;transform:rotate(-12deg)}
+#planets button:after{background:radial-gradient(circle at 12% 48%,#fff5,transparent 28%,#07091b55 47%,#010616eb 73%,#030618 90%);box-shadow:inset 1px 0 2px #fff9,0 0 12px #b9ceff25;transform:rotate(var(--angle))}
+#planets button:hover:after,#planets button:focus-visible:after{box-shadow:0 0 20px #ffedd488}
+#fact,#continue{position:absolute;color:#d3def0;font-size:12px;line-height:1.45;text-shadow:0 1px 5px #000}
+#fact{top:max(16px,env(safe-area-inset-top));left:3%;max-width:min(36vw,360px);padding:4px 8px;border-radius:8px;background:linear-gradient(100deg,#030811a8,transparent)}
+#fact strong{display:block;color:#ffda99;text-transform:uppercase;letter-spacing:.15em;font-size:10px}
+#fact span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#continue{bottom:max(12px,env(safe-area-inset-bottom));right:3%;border:1px solid #ffe5b74a;border-radius:24px;padding:8px 14px;background:#070c16c9}
+@media(max-width:640px){#fact{max-width:54vw;font-size:11px;left:2%}footer{left:3%;transform:none}#continue{font-size:11px}}
 </style>
 <dialog aria-label="YUTORI universe" autofocus>
  <div id="space">
@@ -6288,6 +6290,7 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
   <canvas id="light" aria-hidden="true"></canvas>
   <canvas id="eclipse" aria-hidden="true"></canvas>
   <div id="lens"></div>
+  <div id="planets"></div>
   <button id="moon" aria-label="Moon · Rewind your memories" title="Rewind your memories"></button>
   <nav id="worlds" aria-label="Explore worlds">
    <a data-id="yutori" aria-label="YUTORI"><i></i><span>YUTORI</span></a>
@@ -6295,10 +6298,12 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
    <a data-id="finora" aria-label="FINORA"><i></i><span>FINORA</span></a>
   </nav>
  </div>
+ <a id="fact" target="_blank" rel="noopener noreferrer"><strong></strong><span></span></a>
+ <button id="continue" hidden></button>
  <header>
   <button id="zen" aria-label="Zen mode" title="Zen mode"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="2"/></svg></button>
   <button id="close" aria-label="Close Galaxy" title="Close Galaxy"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
-  <button id="settings" aria-label="Universe settings" title="Universe settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11.4" ry="3" transform="rotate(-35 12 12)"/><circle cx="18" cy="4" r="1.3"/></svg></button>
+  <button id="settings" aria-label="Universe settings" title="Universe settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button>
  </header>
  <footer>
   <button id="rewind" title="Rewind your year" aria-label="Rewind your year" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6m2-3v5l3 2"/></svg></button>
@@ -7656,6 +7661,74 @@ function universeRenderer(art, scene, sky, light) {
   return { size, paint };
 }
 
+// The six discovery planets are illustrative. The three larger bodies are app destinations.
+const discoveries = [
+  ['Mercury', 'One solar day on Mercury lasts 176 Earth days.', .015, '#b6a69a', .38, 3.65],
+  ['Venus', 'Venus turns so slowly that a rotation takes longer than a year there.', .023, '#ffca82', .46, 5.3],
+  ['Mars', 'Sunsets on Mars can appear blue near the Sun.', .021, '#dc7751', .59, 2.02],
+  ['Jupiter', 'Jupiter spins once in about 10 hours, the shortest day of any planet.', .053, '#e6b992', .73, 0.73],
+  ['Uranus', 'Uranus spins on its side, with an axial tilt of about 98 degrees.', .032, '#96e8ee', .87, 4.03],
+  ['Neptune', 'Winds on Neptune can exceed 2,000 kilometres per hour.', .03, '#548bff', .95, 2.67]
+];
+
+function discoveryPlanets(container, fact) {
+  const buttons = discoveries.map(([name, note, , color], i) => {
+    const button = document.createElement('button');
+    button.title = name;
+    button.setAttribute('aria-label', name + ' · Space fact');
+    button.onclick = () => fact(name, note, 'https://science.nasa.gov/' + name.toLowerCase() + '/facts/');
+    const globe = buffer(144);
+    globe.height = 144;
+    const c = globe.getContext('2d'), rand = random(713 + i);
+    c.fillStyle = color;
+    c.fillRect(0,0,144,144);
+    for (let y = 0; y < 144; y++) {
+      const band = Math.sin(y * .4 + Math.cos(y / 8)) + Math.sin(y * .12);
+      c.fillStyle = band > 0 ? '#fff' : '#542e25';
+      c.globalAlpha = Math.abs(band) * (i === 3 ? .19 : i === 1 ? .09 : .022);
+      c.fillRect(0,y,144,1);
+      for (let x = 0; x < 144; x+=2) {
+        c.globalAlpha = rand() * (i < 3 ? .2 : .06);
+        c.fillStyle = rand() < .5 ? '#fff' : '#211629';
+        c.fillRect(x,y,2,1);
+      }
+    }
+    if (i === 3) {
+      c.globalAlpha = .7;
+      c.fillStyle = '#af573e';
+      c.beginPath();
+      c.ellipse(52,93,14,7,0,0,TAU);
+      c.fill();
+    }
+    button.append(globe);
+    container.append(button);
+    return button;
+  });
+  // Keep touch targets clear of moving worlds, labels, the Moon and controls.
+  const offsets = discoveries.map(() => 0);
+  return (w,h,model,labels,spin,time) => {
+    const occupied = [...model.bodies.map((p,i)=>({...p,r:Math.max(23,p.r*(i===2?2.2:1))})), {...model.moon,r:20}];
+    buttons.forEach((button,i) => {
+      const [, , size, , orbit, phase] = discoveries[i];
+      const r = Math.max(7, model.u * size), hit = Math.max(22,r);
+      const theta = phase + spin - time * .012 / orbit;
+      let x,y;
+      for (let k=0;k<80;k++) {
+        const a = theta + offsets[i] + k * TAU / 80;
+        x = w * (.5 + orbit * .46 * cos(a));
+        y = h * (.5 + orbit * .435 * sin(a));
+        if (x<hit || x>w-hit || y<hit+52 || y>h-hit-48) continue;
+        if (occupied.some(p=>Math.hypot(x-p.x,y-p.y)<hit+p.r+5)) continue;
+        if (labels.some(p=>Math.abs(x-p.x)<p.w/2+hit && Math.abs(y-p.y)<hit+24)) continue;
+        offsets[i] = (offsets[i] + k * TAU / 80) % TAU;
+        break;
+      }
+      occupied.push({x,y,r:hit});
+      button.style.cssText = 'left:'+x+'px;top:'+y+'px;--d:'+2*r+'px;--angle:'+Math.atan2(y-h/2,x-w/2)+'rad';
+    });
+  };
+}
+
 const host = document.getElementById('living-universe'),
   root = host.attachShadow({ mode: 'open' });
 root.append(document.getElementById('living-ui').content.cloneNode(true));
@@ -7742,17 +7815,36 @@ const saved = read('options', {});
 let options = { ...defaults, sound: false, touch: false, still: false };
 for (const k of keys) options[k] = valid(saved[k]) || defaults[k];
 for (const k of ['sound', 'touch', 'still']) options[k] = saved[k] === true;
-let repeat = false,
-  speed = 1,
-  peekUntil = 0,
-  peekTimer,
-  wakeTimer;
-function peek() {
-  peekUntil = performance.now() + 2400;
-  clearTimeout(peekTimer);
-  peekTimer = setTimeout(refresh, 2450);
-  refresh();
+let speed = 1, wakeTimer;
+const fact = get('#fact'), resume = get('#continue');
+function showFact(title, note, url) {
+  fact.firstElementChild.textContent = 'NASA · ' + title;
+  fact.lastElementChild.textContent = note;
+  fact.href = url;
 }
+const placePlanets = discoveryPlanets(get('#planets'), showFact);
+const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
+showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
+let countdown, requested = false;
+function stay() {
+  clearInterval(countdown);
+  resume.hidden = true;
+}
+function launch() {
+  enter();
+  let remaining = 30;
+  resume.hidden = false;
+  const tick = () => resume.textContent = 'Enter YUTORI · ' + remaining + 's';
+  tick();
+  countdown = setInterval(() => {
+    if (document.hidden) return;
+    if (--remaining === 0) leave();
+    else tick();
+  }, 1000);
+}
+resume.onclick = leave;
+for (const type of ['pointerdown', 'keydown', 'wheel', 'click'])
+  dialog.addEventListener(type, e => { if (e.target !== resume) stay(); }, true);
 let t = 0,
   last = 0,
   w = 0,
@@ -7974,7 +8066,7 @@ function skip() {
   intro = 1;
   space.style.opacity = '1';
   nav.style.opacity = '1';
-  repeat = false;
+
   get('#eclipse').style.opacity = '0';
   dialog.setAttribute('data-ready', '');
   refresh();
@@ -8033,7 +8125,7 @@ function render(ms) {
   const shown = ease((intro - 0.255) / 0.43);
   dialog.toggleAttribute('data-ready', intro >= 0.9);
   nav.style.opacity = ease((intro - 0.71) / 0.25);
-  if (!flight) space.style.opacity = repeat && !quiet ? ease((ms - start) / 600) : 1;
+  if (!flight) space.style.opacity = 1;
   sky.style.opacity = shown;
   sky.style.transform = 'translate(' + pan.x * 6 + 'px,' + pan.y * 5 + 'px) scale(1.04)';
   const pull = (1 - clamp((intro - 0.255) / 0.46)) ** 3;
@@ -8067,7 +8159,8 @@ function render(ms) {
   current = layout(w, h, ...phases(elapsed, spin, h > w * 1.08), ui.footer.y - ui.footer.h / 2);
   const points = current.bodies,
     labels = captions(w, h, points, sizes, current.moon, ui);
-  const reveal = !zen && !panel && !flight && intro > 0.71 && (ms < peekUntil || intro < 1);
+  const reveal = !zen && !panel && !flight;
+  placePlanets(w,h,current,labels,spin,elapsed);
   current.labels = [];
 
   current.motion = quiet ? 0 : 1;
@@ -8160,6 +8253,8 @@ function show(next) {
   panel = next;
   for (const p of [routes, form, album]) p.hidden = next !== p;
   nav.inert = !!next;
+  get('#planets').inert = !!next;
+  fact.hidden = !!next;
   get('#moon').inert = !!next;
   quick.setAttribute('aria-expanded', String(next === routes));
   rewind.setAttribute('aria-expanded', String(next === album));
@@ -8175,8 +8270,9 @@ function show(next) {
 function setZen(value) {
   show(null);
   zen = value;
-  for (const el of [get('header'), get('footer'), nav, get('#moon')])
+  for (const el of [get('header'), get('footer'), nav, get('#moon'), fact])
     el.style.visibility = value ? 'hidden' : '';
+  get('#planets').inert = value;
   if (value) dialog.focus({ preventScroll: true });
   refresh();
 }
@@ -8184,7 +8280,7 @@ function leave() {
   flight = null;
   opened = false;
   clearTimeout(wakeTimer);
-  clearTimeout(peekTimer);
+  stay();
   token++;
   cancelAnimationFrame(frame);
   frame = 0;
@@ -8240,9 +8336,7 @@ function updateLinks() {
           : options[key];
       if (
         key === 'yutori' &&
-        (key !== here || standalone) &&
-        !(preview || publicDemo) &&
-        options[key] === defaults[key]
+        (key !== here || standalone)
       ) {
         const dest = new URL(item.href);
         if (!dest.searchParams.has('view')) dest.searchParams.set('view', 'today');
@@ -8384,7 +8478,7 @@ dialog.addEventListener(
 );
 space.onpointerdown = (e) => {
   if (e.target !== space || flight) return;
-  peek();
+
   drag = { x: e.clientX, y: e.clientY, spin };
   space.setPointerCapture(e.pointerId);
 };
@@ -8422,14 +8516,15 @@ async function enter() {
   held = 0;
   spin = 0;
   elapsed = 0;
-  repeat = true;
-  try {
-    repeat = sessionStorage.getItem(prefix + 'eclipse') === '1';
-    sessionStorage.setItem(prefix + 'eclipse', '1');
-  } catch {}
   speed = 1;
-  peekUntil = 0;
-  intro = still() || repeat || document.documentElement.hasAttribute('data-skip-opening') ? 1 : 0;
+  intro = 1;
+  if (!requested && here === 'yutori' && !demo && !standalone && window.google?.script?.run?.getAstronomyFact) {
+    requested = true;
+    const link = fact.href;
+    google.script.run.withFailureHandler(() => {}).withSuccessHandler(item => {
+      if (item && link === fact.href) showFact(item.title, item.note, item.url);
+    }).getAstronomyFact();
+  }
   document.documentElement.removeAttribute('data-skip-opening');
   dialog.removeAttribute('data-ready');
   space.style.transform = '';
@@ -8473,7 +8568,9 @@ const trigger = document.querySelector('[data-worlds]');
 if (trigger) {
   trigger.title = 'Return to the universe';
   trigger.setAttribute('aria-label', 'YUTORI universe home');
-  const icon = get('#settings svg').cloneNode(true);
+  const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');
+  icon.innerHTML = '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="17 4"/><circle cx="19" cy="6" r="2" fill="currentColor"/>';
   icon.setAttribute('width', '21');
   icon.setAttribute('height', '21');
   icon.setAttribute('fill', 'none');
@@ -8500,12 +8597,15 @@ document.addEventListener('click', (e) => {
   }
 });
 
-const entry = new URLSearchParams(location.search).get('view');
-if (standalone || (here === 'yutori' && demo && entry === 'universe')) enter();
+const query = new URLSearchParams(location.search);
+const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view;
+
+if (standalone || (here === 'yutori' && entry === 'universe')) enter();
+else if (here === 'yutori' && entry === '') launch();
 
 })();
 </script>
-<img hidden alt="" id="art-day" data-src="./assets/day.webp?v=42ae433fe7d7d7"><img hidden alt="" id="art-day-tall" data-src="./assets/day-tall.webp?v=d085329a01be90"><img hidden alt="" id="art-earth" src="./assets/earth.webp?v=7a58a1e99a14db"><img hidden alt="" id="art-storms" data-src="./assets/storms.webp?v=2fb41bf3fe677e"><div class="y-magic-field" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="first-light-status" role="status">Opening YUTORI…</div><canvas id="first-light" hidden aria-hidden="true"></canvas><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>// Generated from src/ by scripts/build.mjs. Do not edit.
+<img hidden alt="" id="art-day" data-src="./assets/day.webp?v=42ae433fe7d7d7"><img hidden alt="" id="art-day-tall" data-src="./assets/day-tall.webp?v=d085329a01be90"><img hidden alt="" id="art-earth" src="./assets/earth.webp?v=7a58a1e99a14db"><img hidden alt="" id="art-storms" data-src="./assets/storms.webp?v=2fb41bf3fe677e"><div class="y-magic-field" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="first-light-status" role="status">Opening YUTORI…</div><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>// Generated from src/ by scripts/build.mjs. Do not edit.
 (function(){
 const factories=Object.create(null),modules=Object.create(null),active=new Set();
 function define(id,factory){if(factories[id])throw Error("Duplicate module "+id);factories[id]=factory;}
@@ -9813,8 +9913,7 @@ function glyph(name) {
       'M2 15H22M5 18H19M9 21H15M6 15a6 6 0 0 1 12 0M12 2V5M3 6l2 2M21 6l-2 2M1 11l2 .5M23 11l-2 .5',
     canopy:
       'M12 22V8m-3 14h6m-3-8L7 10m5 6 6-6M9 17C2 18 0 12 4 9 2 6 6 3 9 4c1-3 6-3 7 0 4-1 6 2 4 5 5 4 1 10-5 8',
-    orbit:
-      'M4.8 13.6A7.5 7.5 0 0 1 18.9 9M19.4 11A7.5 7.5 0 0 1 6 16.7M5.5 12C-8 22 11 16 20.8 9.5 25 6 23 5 17.9 6.6',
+    orbit: 'M12 9a3 3 0 1 0 .01 0M21 10a9 9 0 1 1-7-7M20 4a2 2 0 1 0 .01 0',
     weave:
       'M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1ZM4 2V7M1.5 4.5H6.5M20 17v5m-2.5-2.5h5',
     search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM16 16l6 6',
@@ -10755,7 +10854,6 @@ function petals(c, t, w, h, garden) {
 return Object.freeze({habitat});
 });
 define("src/frontend/app/index.mjs",function(load){
-const { startFirstLight } = load("src/frontend/widgets/living-continuum/index.mjs");
 const { horizonClock } = load("src/frontend/widgets/living-horizon/index.mjs");
 const { space } = load("src/frontend/app/space.mjs");
 const { createClient } = load("src/frontend/shared/api/index.mjs");
@@ -11526,13 +11624,6 @@ function mount(transport, launchView = async () => '') {
   store.subscribe(render);
   render();
   const demo = document.documentElement.dataset.runtime === 'demo';
-  const page = document.documentElement.dataset;
-  if (
-    page.world === 'Continuum' &&
-    page.entering === 'true' &&
-    (!demo || (new URLSearchParams(location.search).get('view') || 'today') === 'today')
-  )
-    startFirstLight();
   const intent = demo
     ? Promise.resolve(new URLSearchParams(location.search).get('view') || '')
     : launchView().catch(() => '');
@@ -11543,7 +11634,6 @@ function mount(transport, launchView = async () => '') {
       if (ready && !sheet.dialog.open && !mutating) {
         if (view === 'quick-add') quickAdd();
         else if (view === 'observatory') navigate('rhythm');
-        else if (!demo && view === 'universe') universe();
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));
@@ -16383,182 +16473,9 @@ function halo(c, x, y, rx, ry, color) {
   c.restore();
 }
 
-/** The gold orbit of the YUTORI mark. Draw the far and near halves separately.
- * @param {Brush} c @param {number} x @param {number} y @param {number} r
- * @param {number} time @param {number} [formation] @param {number} [dust] */
-function orbit(c, x, y, r, time, formation = 1, dust = 1) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(-0.38 + Math.sin(time * 0.14) * 0.04);
-  c.scale(r, r);
-  halo(c, -0.6, -0.4, 2.65, 2.65, '#ffa65358');
-  halo(c, 0.64, 0.51, 2.2, 2.2, '#528fff62');
-  for (const front of [false, true]) {
-    if (front) {
-      const sphere = c.createRadialGradient(0.32, 0.36, 0.1, 0.17, 0.19, 1.24);
-      ['#06091a', '#0e1732', '#343659', '#ad7564', '#ffe7ac'].forEach((color, i) =>
-        sphere.addColorStop([0, 0.59, 0.81, 0.94, 1][i], color)
-      );
-      c.beginPath();
-      c.arc(0, 0, 1, 0, turn);
-      c.fillStyle = sphere;
-      c.fill();
-      c.strokeStyle = '#ffefc2b8';
-      c.lineWidth = 0.012;
-      c.stroke();
-    }
-    const start = front ? 0 : Math.PI;
-    for (let i = 0; i < 22; i++) {
-      const a = 1.35 + i * 0.045;
-      c.beginPath();
-      c.ellipse(0, 0, a, a * 0.165, 0, start, start + Math.PI * formation);
-      c.strokeStyle = i === 8 || i === 18 ? '#ffedb6d9' : i < 6 ? '#ffd8a044' : '#ffce9640';
-      c.lineWidth = i < 6 ? 0.036 : 0.01;
-      c.stroke();
-    }
-    for (let i = 0; i < 280 * dust; i++) {
-      const a = i * 2.4 + time * (0.25 + scatter(i) * 0.48);
-      if (Math.sin(a) > 0 !== front) continue;
-      const d = 1.25 + scatter(i + 81) * 1.34 + (1 - formation) * 5;
-      disc(
-        c,
-        Math.cos(a) * d,
-        Math.sin(a) * d * 0.165 + (scatter(i + 731) - 0.5) * (0.07 + 1 - formation),
-        0.003 + scatter(i + 12) ** 5 * 0.014,
-        '#ffebbcce'
-      );
-    }
-  }
-  halo(c, -0.73, -0.68, 0.68, 0.68, '#ffb05ec4');
-  halo(c, -0.73, -0.68, 0.25, 0.25, '#fff8cf');
-  halo(c, -0.73, -0.68, 1.05, 0.022, '#fff5cd');
-  c.restore();
-}
-
-/** @param {number} v */
-function ease(v) {
-  v = Math.max(0, Math.min(1, v));
-  return v * v * (3 - 2 * v);
-}
-
-/** @param {number} w @param {number} h */
-function planetPosition(w, h) {
-  return {
-    x: w * (w < 760 ? 0.884 : 0.871),
-    y: w < 760 ? Math.min(174, h * 0.27) : h * 0.214,
-    r: Math.min(w * 0.048, h * 0.082)
-  };
-}
-
-/** Hold only while the snapshot is pending. Input always passes through.
- * @param {HTMLCanvasElement} canvas */
-function openSky(canvas) {
-  const page = document.documentElement;
-  const media = matchMedia('(prefers-reduced-motion: reduce)');
-  const c = canvas.getContext('2d');
-  if (
-    !c ||
-    media.matches ||
-    page.dataset.motion === 'false' ||
-    (page.hasAttribute('data-boot') && page.hasAttribute('data-skip-opening')) ||
-    page.hasAttribute('data-universe-open')
-  )
-    return;
-  const listeners = new AbortController();
-  const opts = { signal: listeners.signal, passive: true };
-  let raf = 0,
-    start = 0,
-    release = 0;
-  function stop() {
-    cancelAnimationFrame(raf);
-    listeners.abort();
-    canvas.hidden = true;
-    canvas.removeAttribute('data-reveal');
-    canvas.width = canvas.height = 1;
-    document.dispatchEvent(new Event('firstlightend'));
-  }
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'])
-    window.addEventListener(type, stop, opts);
-  media.addEventListener('change', stop, opts);
-  document.addEventListener('universechange', stop, opts);
-  document.addEventListener('visibilitychange', stop, opts);
-  canvas.hidden = false;
-  /** @param {number} ms */
-  function frame(ms) {
-    if (!c) return;
-    const loading = page.hasAttribute('data-boot');
-    if (
-      page.hasAttribute('data-universe-open') ||
-      page.dataset.motion === 'false' ||
-      (!loading &&
-        (!document.querySelector('.continuum') || document.querySelector('dialog[open]')))
-    )
-      return stop();
-    if (!start) start = ms;
-    const t = (ms - start) / 1000;
-    if (!loading && !release) release = Math.max(t, 1.24);
-    const reveal = release ? ease((t - release) / 1.2) : 0;
-    if (reveal === 1) return stop();
-    if (reveal > 0 && !canvas.hasAttribute('data-reveal')) {
-      canvas.setAttribute('data-reveal', '');
-      document.dispatchEvent(new Event('firstlightreveal'));
-    }
-    const w = innerWidth,
-      h = innerHeight,
-      dpr = Math.min(devicePixelRatio, 1.5);
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.clearRect(0, 0, w, h);
-    const formation = ease(t / 1.06);
-    const p = planetPosition(w, h);
-    const x = w * 0.5 + (p.x - w * 0.5) * reveal,
-      y = h * 0.43 + (p.y - h * 0.43) * reveal;
-    const radius = Math.min(w * 0.16, h * 0.133);
-    const r = radius * (0.04 + 0.96 * formation) * (1 - reveal) + p.r * reveal;
-    const dust = page.dataset.particles === 'off' ? 0 : page.dataset.particles === 'soft' ? 0.4 : 1;
-    c.globalAlpha = 1 - ease(reveal * 1.34);
-    c.fillStyle = '#040817';
-    c.fillRect(0, 0, w, h);
-    halo(c, w * 0.3, h * 0.56, w * 0.55, h * 0.65, '#1d649050');
-    halo(c, w * 0.74, h * 0.4, w * 0.42, h * 0.65, '#60317b53');
-    for (let i = 0; i < 650 * dust; i++) {
-      const a = i * 2.4 + t * 0.08;
-      const d = scatter(i + 90);
-      const outer = radius * (1.2 + d * 6.5);
-      const spread = outer + (1 - formation) * radius * 3;
-      const px = x + Math.cos(a) * spread,
-        py = y + Math.sin(a) * spread * 0.76;
-      disc(c, px, py, 0.4 + scatter(i) ** 5 * 1.1, i % 3 ? '#b0e3ff8c' : '#ffe1a5bc');
-    }
-    c.textAlign = 'center';
-    c.font = '16px Georgia,serif';
-    c.fillStyle = '#ffe9bc';
-    c.fillText('Y  U  T  O  R  I', w / 2, y + radius * 1.93);
-    c.globalAlpha = page.dataset.sky === 'cinematic' ? 1 : 1 - ease((reveal - 0.65) * 3);
-    orbit(c, x, y, r, t * (1 - reveal), formation, dust);
-    halo(
-      c,
-      x,
-      y,
-      radius * (1 - formation) * 3 + 2,
-      18,
-      '#fff5ce' +
-        Math.round(255 * (1 - formation))
-          .toString(16)
-          .padStart(2, '0')
-    );
-    raf = requestAnimationFrame(frame);
-  }
-  raf = requestAnimationFrame(frame);
-}
-
-return Object.freeze({scatter,disc,halo,orbit,planetPosition,openSky});
+return Object.freeze({scatter,disc,halo});
 });
 define("src/frontend/widgets/living-continuum/index.mjs",function(load){
-const { openSky } = load("src/frontend/widgets/living-continuum/first-light.mjs");
 const { landscape } = load("src/frontend/widgets/living-continuum/landscape.mjs");
 const { el, button, glyph } = load("src/frontend/shared/ui/index.mjs");
 const { formatDay } = load("src/frontend/shared/presentation/index.mjs");
@@ -16574,11 +16491,6 @@ const { formatDay } = load("src/frontend/shared/presentation/index.mjs");
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
-
-function startFirstLight() {
-  const canvas = document.getElementById('first-light');
-  if (canvas instanceof HTMLCanvasElement && canvas.hidden) openSky(canvas);
-}
 
 /** @typedef {{daylight:number,phase:string,illumination:number,label:string,illustrative:boolean}} Sky */
 /** @param {Sky} sky */
@@ -16823,9 +16735,6 @@ function mountProceduralField(
       return;
     }
     const quiet = still();
-    if (replay.disabled !== quiet) replay.disabled = quiet;
-    // The opaque first half needs only the opening canvas.
-    if (!quiet && document.querySelector('#first-light:not([hidden]):not([data-reveal])')) return;
     if (!quiet && lastMs && ms - lastMs < (economy() ? 48 : prefs.quality === 'high' ? 0 : 31)) {
       raf = requestAnimationFrame(render);
       return;
@@ -16923,7 +16832,7 @@ function mountProceduralField(
       const label = skyLabel(sky);
       if (replay.textContent !== label) {
         replay.textContent = label;
-        replay.setAttribute('aria-label', label + ' · Replay First Light');
+        replay.setAttribute('aria-label', label + ' · Open the solar system');
       }
       if (Math.abs(daylight - sky.daylight) > 0.002) {
         daylight = sky.daylight;
@@ -16974,8 +16883,6 @@ function mountProceduralField(
     }
   }
 
-  document.addEventListener('firstlightreveal', onVis, { signal: lifetime.signal });
-  document.addEventListener('firstlightend', onVis, { signal: lifetime.signal });
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointer, { passive: true });
   document.addEventListener('visibilitychange', onVis);
@@ -17042,9 +16949,13 @@ function livingContinuum(
 
   // Quiet top identity row inside the open field (day + real sky phase)
   const meta = el('div', '', 'continuum-meta');
-  const replay = button(skyLabel(sky), startFirstLight, 'continuum-sky sky-replay');
-  replay.title = 'Replay First Light';
-  replay.setAttribute('aria-label', skyLabel(sky) + ' · Replay First Light');
+  const replay = button(
+    skyLabel(sky),
+    () => document.dispatchEvent(new Event('universeopen')),
+    'continuum-sky sky-replay'
+  );
+  replay.title = 'Open the solar system';
+  replay.setAttribute('aria-label', skyLabel(sky) + ' · Open the solar system');
   meta.append(
     el(
       'span',
@@ -17231,10 +17142,10 @@ function livingContinuum(
   return root;
 }
 
-return Object.freeze({startFirstLight,livingContinuum});
+return Object.freeze({livingContinuum});
 });
 define("src/frontend/widgets/living-continuum/landscape.mjs",function(load){
-const { scatter, disc, halo, orbit, planetPosition } = load("src/frontend/widgets/living-continuum/first-light.mjs");
+const { scatter, disc, halo } = load("src/frontend/widgets/living-continuum/first-light.mjs");
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
 /** @typedef {CanvasRenderingContext2D} Brush */
 
@@ -17451,7 +17362,15 @@ function riverOfLight(c, w, h, line, t, signals, dust, phaseGlow) {
     c.strokeStyle = '#d9e6ff';
     c.lineWidth = 0.8;
     c.beginPath();
-    c.ellipse(bx + phase * 18 * s, by + 3 * s, (38 + phase * 46) * s, (3 + phase * 4) * s, 0, 0, Math.PI * 2);
+    c.ellipse(
+      bx + phase * 18 * s,
+      by + 3 * s,
+      (38 + phase * 46) * s,
+      (3 + phase * 4) * s,
+      0,
+      0,
+      Math.PI * 2
+    );
     c.stroke();
   }
   c.restore();
@@ -17703,10 +17622,6 @@ function landscape(c, w, h, time, daylight, signals, chips, dust, depth, pulse) 
     c.fillRect(x, line + d * (h - line), 1 + scatter(i + 5) * (12 + d * 32), 0.6 + d * 1.25);
   }
   c.restore();
-  if (cinema && !document.querySelector('#first-light:not([hidden])')) {
-    const p = planetPosition(w, h);
-    orbit(c, p.x, p.y - h * depth * 0.14, p.r, wind, 1, dust);
-  }
   halo(
     c,
     w * 0.5,

@@ -2,12 +2,12 @@
 
 Open **docs/universe.html** from a downloaded checkout for a standalone visit. The textures and renderer are embedded. All three destinations open in the current tab. No external requests are needed to see the scene.
 
-Open **docs/index.html** for the integrated demo. The sun returns to the YUTORI app in the same tab. Click the ringed planet or YUTORI brand in the app to come back to the galaxy. In Apps Script the galaxy appears only after a successful load. Explicit deep links such as `?view=quick-add` take precedence. `?view=today` goes straight to the app.
+Open **docs/index.html** for the integrated demo. The Sun takes you into YUTORI. Use the orbit button or the YUTORI brand to return. Deep links such as `?view=quick-add` and `?view=today` skip the opening.
 
-- Tap, scroll or press a key to skip the 2.7-second eclipse reveal. Session storage selects a 600 ms fade for repeat visits in this tab.
+- On the default YUTORI route, the map closes after 30 visible seconds. Choose Enter YUTORI immediately or interact to cancel the countdown. A manually opened map stays open.
 - Select a world or its name. The three dots open fixed destinations. Drag empty space to turn the orbits.
-- The framed circle enters Zen. Tap or press a key to return. The ringed icon opens settings for HTTPS addresses, reduced motion, sound and haptics. Sound and haptics start off.
-- Names fade away after the opening. Hover or focus a planet to identify it. Tap empty sky to reveal all names for a moment. The controls stay dim until approached.
+- The framed circle enters Zen. Use Universe settings for HTTPS addresses, reduced motion, sound and haptics. Sound and haptics start off.
+- The three destinations stay labeled. Mercury, Venus, Mars, Jupiter, Uranus and Neptune show brief NASA-linked facts. The positions and sizes are illustrative.
 - The sky follows the device clock. Hardware WebGL 2 draws a tone-mapped solar surface and instanced particles. Software renderers use a lighter Canvas path. Recent memory, habit and win dates affect the corresponding trails without sending data to a new service.
 - Use the clock to revisit this calendar year. Select a date before adding a memory, habit or financial win. Replay moves through the year. Undo removes the latest addition. Automatic dates appear only when the optional owner library is configured.
 - In the standalone and private pages, local storage holds the year, date offsets and categories on this browser origin. Anyone using the same browser profile can see them. No free text, identity, health records or amounts are read or stored by this feature. The demo keeps moments and link changes in tab storage.
