@@ -955,7 +955,7 @@ export function landscape(
   const warm = phase === 'dawn' || phase === 'dusk';
   const light = cinema ? Math.max(0.22, daylight * 0.75) : daylight;
 
-  const line = h * (0.81 - depth * 0.055) + cam.tiltY * 4;
+  const line = h * (0.76 - depth * 0.055) + cam.tiltY * 4;
   const sunX =
     sky.sun && !sky.illustrative
       ? w * Math.max(0.08, Math.min(0.92, sky.sun.x))
@@ -967,12 +967,12 @@ export function landscape(
   const sunR = Math.min(w * 0.032, h * 0.028);
 
   const moonX =
-    sky.moon && !sky.illustrative ? w * Math.max(0.1, Math.min(0.9, sky.moon.x)) : w * 0.78;
-  const moonY = h * 0.22 + cam.tiltY * 5;
-  const moonR = Math.min(w * 0.028, h * 0.032, 28);
-  const planetX = w * 0.27 + cam.tiltX * 6;
-  const planetY = h * 0.27 + cam.tiltY * 4;
-  const planetR = Math.min(w * 0.042, h * 0.05, 42);
+    sky.moon && !sky.illustrative ? w * Math.max(0.8, Math.min(0.92, sky.moon.x)) : w * 0.88;
+  const moonY = h * 0.165 + cam.tiltY * 5;
+  const moonR = Math.min(w * 0.025, h * 0.029, 25);
+  const planetX = w * 0.15 + cam.tiltX * 6;
+  const planetY = h * 0.235 + cam.tiltY * 4;
+  const planetR = Math.min(w * 0.038, h * 0.045, 38);
 
   const wind = prefs.organic === 'false' ? 0 : time;
   const water = prefs.water === 'false' ? 0 : time;

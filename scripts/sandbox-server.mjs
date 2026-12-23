@@ -31,20 +31,22 @@ function readNotes() {
 const SANDBOX_HUD = `
 <style>
   #yt-sb {
-    position: fixed; left: 14px; bottom: 14px; z-index: 9999;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    max-width: calc(100vw - 28px);
-    padding: 7px 10px; border-radius: 16px;
+    position: fixed; left: 12px; bottom: 10px; z-index: 9999;
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 5px;
+    max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
+    padding: 5px 8px; border-radius: 999px;
     border: 1px solid rgba(255,255,255,0.18);
     background: rgba(5, 10, 22, 0.88);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 14px 40px rgba(0,0,0,0.6);
-    font: 500 11.5px/1.2 system-ui, -apple-system, sans-serif; color: #eef4ff;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    font: 500 10.5px/1.1 system-ui, -apple-system, sans-serif; color: #eef4ff;
   }
-  #yt-sb .sb-tag { font-size: 9.5px; letter-spacing: 0.14em; color: #f1cb86; margin-right: 4px; }
+  #yt-sb::-webkit-scrollbar { display: none; }
+  #yt-sb .sb-tag { font-size: 9px; letter-spacing: 0.14em; color: #f1cb86; margin-right: 2px; flex-shrink: 0; }
   #yt-sb button {
+    flex-shrink: 0; white-space: nowrap;
     border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
-    color: #eef4ff; border-radius: 999px; padding: 4px 10px; font: inherit; cursor: pointer;
+    color: #eef4ff; border-radius: 999px; padding: 3px 8px; font: inherit; cursor: pointer;
   }
   #yt-sb button:hover, #yt-sb button.on {
     border-color: rgba(241,203,134,0.75); background: rgba(241,203,134,0.2); color: #fff8e6;
@@ -140,11 +142,14 @@ const SANDBOX_HUD = `
     if (overridePhase && !document.hidden) pushPhase(overridePhase);
   }, 1800);
 
+  let planetOn = true;
+  skyBtn.textContent = 'Planet: On';
+  skyBtn.classList.add('on');
   skyBtn.onclick = () => {
-    const next = document.documentElement.dataset.sky === 'cinematic' ? 'natural' : 'cinematic';
-    document.documentElement.dataset.sky = next;
-    skyBtn.textContent = next === 'cinematic' ? 'Planet: On' : 'Planet: Off';
-    skyBtn.classList.toggle('on', next === 'cinematic');
+    planetOn = !planetOn;
+    document.documentElement.dataset.sky = planetOn ? 'cinematic' : 'natural';
+    skyBtn.textContent = planetOn ? 'Planet: On' : 'Planet: Off';
+    skyBtn.classList.toggle('on', planetOn);
   };
   document.getElementById('sb-comet').onclick = () => {
     document.documentElement.dataset.bloom = String(performance.now());

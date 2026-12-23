@@ -6214,19 +6214,20 @@ select option {
 }
 .sanctuary-stage {
   min-height: 100svh;
-  padding: calc(var(--bar) + 28px) clamp(18px, 4vw, 48px) 34px;
+  padding: calc(var(--bar) + 18px) clamp(16px, 4vw, 48px) 22svh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  justify-content: flex-start;
+  gap: clamp(14px, 2.6vh, 26px);
 }
 .sanctuary-hero {
-  gap: 10px;
-  margin-top: clamp(6px, 2vh, 22px);
+  gap: 8px;
+  margin-top: clamp(4px, 1.8vh, 18px);
+  max-width: min(640px, 76vw);
 }
 .sanctuary-hero h1 {
-  font-size: clamp(1.95rem, 4.4vw, 3.3rem);
+  font-size: clamp(1.75rem, 3.8vw, 3rem);
   letter-spacing: -0.015em;
 }
 .sanctuary-orbs {
@@ -6235,9 +6236,9 @@ select option {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: clamp(14px, 2.8vw, 32px);
+  gap: clamp(14px, 2.8vw, 34px);
   max-width: 860px;
-  padding: 18px 8px;
+  padding: 10px 8px;
 }
 @keyframes orbFloat {
   0%,
@@ -6250,8 +6251,10 @@ select option {
 }
 .sanctuary-orb {
   position: relative;
-  width: clamp(86px, 11vw, 108px);
-  height: clamp(86px, 11vw, 108px);
+  width: clamp(98px, 11.4vw, 118px);
+  height: clamp(98px, 11.4vw, 118px);
+  min-height: 0;
+  padding: 0;
   border-radius: 50%;
   border: 1px solid hsla(var(--dom-hue, 198), 75%, 78%, 0.34);
   background: radial-gradient(
@@ -6321,12 +6324,16 @@ select option {
   justify-items: center;
   text-align: center;
   padding: 6px;
+  width: 100%;
 }
 .orb-name {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   line-height: 1.15;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
 }
 .orb-count {
   font-size: 10px;
@@ -6369,10 +6376,17 @@ select option {
 }
 .orb-pop-close {
   border: 0;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   color: #e8f0ff;
   width: 28px;
   height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   cursor: pointer;
   font-size: 16px;
@@ -6461,13 +6475,13 @@ select option {
   width: min(330px, 90vw);
   max-height: 70vh;
   overflow-y: auto;
-  z-index: 35;
+  z-index: 45;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(6, 11, 24, 0.82);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(5, 10, 22, 0.93);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.68);
   padding: 15px 16px;
   display: grid;
   gap: 12px;
@@ -6523,30 +6537,40 @@ select option {
   flex-wrap: wrap;
   gap: 6px;
 }
-/* Bottom horizon journey arc (Present nexus flanked by rooms) */
-.sanctuary-arc {
+/* Bottom horizon journey arc — strictly transparent, single clean horizontal row */
+nav.sanctuary-arc {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   align-items: flex-end;
-  gap: clamp(10px, 2.4vw, 24px);
-  width: min(760px, 100%);
-  padding: 6px 8px 2px;
+  gap: clamp(12px, 3.2vw, 34px);
+  width: min(740px, 100%);
+  padding: 8px 12px 2px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.sanctuary-arc::before {
+nav.sanctuary-arc::-webkit-scrollbar {
+  display: none;
+}
+nav.sanctuary-arc::before {
   content: '';
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 34px;
+  left: 6%;
+  right: 6%;
+  top: 26px;
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(242, 203, 130, 0.25) 28%,
-    rgba(255, 232, 168, 0.62) 50%,
-    rgba(130, 212, 255, 0.25) 72%,
+    rgba(242, 203, 130, 0.25) 22%,
+    rgba(255, 232, 168, 0.68) 50%,
+    rgba(130, 212, 255, 0.25) 78%,
     transparent
   );
   pointer-events: none;
@@ -6554,14 +6578,17 @@ select option {
 .arc-bead {
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
   border: 0;
   background: transparent;
-  color: rgba(226, 236, 252, 0.84);
+  color: rgba(232, 240, 255, 0.9);
   display: grid;
   justify-items: center;
-  gap: 3px;
-  padding: 4px 6px;
+  gap: 4px;
+  padding: 2px 4px;
+  min-height: 0;
   cursor: pointer;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
   transition:
     transform 200ms ease,
     color 200ms ease;
@@ -19720,7 +19747,7 @@ function landscape(
   const warm = phase === 'dawn' || phase === 'dusk';
   const light = cinema ? Math.max(0.22, daylight * 0.75) : daylight;
 
-  const line = h * (0.81 - depth * 0.055) + cam.tiltY * 4;
+  const line = h * (0.76 - depth * 0.055) + cam.tiltY * 4;
   const sunX =
     sky.sun && !sky.illustrative
       ? w * Math.max(0.08, Math.min(0.92, sky.sun.x))
@@ -19732,12 +19759,12 @@ function landscape(
   const sunR = Math.min(w * 0.032, h * 0.028);
 
   const moonX =
-    sky.moon && !sky.illustrative ? w * Math.max(0.1, Math.min(0.9, sky.moon.x)) : w * 0.78;
-  const moonY = h * 0.22 + cam.tiltY * 5;
-  const moonR = Math.min(w * 0.028, h * 0.032, 28);
-  const planetX = w * 0.27 + cam.tiltX * 6;
-  const planetY = h * 0.27 + cam.tiltY * 4;
-  const planetR = Math.min(w * 0.042, h * 0.05, 42);
+    sky.moon && !sky.illustrative ? w * Math.max(0.8, Math.min(0.92, sky.moon.x)) : w * 0.88;
+  const moonY = h * 0.165 + cam.tiltY * 5;
+  const moonR = Math.min(w * 0.025, h * 0.029, 25);
+  const planetX = w * 0.15 + cam.tiltX * 6;
+  const planetY = h * 0.235 + cam.tiltY * 4;
+  const planetR = Math.min(w * 0.038, h * 0.045, 38);
 
   const wind = prefs.organic === 'false' ? 0 : time;
   const water = prefs.water === 'false' ? 0 : time;
