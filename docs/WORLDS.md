@@ -4,8 +4,6 @@ Use the orbit button in any app’s top bar to open the solar system. Choose the
 
 The default YUTORI page opens the map after access checks. Select the Sun or Enter YUTORI to go straight in. After 30 visible seconds without interaction it opens Today. Using the map cancels the countdown. Use `?view=today` to skip it or `?view=universe` to explore without a timer.
 
-The six other planets show short facts and NASA links immediately. In private YUTORI, optionally set `NASA_API_KEY` in Script Properties. The server requests Astronomy Picture of the Day in the background, using DEMO_KEY if unset. Only a brief excerpt or title and link reach the browser. A successful response is cached for six hours and an unavailable feed for 15 minutes, with a key per UTC date. Public previews use built-in facts.
-
 The silver Moon and the clock both open **Rewind**. Drag the slider or use Earlier and Later to skip to recorded dates. The first line shows marks on the selected date. The totals count distinct days per category from January through that date. Replay starts at the first marked day. With reduced motion, Today returns to the end without animation.
 
 - **Open this day** loads the date inside YUTORI. **Life Threads** opens the family view without passing the selected date. A current care reminder on Today links to Care instead. An unconfigured private shortcut opens Galaxy.
@@ -78,3 +76,19 @@ npm run validate
 The command without `--write` detects drift. Each repository can still build independently. Review the generated diffs and release the apps separately. For private staging, update each project's complete deployment files together, using YUTORI's `apps-script/`, GrowingTogether's `src/`. Keep the existing workbooks and deployment scopes. No migration is needed.
 
 Check an allowed and a denied account in staging. Verify a denied direct link cannot load data, changing a list revokes the next request, and restore defaults returns the expected destinations. A Google deployment that withholds the active email cannot use a restrictive list. Keep public preview data fictional.
+
+## Animated atlas and NASA settings
+
+Open **Atlas** on the orbit map or go directly to YUTORI with `?view=atlas`. Select a planet, swipe or use arrow keys. Double-click or pinch to magnify the selection. **Beyond Neptune** follows the Kuiper Belt, the heliopause and the estimated Oort Cloud. **Orbit** returns to the map. Opening the atlas cancels automatic entry. The pause button stops atlas motion. The atlas respects reduced motion and stops rendering when closed or in a hidden tab.
+
+The atlas is illustrative. The light pulse compresses travel time. The readings use approximately 499 seconds per astronomical unit. Outer-system distances use a logarithmic scale on wide screens and extra touch spacing on phones.
+
+Set these properties in **YUTORI → Apps Script → Project Settings → Script Properties**. Save them and reopen the private web app. The server handles authentication. No token goes in the HTML, repository, spreadsheet or demo.
+
+| Property | Value |
+| --- | --- |
+| NASA_BASE_URL | `https://api.nasa.gov/` with or without the trailing slash. Only the NASA HTTPS origin is accepted to protect the key. |
+| NASA_ENDPOINT | `/planetary/apod` for Astronomy Picture of the Day or `/neo/rest/v1/feed` for today's near-Earth object count in UTC. Use a path without query parameters. |
+| NASA_API_TOKEN | Your private NASA API key. The existing NASA_API_KEY property also works. If neither is present, the server uses DEMO_KEY. |
+
+The orbit map shows a built-in fact immediately. Private YUTORI requests the selected feed in the background. APOD can show an image when it is hosted on apod.nasa.gov and has no copyright field. Videos and other entries use text and a source link. The cache is separate for each feed and UTC day. APOD is cached for six hours, asteroid counts for one hour and failures for 15 minutes. Unavailable or unsupported feeds leave the built-in fact in place. The demos use embedded facts only.

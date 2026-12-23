@@ -12,3 +12,5 @@ This folder contains the source textures for the shared universe. The build embe
 [ESO images](https://www.eso.org/public/outreach/copyright/) and Solar System Scope textures are used under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). No endorsement is implied.
 
 The changing sunlight, axial tilt and ring shadows draw on NASA's [Earth](https://science.nasa.gov/earth/facts/), [Sun](https://science.nasa.gov/sun/facts/) and [Saturn](https://science.nasa.gov/saturn/facts/) fact sheets. The sky and orbital paths are artistically composed. FINORA’s ice bands and shadows are computed in the renderer.
+
+The Atlas also uses Mercury, Venus atmosphere, Mars, Jupiter, Uranus and Neptune from [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). These maps were resized, compressed to WebP, projected onto spheres and lit in the browser.

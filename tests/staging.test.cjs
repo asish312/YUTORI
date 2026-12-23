@@ -388,3 +388,29 @@ api.UrlFetchApp.fetch = () => {
 assert.equal(app.getAstronomyFact(), null);
 assert.equal(app.getAstronomyFact(), null);
 assert.equal(attempts, 2);
+props.NASA_BASE_URL = 'https://api.nasa.gov/';
+props.NASA_ENDPOINT = '/neo/rest/v1/feed';
+props.NASA_API_TOKEN = 'test&only';
+const utcDay = new Date().toISOString().slice(0, 10);
+api.UrlFetchApp.fetch = (url, params) => {
+  attempts++;
+  assert.equal(params.followRedirects, false);
+  assert.equal(
+    url,
+    'https://api.nasa.gov/neo/rest/v1/feed?api_key=test%26only&start_date=' +
+      utcDay +
+      '&end_date=' +
+      utcDay
+  );
+  return {
+    getResponseCode: () => 200,
+    getContentText: () => JSON.stringify({ near_earth_objects: { [utcDay]: [{}, {}] } })
+  };
+};
+assert.match(app.getAstronomyFact().note, /lists 2 near-Earth/);
+props.NASA_BASE_URL = 'https://example.org';
+assert.equal(app.getAstronomyFact(), null);
+delete props.NASA_BASE_URL;
+props.NASA_ENDPOINT = 'unsupported';
+assert.equal(app.getAstronomyFact(), null);
+assert.equal(attempts, 3);

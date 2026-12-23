@@ -2,11 +2,35 @@ import { readFileSync } from 'node:fs';
 
 export function universeFiles(id = 'yutori') {
   const read = (file) => readFileSync('universe/' + file, 'utf8');
-  const script = ['surfaces', 'orbits', 'light', 'renderer', 'planets', 'controls']
+  const script = [
+    'surfaces',
+    'orbits',
+    'light',
+    'renderer',
+    'planets',
+    'particles',
+    'atlas',
+    'controls'
+  ]
     .map((id) => read(id + '.js'))
     .join('\n');
   new Function(script);
-  const media = ['earth', 'clouds', 'night', 'sun', 'moon', 'saturn', 'milkyway', 'orion']
+  const media = [
+    'earth',
+    'clouds',
+    'night',
+    'sun',
+    'moon',
+    'saturn',
+    'milkyway',
+    'orion',
+    'mercury',
+    'venus',
+    'mars',
+    'jupiter',
+    'uranus',
+    'neptune'
+  ]
     .map(
       (name) =>
         '<img hidden alt="" id="universe-' +
@@ -22,6 +46,10 @@ export function universeFiles(id = 'yutori') {
     '<style>html[data-universe-open]{overflow:hidden!important}</style>' +
     read('scene.html')
       .replace('id="living-universe"', 'id="living-universe" ' + attrs)
+      .replace(
+        '<!-- atlas -->',
+        () => '<template id="atlas-ui">' + read('atlas.html') + '</template>'
+      )
       .replace('<template id="living-ui">', '<template id="living-ui">' + media) +
     '<script>\n(function(){\n' +
     script +

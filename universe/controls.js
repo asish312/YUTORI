@@ -87,6 +87,7 @@ for (const k of ['sound', 'touch', 'still']) options[k] = saved[k] === true;
 let speed = 1, wakeTimer;
 const fact = get('#fact'), resume = get('#continue');
 function showFact(title, note, url) {
+  fact.querySelector('img')?.remove();
   fact.firstElementChild.textContent = 'NASA · ' + title;
   fact.lastElementChild.textContent = note;
   fact.href = url;
@@ -340,9 +341,25 @@ function skip() {
   dialog.setAttribute('data-ready', '');
   refresh();
 }
+const stardust=starStream(get('#stardust'));
+const atlasHost=get('#atlas');
+let resumeAtlas;
+function returnToOrbit(){
+ atlasHost.hidden=true;
+ for(const child of dialog.children)if(child!==atlasHost)child.inert=false;
+ get('#explore').focus({preventScroll:true});
+ last=0;refresh();
+}
+get('#explore').onclick=()=>{
+ stay();
+ atlasHost.hidden=false;
+ for(const child of dialog.children)if(child!==atlasHost)child.inert=true;
+ resumeAtlas ||= mountAtlas(atlasHost,returnToOrbit);
+ resumeAtlas();
+};
 function render(ms) {
   frame = 0;
-  if (!opened || document.hidden) return;
+  if (!opened || document.hidden || !atlasHost.hidden) return;
   // Draw the occultation while the texture maps decode. Loading and camera
   // motion use one clock so a slow device never queues a second intro.
   if (!scene) {
@@ -430,6 +447,7 @@ function render(ms) {
     labels = captions(w, h, points, sizes, current.moon, ui);
   const reveal = !zen && !panel && !flight;
   placePlanets(w,h,current,labels,spin,elapsed);
+  if(!quiet)stardust(ms,w,h);
   current.labels = [];
 
   current.motion = quiet ? 0 : 1;
@@ -546,6 +564,7 @@ function setZen(value) {
   refresh();
 }
 function leave() {
+  if(!atlasHost.hidden)returnToOrbit();
   flight = null;
   opened = false;
   clearTimeout(wakeTimer);
@@ -696,7 +715,8 @@ quick.onclick = () => show(panel === routes ? null : routes);
 get('#moon').onclick = rewind.onclick = () => show(panel === album ? null : album);
 dialog.oncancel = (e) => {
   e.preventDefault();
-  if (zen) setZen(false);
+  if (!atlasHost.hidden) returnToOrbit();
+  else if (zen) setZen(false);
   else if (panel) show(null);
   else if (!standalone) leave();
 };
@@ -791,7 +811,15 @@ async function enter() {
     requested = true;
     const link = fact.href;
     google.script.run.withFailureHandler(() => {}).withSuccessHandler(item => {
-      if (item && link === fact.href) showFact(item.title, item.note, item.url);
+      if (item && link === fact.href) {
+        showFact(item.title, item.note, item.url);
+        if(item.image){
+          const picture = new Image();
+          picture.alt='';picture.referrerPolicy='no-referrer';
+          picture.onload=()=>{if(fact.href===item.url)fact.prepend(picture)};
+          picture.src=item.image;
+        }
+      }
     }).getAstronomyFact();
   }
   document.documentElement.removeAttribute('data-skip-opening');
@@ -869,5 +897,6 @@ document.addEventListener('click', (e) => {
 const query = new URLSearchParams(location.search);
 const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view;
 
-if (standalone || (here === 'yutori' && entry === 'universe')) enter();
+if (here==='yutori' && entry==='atlas') {enter();get('#explore').click();}
+else if (standalone || (here === 'yutori' && entry === 'universe')) enter();
 else if (here === 'yutori' && entry === '') launch();
