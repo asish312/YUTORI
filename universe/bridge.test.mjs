@@ -110,3 +110,65 @@ assert.deepEqual(read().sky, {memory:[first],pulse:{family:{updatedAt:today,care
 assert.deepEqual(JSON.parse(decodeURIComponent(app.worldLinks_(true))).sky, {});
 delete settings.WORLD_SYNC_EMAIL;
 assert.deepEqual(read().sky, {});
+// Shared email parser, redirect URL validator and unauthorized page tests
+assert.deepEqual(JSON.parse(JSON.stringify(app.parseWorldEmails_(''))), {
+  valid: true,
+  restricted: false,
+  users: []
+});
+assert.deepEqual(
+  JSON.parse(JSON.stringify(app.parseWorldEmails_(' A@Example.test, b@example.test, a@example.test '))),
+  {
+    valid: true,
+    restricted: true,
+    users: ['a@example.test', 'b@example.test']
+  }
+);
+assert.equal(app.parseWorldEmails_('bad-email').valid, false);
+assert.equal(app.parseWorldEmails_('*@example.test').valid, false);
+assert.equal(app.parseWorldEmails_(',,,').valid, false);
+
+const pageSandbox = sandbox('access.gs', {});
+pageSandbox.HtmlService = {
+  XFrameOptionsMode: { DEFAULT: 'DEFAULT' },
+  createHtmlOutput: (html) => ({
+    html,
+    title: '',
+    setTitle(t) {
+      this.title = t;
+      return this;
+    },
+    setXFrameOptionsMode() {
+      return this;
+    },
+    addMetaTag() {
+      return this;
+    }
+  })
+};
+assert.equal(
+  pageSandbox.worldUnauthRedirectUrl_('https://fallback.example/'),
+  'https://fallback.example/'
+);
+assert.equal(pageSandbox.worldUnauthRedirectUrl_('http://insecure.example/'), '');
+const restrictedPage = pageSandbox.worldUnauthorizedPage_({
+  appName: 'YUTORI',
+  hint: 'Owner only <script>',
+  code: 'YT-AUTH-02'
+});
+assert.match(restrictedPage.html, /Access restricted/);
+assert.doesNotMatch(restrictedPage.html, /window\.top\.location\.replace/);
+assert.doesNotMatch(restrictedPage.html, /<script>Owner/);
+
+const redirectSandbox = sandbox('access.gs', { UNAUTH_REDIRECT_URL: 'https://public.example/go' });
+redirectSandbox.HtmlService = pageSandbox.HtmlService;
+const redirectPage = redirectSandbox.worldUnauthorizedPage_({
+  appName: 'YUTORI',
+  hint: 'Restricted',
+  code: 'YT-AUTH-02',
+  fallbackUrl: 'https://ignored.example/'
+});
+assert.match(redirectPage.html, /https:\/\/public\.example\/go/);
+assert.match(redirectPage.html, /window\.top\.location\.replace/);
+assert.match(redirectPage.html, /target="_top"/);
+assert.match(redirectPage.html, /YT-AUTH-02/);

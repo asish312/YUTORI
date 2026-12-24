@@ -38,6 +38,7 @@ if (familyOnly || process.argv.includes('--siblings')) {
     if (familyOnly && id !== 'family') continue;
     const dir = resolve('..', folder);
     if (!process.argv.includes('--ui-only')) syncAccess(resolve(dir, server));
+    if (process.argv.includes('--access-only')) continue;
     sync(
       resolve(dir, 'Index.html'),
       '<!-- BEGIN YUTORI WORLDS -->',

@@ -17,7 +17,24 @@ function doGet(e) {
   const view = ['today', 'quick-add', 'universe', 'atlas', 'observatory'].includes(requested)
     ? requested
     : '';
-  const props = owner_();
+  let props;
+  try {
+    props = owner_();
+  } catch (err) {
+    const msg = String((err && err.message) || err);
+    const code = /cannot open this world/i.test(msg) ? 'YT-AUTH-03' : 'YT-AUTH-02';
+    return worldUnauthorizedPage_({
+      appName: 'YUTORI',
+      hint:
+        code === 'YT-AUTH-03'
+          ? 'This Google account does not have access to this world.'
+          : 'This private YUTORI workspace is restricted to its owner.',
+      code,
+      fallbackUrl: 'https://yutori.hello-ishavipanda.workers.dev/',
+      accent: '#FFE1A4',
+      buttonLabel: 'Continue to YUTORI'
+    });
+  }
   if (props.getProperty('STAGING_ONLY') !== 'TRUE') throw Error('This build is staging-only.');
   const output = HtmlService.createHtmlOutputFromFile('Index');
   output.setContent(

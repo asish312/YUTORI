@@ -170,22 +170,129 @@ function mutation_(operation, fn, cost = 1) {
 // BEGIN YUTORI ACCESS
 // Generated from asish312/YUTORI/universe by scripts/universe.mjs. Do not edit.
 // Additional project restriction. This never grants access to a workbook.
+function parseWorldEmails_(raw) {
+  const text = String(raw === null || raw === undefined ? '' : raw).trim();
+  if (!text) return { valid: true, restricted: false, users: [] };
+  const entries = text
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  const valid =
+    entries.length > 0 &&
+    entries.every((email) => /^[^\s@,;*]+@[^\s@,;*]+\.[^\s@,;*]+$/.test(email));
+  return {
+    valid,
+    restricted: true,
+    users: valid ? entries.filter((email, i) => entries.indexOf(email) === i) : []
+  };
+}
+
 function requireWorldAccess_() {
-  const raw = String(
-    PropertiesService.getScriptProperties().getProperty('WORLD_ALLOWED_USERS') || ''
-  ).trim();
-  if (!raw) return;
-  const users = raw.split(',').map((email) => email.trim().toLowerCase());
+  let raw = '';
+  try {
+    raw = String(
+      PropertiesService.getScriptProperties().getProperty('WORLD_ALLOWED_USERS') || ''
+    ).trim();
+  } catch (_) {
+    throw Error('Access restricted. This account cannot open this world.');
+  }
+  const policy = parseWorldEmails_(raw);
+  if (!policy.restricted) return;
   const active = String(Session.getActiveUser().getEmail() || '')
     .trim()
     .toLowerCase();
-  if (
-    !users.every((email) => /^[^\s@,;*]+@[^\s@,;*]+\.[^\s@,;*]+$/.test(email)) ||
-    !active ||
-    !users.includes(active)
-  ) {
+  if (!policy.valid || !active || !policy.users.includes(active)) {
     throw Error('Access restricted. This account cannot open this world.');
   }
+}
+
+function worldEscapeHtml_(value) {
+  return String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Unified HTTPS-only redirect URL for unauthorized web-app visitors.
+function worldUnauthRedirectUrl_(fallbackUrl) {
+  const isHttps = (url) => /^https:\/\/[^\s"'<>`]+$/i.test(url);
+  try {
+    const raw = String(
+      PropertiesService.getScriptProperties().getProperty('UNAUTH_REDIRECT_URL') || ''
+    ).trim();
+    if (raw && isHttps(raw)) return raw;
+  } catch (_) {}
+  const fallback = String(fallbackUrl || '').trim();
+  return fallback && isHttps(fallback) ? fallback : '';
+}
+
+// Shared HtmlService-safe unauthorized redirect (or restricted) card.
+// Never pass emails, credentials, or raw exception messages into options.
+function worldUnauthorizedPage_(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const appName = String(opts.appName || 'App').trim() || 'App';
+  const safeName = worldEscapeHtml_(appName);
+  const safeHint = worldEscapeHtml_(opts.hint || 'This account does not have access.');
+  const safeCode = worldEscapeHtml_(opts.code || 'AUTH-DENIED');
+  const safeReqId = worldEscapeHtml_(opts.reqId || '');
+  const accent = /^#[0-9a-f]{6}$/i.test(String(opts.accent || '')) ? opts.accent : '#34F5C5';
+  const redirectUrl = opts.redirectUrl
+    ? /^https:\/\/[^\s"'<>`]+$/i.test(String(opts.redirectUrl).trim())
+      ? String(opts.redirectUrl).trim()
+      : ''
+    : worldUnauthRedirectUrl_(opts.fallbackUrl);
+  const metaRefresh = redirectUrl
+    ? '<meta http-equiv="refresh" content="2;url=' + worldEscapeHtml_(redirectUrl) + '">'
+    : '';
+  const bodyAction = redirectUrl
+    ? '<p>Taking you to the public ' +
+      safeName +
+      ' experience…</p><a class="btn" href="' +
+      worldEscapeHtml_(redirectUrl) +
+      '" target="_top" rel="noopener noreferrer">' +
+      worldEscapeHtml_(opts.buttonLabel || 'Continue to ' + appName) +
+      '</a>'
+    : '<p>Sign in with an authorized Google account or contact the owner.</p>';
+  const redirectScript = redirectUrl
+    ? '<script>(function(){var target=' +
+      JSON.stringify(redirectUrl).replace(/</g, '\\u003c') +
+      ';try{if(window.top&&window.top!==window){window.top.location.replace(target);return;}}catch(_){}try{window.location.replace(target);}catch(_){}})();</script>'
+    : '';
+  const html =
+    '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
+    metaRefresh +
+    '<title>' +
+    safeName +
+    (redirectUrl ? ' — Redirecting' : ' — Access restricted') +
+    '</title>' +
+    '<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;display:grid;place-items:center;background:radial-gradient(ellipse at top,#10203a,#070B14 70%);color:#F1F5F9;font:15px/1.6 system-ui,-apple-system,sans-serif}.card{max-width:420px;width:100%;padding:28px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(13,21,38,.92);box-shadow:0 20px 50px rgba(0,0,0,.45)}h1{margin:0 0 8px;font-size:1.35rem;color:' +
+    accent +
+    '}p{margin:8px 0;color:#CBD5E1}.btn{display:inline-block;margin-top:16px;padding:11px 18px;border-radius:10px;background:' +
+    accent +
+    ';color:#070B14;font-weight:600;text-decoration:none}.meta{margin-top:14px;font:12px ui-monospace,monospace;color:#94A3B8}</style>' +
+    '</head><body><main class="card">' +
+    '<h1>' +
+    (redirectUrl ? 'Redirecting to ' + safeName : safeName) +
+    '</h1>' +
+    '<p>' +
+    safeHint +
+    '</p>' +
+    bodyAction +
+    '<p class="meta">Ref: ' +
+    safeCode +
+    (safeReqId ? ' · ' + safeReqId : '') +
+    '</p></main>' +
+    redirectScript +
+    '</body></html>';
+  return HtmlService.createHtmlOutput(html)
+    .setTitle(safeName + (redirectUrl ? ' — Redirecting' : ' — Access restricted'))
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT)
+    .addMetaTag(
+      'viewport',
+      'width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover'
+    );
 }
 
 // Return only destinations and opted-in dates/redacted pulses, never identities or credentials.
