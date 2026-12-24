@@ -56,7 +56,12 @@ const outputs = {
   'docs/universe.html': standalone,
   'apps-script/Gateway.gs': gateway,
   'apps-script/Index.html': page(shell, css, privateScript, 'private'),
-  'docs/index.html': page(shell, css, publicScript, 'demo')
+  'docs/index.html': page(
+    shell.replace(fragment, () => universeFiles('yutori', true).fragment),
+    css,
+    publicScript,
+    'demo'
+  )
 };
 for (const [path, content] of Object.entries(outputs)) {
   if (process.argv.includes('--write')) {

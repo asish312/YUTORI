@@ -96,7 +96,8 @@ const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
 let requested = false;
-const portal = entryPortal(resume, dialog, () => still(), leave);
+const cinema = typeof cinematicEntry === 'function' && new URLSearchParams(location.search).get('view') === 'cinema';
+const portal = (cinema ? cinematicEntry : entryPortal)(resume, dialog, () => still(), leave);
 function stay() {
   if (resume.hidden) return;
   portal.stop();
@@ -381,7 +382,7 @@ function render(ms) {
     quiet = still();
   if (!quiet && gap > 43 && !panel) slow += gap > 115 ? 5 : 1;
   else slow = Math.max(0, slow - 1);
-  if (!low && slow > 12 && !portal.diving()) {
+  if (!low && slow > 12 && (cinema || !portal.diving())) {
     low = true;
     resize();
   }
@@ -446,7 +447,8 @@ function render(ms) {
   const reveal = !zen && !panel && !flight && !portal.diving();
   current.satellites = placePlanets(w,h,current,labels,spin,elapsed);
   if (portal.advance(gap / 1000)) return;
-  if (!quiet) stardust(ms, w, h, points[0], portal.progress(), low);
+  if (portal.diving() && cinema) portal.compose(current, w, h, low);
+  else if (!quiet) stardust(ms, w, h, points[0], portal.progress(), low);
   current.labels = [];
 
   current.motion = quiet ? 0 : 1;
@@ -903,4 +905,4 @@ const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : 
 
 if (here==='yutori' && entry==='atlas') {enter();get('#explore').click();}
 else if (standalone || (here === 'yutori' && entry === 'universe')) enter();
-else if (here === 'yutori' && entry === '') launch();
+else if (here === 'yutori' && (entry === '' || cinema)) launch();

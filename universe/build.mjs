@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-export function universeFiles(id = 'yutori') {
+export function universeFiles(id = 'yutori', demo = false) {
   const read = (file) => readFileSync('universe/' + file, 'utf8');
   const script = [
     'surfaces',
@@ -11,6 +11,7 @@ export function universeFiles(id = 'yutori') {
     'particles',
     'atlas',
     'portal',
+    ...(demo ? ['cinema'] : []),
     'controls'
   ]
     .map((id) => read(id + '.js'))

@@ -4,6 +4,8 @@ Open **docs/universe.html** from a downloaded checkout for a standalone visit. T
 
 Open **docs/index.html** for the integrated demo. The Sun takes you into YUTORI. Use the orbit button or the YUTORI brand to return. Deep links such as `?view=quick-add` and `?view=today` skip the opening.
 
+For the optional 30-second storyboard, open `docs/index.html?view=cinema`. Keep `docs/assets/valley.webp` beside the demo in the assets directory. This version adds a second gravity centre, converging particle streams and a valley reveal before Today. Skip and Escape exit immediately. Reduced motion bypasses the film. The private Apps Script build keeps the short entrance. Run `node tests/cinema.mjs` with Playwright to check both viewport sizes.
+
 - The default entry lasts about 30 visible seconds. During the final three seconds, the existing stars gather in the sunlight and the map fades into Today. Choose Enter YUTORI or the Sun to start early. Choose Skip or press Escape to go straight to Today. With reduced motion the countdown leads directly to Today. Exploring other worlds cancels automatic entry, and manually reopening the map keeps it open.
 - Select a world or its name. The three dots open fixed destinations. Drag empty space to turn the orbits.
 - The framed circle enters Zen. Use Universe settings for HTTPS addresses, reduced motion, sound and haptics. Sound and haptics start off.
