@@ -9905,11 +9905,12 @@ function cinematicEntry(button, dialog, still, finish) {
       end = ease((t - 21) / 4);
     route ??= chooseRoute(model, w, h);
     const phase = route.phase + route.sweep * (t / 15 + fall * 0.28);
-    const [x, y] = centre(w, h, phase, route.radius * (1 - 0.22 * fall - 0.12 * end));
-    const span = u * (0.2 + 0.64 * bloom + 0.22 * end);
-    const core = u * (0.019 + 0.012 * bloom + 0.018 * fall) * (1 - end * 0.8);
-    const turn = t * 0.086 + fall * 1.6 + end * 1.5;
-    const tilt = 0.8 - 0.29 * fall;
+    const [x, y] = centre(w, h, phase, route.radius * (1 - 0.16 * fall - 0.08 * end));
+    // Interstellar feel: steady compact accretion disk pulling everything inward (never ballooning over the Sun).
+    const span = u * (0.15 + 0.27 * bloom + 0.05 * end);
+    const core = u * (0.022 + 0.008 * bloom + 0.006 * fall) * (1 - end * 0.68);
+    const turn = t * 0.095 + fall * 1.75 + end * 1.65;
+    const tilt = 0.72 - 0.3 * fall;
     const sky = get('#stardust');
     sky.style.opacity = String(1 - ease(t / 4));
     if (t < 4) stardust(performance.now(), w, h);
@@ -9979,41 +9980,59 @@ function cinematicEntry(button, dialog, still, finish) {
       c.globalAlpha =
         opacity *
         energy *
-        (0.034 + 0.14 * path.brightness) *
+        (0.032 + 0.155 * path.brightness) *
         (low ? 1.9 : 1) *
-        (0.68 + 1.1 * bloom);
-      c.lineWidth = (0.36 + path.width * 1.6) * (u / 790);
+        (0.75 + 0.9 * bloom);
+      c.lineWidth = (0.28 + path.width * 1.15) * (u / 790);
       c.stroke();
-      if (i % 4 === 0) {
-        c.lineWidth = u * (0.005 + 0.031 * path.width);
-        c.globalAlpha *= 0.195;
+      if (i % 5 === 0) {
+        c.lineWidth = u * (0.0035 + 0.016 * path.width);
+        c.globalAlpha *= 0.16;
         c.stroke();
       }
     }
     for (let i = 0; i < (low ? 2400 : dust.length); i++) {
       const g = dust[i];
-      const f = (g.r + 10 - (t * 0.031 + fall * 0.31 + end * 0.73) * g.speed) % 1;
-      const [a, b, z] = point(g.path, f ** 1.4, g.offset * 0.89);
+      const f = (g.r + 10 - (t * 0.042 + fall * 0.44 + end * 0.85) * g.speed) % 1;
+      const [a, b, z] = point(g.path, f ** 1.5, g.offset * 0.72);
       if (x + a < 0 || x + a > w || y + b < 0 || y + b > h) continue;
-      const size = (1.9 + g.size * 5.2) * (0.94 + (0.28 * z) / u);
-      c.globalAlpha = opacity * (0.29 + 0.67 * g.size) * ease(f * 13) * ease((1 - f) * 6);
+      const size = (1.2 + g.size * 3.8) * (0.94 + (0.28 * z) / u);
+      c.globalAlpha = opacity * (0.36 + 0.64 * g.size) * ease(f * 14) * ease((1 - f) * 5.5);
       c.drawImage(lights[g.path.arm], a - size, b - size, size * 2, size * 2);
     }
-    // A low-resolution copy scatters filament light across neighbouring pixels.
+    // Tight restrained bloom (crisp Interstellar clarity, zero muddy wash across the Sun).
     soft.clearRect(0, 0, bloomMap.width, bloomMap.height);
     soft.drawImage(layer, 0, 0, bloomMap.width, bloomMap.height);
-    c.globalAlpha = 0.55;
+    c.globalAlpha = 0.22;
     c.drawImage(bloomMap, -x, -y, w, h);
-    // Scatter the dust light into a diffuse veil around the high-energy centre.
-    c.globalAlpha = opacity * (0.2 + 0.53 * bloom);
-    halo(c, 0, 0, core * 6, '255,191,127', 0.6);
-    c.globalAlpha = opacity * (1 - ease((t - 19.6) / 1.7));
+    c.globalAlpha = opacity * (0.14 + 0.34 * bloom);
+    halo(c, 0, 0, core * 3.4, '255,196,132', 0.44);
+    // Razor-sharp gravitational photon ring & lensed Gargantua edge around the pitch-black shadow.
+    const ringAlpha = opacity * (1 - ease((t - 22.4) / 2.2));
     c.globalCompositeOperation = 'source-over';
-    disc(c, 0, 0, core * 0.82, '#140f20');
-    // The back of the flow passes behind the planets.
+    c.globalAlpha = ringAlpha;
+    disc(c, 0, 0, core * 0.86, '#020206');
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,222,168,' + (0.85 * ringAlpha).toFixed(3) + ')';
+    c.lineWidth = Math.max(1.1, u * 0.0022);
+    c.beginPath();
+    c.arc(0, 0, core * 0.9, 0, TAU);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,186,112,' + (0.46 * ringAlpha).toFixed(3) + ')';
+    c.lineWidth = Math.max(1.8, u * 0.0042);
+    c.beginPath();
+    c.ellipse(0, 0, core * 1.12, core * 0.96, -0.19, 0, TAU);
+    c.stroke();
+    // Sharp white-hot inner photon rim.
+    c.strokeStyle = 'rgba(255,250,236,' + (0.72 * ringAlpha).toFixed(3) + ')';
+    c.lineWidth = Math.max(0.65, u * 0.0011);
+    c.beginPath();
+    c.arc(0, 0, core * 0.87, 0, TAU);
+    c.stroke();
+    // The Sun stays crisp and unwashed while orbiting dust passes behind planets.
     c.globalCompositeOperation = 'destination-out';
     for (const p of bodies) {
-      c.globalAlpha = p === model.bodies[0] ? 0.94 - 0.67 * fall : 0.76;
+      c.globalAlpha = p === model.bodies[0] ? 0.98 - 0.35 * fall : 0.84;
       disc(c, p.x - x, p.y - y, p.r, 'black');
     }
     c.restore();
