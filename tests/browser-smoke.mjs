@@ -38,6 +38,11 @@ try {
   await intro.locator('#worlds a[data-lit]').first().waitFor();
   assert.equal(await intro.locator('#planets button').count(), 6);
   assert.equal(await intro.locator('#continue').isVisible(), true);
+  assert.equal(await intro.locator('#continue canvas').count(), 0);
+  const surface = intro.locator('[aria-label^="Jupiter"] canvas');
+  const firstTurn = await surface.evaluate((c) => c.toDataURL());
+  await skyPage.waitForTimeout(320);
+  assert.notEqual(await surface.evaluate((c) => c.toDataURL()), firstTurn);
   await intro.locator('[aria-label^="Mars"]').press('Enter');
   assert.match(await intro.locator('#fact').innerText(), /Mars/);
   assert.equal(await intro.locator('#continue').isVisible(), false);
@@ -54,7 +59,25 @@ try {
   await skyPage.goto(url);
   await intro.locator('#continue').click();
   await skyPage.locator('#living-universe dialog[data-diving]').waitFor();
+  assert.equal(await intro.locator('#continue').innerText(), 'Skip');
+  await skyPage.waitForTimeout(1950);
+  const dustLayer = intro.locator('#infall');
+  assert.ok(
+    await dustLayer.evaluate((c) => c.clientWidth === innerWidth && c.clientHeight === innerHeight)
+  );
+  const firstDust = await dustLayer.evaluate((c) => c.toDataURL());
+  await skyPage.waitForTimeout(180);
+  assert.notEqual(await dustLayer.evaluate((c) => c.toDataURL()), firstDust);
   await intro.waitFor({ state: 'hidden' });
+  await skyPage.goto(url);
+  await intro.locator('#worlds a[data-id="yutori"] i').click();
+  await intro.getByRole('button', { name: 'Skip', exact: true }).click();
+  await intro.waitFor({ state: 'hidden' });
+  await skyPage.emulateMedia({ reducedMotion: 'reduce' });
+  await skyPage.goto(url);
+  await intro.locator('#continue').click();
+  assert.equal(await intro.isVisible(), false);
+  await skyPage.emulateMedia({ reducedMotion: 'no-preference' });
   await skyPage.goto(url + '?view=today');
   const replay = skyPage.locator('.sky-replay');
   const field = skyPage.locator('.continuum-light');

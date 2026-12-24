@@ -21,6 +21,7 @@ export function universeFiles(id = 'yutori') {
     'clouds',
     'night',
     'sun',
+    ...(id === 'yutori' ? ['accretion'] : []),
     'moon',
     'saturn',
     'milkyway',

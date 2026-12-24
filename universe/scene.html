@@ -79,8 +79,8 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
 @media(max-width:550px),(max-height:499px){#worlds span{font-size:10px;letter-spacing:.12em}#worlds span small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){#worlds span,header,footer{transition:none}}
 #planets button{position:absolute;transform:translate(-50%,-50%);width:max(44px,var(--d));height:max(44px,var(--d));border-radius:50%}
-#planets canvas,#planets button:after{content:'';position:absolute;inset:0;margin:auto;width:var(--d);height:var(--d);border-radius:50%;transform:rotate(-12deg)}
-#planets button:after{background:radial-gradient(circle at 12% 48%,#fff5,transparent 28%,#07091b55 47%,#010616eb 73%,#030618 90%);box-shadow:inset 1px 0 2px #fff9,0 0 12px #b9ceff25;transform:rotate(var(--angle))}
+#planets canvas,#planets button:after{content:'';position:absolute;inset:0;margin:auto;width:var(--d);height:var(--d);border-radius:50%}
+#planets button:after{box-shadow:inset 0 0 2px #fff3,0 0 12px #b9ceff24}
 #planets button:hover:after,#planets button:focus-visible:after{box-shadow:0 0 20px #ffedd488}
 #fact,#continue{position:absolute;color:#d3def0;font-size:12px;line-height:1.45;text-shadow:0 1px 5px #000}
 #fact{top:max(16px,env(safe-area-inset-top));left:3%;max-width:min(36vw,360px);padding:4px 8px;border-radius:8px;background:linear-gradient(100deg,#030811a8,transparent)}
@@ -91,15 +91,16 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
 @media(max-width:640px){#fact{max-width:54vw;font-size:11px;left:2%}footer{left:3%;transform:none}#continue{font-size:11px}}
 #explore{width:60px;height:34px;border-radius:18px;border:1px solid #ffda9980;color:#ffe1af;font-size:13px}
 @media(max-width:380px){#continue{padding-inline:7px;font-size:10px}footer{gap:0;left:1%}#explore{width:48px}}
-#continue{display:flex;align-items:center;height:46px;padding:0 17px 0 70px;bottom:max(11px,env(safe-area-inset-bottom));color:#fff1ce;background:linear-gradient(110deg,#150e27a8,#151429ed 65%,#2b1925dc);border-color:#f6c88980;box-shadow:0 0 26px #b880fd26;letter-spacing:.04em;font-weight:600}
-#continue canvas{inset:50% auto auto 33px;width:136px;height:136px;transform:translate(-50%,-50%)}
-#continue b{display:inline-block;text-align:right;width:3ch;margin-left:5px;font-variant-numeric:tabular-nums;color:#ffc687}
-#continue:hover{border-color:#ffe9b8;box-shadow:0 0 28px #ffad6238}
-dialog[data-diving] #continue{position:absolute;inset:0;border:0;background:none;padding:0;width:100%;height:100%;z-index:30;cursor:default}
-dialog[data-diving] #continue span{display:none}
-dialog[data-diving] #continue canvas{inset:0;transform:none;width:100%;height:100%}
-@media(max-width:700px){footer{left:2%;transform:none}#continue{right:2%;padding:0 10px 0 54px;letter-spacing:0}#continue canvas{left:25px}}
-@media(max-width:345px){#continue{padding-left:42px;padding-right:6px}#continue canvas{left:19px}#continue b{margin-left:0}}
+#continue{min-height:42px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#continue:hover{color:#ffdfaa;border-color:#ffdfaa99}
+#infall{pointer-events:none}
+dialog[data-diving] :is(header,footer,#fact,#worlds,#planets span,#moon){opacity:0!important;transition:opacity .58s ease}
+dialog[data-diving] #continue{background:transparent;border-color:transparent;opacity:.52}
+dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{opacity:1}
+dialog[data-diving] #space{scale:var(--zoom,1);will-change:transform}
+dialog[data-diving] :is(#scene,#light,#planets,#stardust){opacity:var(--recede,1)!important}
+dialog[data-diving] #sky{opacity:var(--exposure,1)!important}
+@media(min-width:641px) and (max-width:720px){footer{left:3%;transform:none}}
 #planets button span{position:absolute;top:calc(50% + var(--d)/2 + 6px);left:50%;transform:translateX(-50%);font:500 11px/1.2 system-ui;letter-spacing:.05em;color:#dee7ff;text-shadow:0 1px 4px #000,0 0 6px black;pointer-events:none}
 #planets button[data-above] span{top:auto;bottom:calc(50% + var(--d)/2 + 6px)}
 #planets button[data-crowded]:not(:focus-visible,:hover) span,#planets[inert] span{visibility:hidden}
@@ -118,8 +119,9 @@ dialog[data-diving] #continue canvas{inset:0;transform:none;width:100%;height:10
    <a data-id="finora" aria-label="FINORA"><i></i><span>FINORA</span></a>
   </nav>
  </div>
+ <canvas hidden id="infall" aria-hidden="true"></canvas>
  <a id="fact" target="_blank" rel="noopener noreferrer"><strong></strong><span></span></a>
- <button id="continue" hidden><canvas aria-hidden="true"></canvas><span>Enter YUTORI <b></b></span></button>
+ <button id="continue" hidden></button>
  <header>
   <button id="zen" aria-label="Zen mode" title="Zen mode"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="2"/></svg></button>
   <button id="close" aria-label="Close Galaxy" title="Close Galaxy"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>

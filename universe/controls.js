@@ -108,7 +108,9 @@ function launch() {
   resize();
 }
 for (const type of ['pointerdown', 'keydown', 'wheel', 'click'])
-  dialog.addEventListener(type, e => { if (!resume.contains(e.target)) stay(); }, true);
+  dialog.addEventListener(type, e => {
+    if (!portal.diving() && !resume.contains(e.target) && !anchors[0].contains(e.target)) stay();
+  }, true);
 let t = 0,
   last = 0,
   w = 0,
@@ -379,7 +381,7 @@ function render(ms) {
     quiet = still();
   if (!quiet && gap > 43 && !panel) slow += gap > 115 ? 5 : 1;
   else slow = Math.max(0, slow - 1);
-  if (!low && slow > 12) {
+  if (!low && slow > 12 && !portal.diving()) {
     low = true;
     resize();
   }
@@ -389,8 +391,9 @@ function render(ms) {
       speed += ((hover < 0 ? 1 : 0.08) - speed) * (1 - Math.exp(-dt * 5));
       elapsed += dt * speed;
     }
-    pan.x += (pointer.x - pan.x) * dt * 1.65;
-    pan.y += (pointer.y - pan.y) * dt * 1.65;
+    const drift = portal.diving() ? 0 : 1;
+    pan.x += (pointer.x * drift - pan.x) * dt * 1.65;
+    pan.y += (pointer.y * drift - pan.y) * dt * 1.65;
   }
   if (playing) {
     const f = clamp((ms - playing) / 9000);
@@ -440,9 +443,17 @@ function render(ms) {
   current = layout(w, h, ...phases(elapsed, spin, h > w * 1.08), ui.footer.y - ui.footer.h / 2);
   const points = current.bodies,
     labels = captions(w, h, points, sizes, current.moon, ui);
-  const reveal = !zen && !panel && !flight;
-  placePlanets(w,h,current,labels,spin,elapsed);
-  if(!quiet)stardust(ms,w,h);
+  const reveal = !zen && !panel && !flight && !portal.diving();
+  current.satellites = placePlanets(w,h,current,labels,spin,elapsed);
+  if (portal.advance(gap / 1000, current, low)) return;
+  // Once the photosphere has fallen behind the shadow, the camera carries
+  // the remaining planets away. Only the foreground dust still needs painting.
+  if (current.diveAge > 1.9) {
+    portal.paint(current,w,h,low);
+    refresh();
+    return;
+  }
+  if(!quiet && !portal.diving())stardust(ms,w,h);
   current.labels = [];
 
   current.motion = quiet ? 0 : 1;
@@ -475,6 +486,7 @@ function render(ms) {
     label.style.top = b.y - y + hit / 2 + 'px';
   }
   scene?.paint(current, t, intro, low, hour, hover, pan, history);
+  portal.paint(current,w,h,low);
   if (flight) {
     const f = ease((ms - flight.start) / 790),
       p = points[flight.index];
@@ -587,6 +599,7 @@ function choose(i, event) {
   if (url && anchors[i].target === '_top') return;
   event.preventDefault();
   show(null);
+  if (currentWorld && i === 0 && !resume.hidden) return portal.dive();
   if (still()) {
     arrive(url);
     return;
