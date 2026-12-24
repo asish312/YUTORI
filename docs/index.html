@@ -9905,8 +9905,8 @@ function cinematicEntry(button, dialog, still, finish) {
       end = ease((t - 21) / 4);
     route ??= chooseRoute(model, w, h);
     const phase = route.phase + route.sweep * (t / 15 + fall * 0.28);
-    const [x, y] = centre(w, h, phase, route.radius * (1 - 0.62 * fall - 0.28 * end));
-    const span = u * (0.22 + 0.92 * bloom + 0.28 * end);
+    const [x, y] = centre(w, h, phase, route.radius * (1 - 0.22 * fall - 0.12 * end));
+    const span = u * (0.2 + 0.64 * bloom + 0.22 * end);
     const core = u * (0.019 + 0.012 * bloom + 0.018 * fall) * (1 - end * 0.8);
     const turn = t * 0.086 + fall * 1.6 + end * 1.5;
     const tilt = 0.8 - 0.29 * fall;
