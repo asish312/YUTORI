@@ -11,7 +11,7 @@ export function universeFiles(id = 'yutori', demo = false) {
     'particles',
     'atlas',
     'portal',
-    ...(demo ? ['cinema'] : []),
+    'cinema',
     'controls'
   ]
     .map((id) => read(id + '.js'))
