@@ -4,7 +4,7 @@ Open **docs/universe.html** from a downloaded checkout for a standalone visit. T
 
 Open **docs/index.html** for the integrated demo. The Sun takes you into YUTORI. Use the orbit button or the YUTORI brand to return. Deep links such as `?view=quick-add` and `?view=today` skip the opening.
 
-- The default entry lasts about 30 visible seconds. Its final six seconds draw dust toward the Sun as a black hole forms. Choose Enter YUTORI or the Sun to start early. Choose Skip or press Escape to go straight to Today. With reduced motion the countdown leads directly to Today. Exploring other worlds cancels automatic entry, and manually reopening the map keeps it open.
+- The default entry lasts about 30 visible seconds. During the final three seconds, the existing stars gather in the sunlight and the map fades into Today. Choose Enter YUTORI or the Sun to start early. Choose Skip or press Escape to go straight to Today. With reduced motion the countdown leads directly to Today. Exploring other worlds cancels automatic entry, and manually reopening the map keeps it open.
 - Select a world or its name. The three dots open fixed destinations. Drag empty space to turn the orbits.
 - The framed circle enters Zen. Use Universe settings for HTTPS addresses, reduced motion, sound and haptics. Sound and haptics start off.
 - The three destinations stay labeled. Mercury, Venus, Mars, Jupiter, Uranus and Neptune show brief NASA-linked facts. Their textures rotate on tilted spheres lit from the Sun. Positions and sizes are illustrative.

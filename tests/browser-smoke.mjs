@@ -60,17 +60,44 @@ try {
   await intro.locator('#continue').click();
   await skyPage.locator('#living-universe dialog[data-diving]').waitFor();
   assert.equal(await intro.locator('#continue').innerText(), 'Skip');
-  await skyPage.waitForTimeout(1950);
-  const dustLayer = intro.locator('#infall');
+  await skyPage.waitForTimeout(1350);
+  const dustLayer = intro.locator('#stardust');
+  const sun = intro.locator('#worlds a[data-id="yutori"]');
+  const diameter = await sun.evaluate((a) => a.offsetWidth);
+  assert.ok(diameter > 44);
+  assert.equal(await intro.locator('#infall').count(), 0);
+  assert.equal(await intro.locator('#scene').evaluate((c) => getComputedStyle(c).opacity), '1');
   assert.ok(
     await dustLayer.evaluate((c) => c.clientWidth === innerWidth && c.clientHeight === innerHeight)
   );
   const firstDust = await dustLayer.evaluate((c) => c.toDataURL());
   await skyPage.waitForTimeout(180);
   assert.notEqual(await dustLayer.evaluate((c) => c.toDataURL()), firstDust);
+  assert.equal(await sun.evaluate((a) => a.offsetWidth), diameter);
+  await skyPage.waitForFunction(
+    () => {
+      const dialog = document.querySelector('#living-universe').shadowRoot.querySelector('dialog');
+      return dialog.open && Number(dialog.style.opacity) < 0.95 && Number(dialog.style.opacity) > 0;
+    },
+    null,
+    { timeout: 5000 }
+  );
+  assert.equal(
+    await intro.evaluate((d) => getComputedStyle(d, '::backdrop').backgroundColor),
+    'rgba(0, 0, 0, 0)'
+  );
   await intro.waitFor({ state: 'hidden' });
+  assert.equal(
+    await skyPage.locator('.sanctuary-hero').evaluate((h) => getComputedStyle(h).opacity),
+    '1'
+  );
   await skyPage.goto(url);
-  await intro.locator('#worlds a[data-id="yutori"] i').click();
+  // The camera drifts continuously. Tap the visible solar centre without
+  // waiting for Playwright to see identical bounds on consecutive frames.
+  await intro.locator('#worlds a[data-lit]').first().waitFor();
+  const target = await sun.boundingBox();
+  assert.ok(target);
+  await skyPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
   await intro.getByRole('button', { name: 'Skip', exact: true }).click();
   await intro.waitFor({ state: 'hidden' });
   await skyPage.emulateMedia({ reducedMotion: 'reduce' });
@@ -95,6 +122,10 @@ try {
   const moving = await pixels();
   await skyPage.waitForTimeout(300);
   assert.notEqual(moving, await pixels());
+  await replay.click();
+  await intro.waitFor({ state: 'visible' });
+  await sun.press('Enter');
+  assert.equal(await intro.isVisible(), false, 'Returning from the map skips entry effects');
   await replay.click();
   await intro.waitFor({ state: 'visible' });
   await skyPage.keyboard.press('Escape');

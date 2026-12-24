@@ -14,8 +14,3 @@ This folder contains the source textures for the shared universe. The build embe
 The changing sunlight, axial tilt and ring shadows draw on NASA's [Earth](https://science.nasa.gov/earth/facts/), [Sun](https://science.nasa.gov/sun/facts/) and [Saturn](https://science.nasa.gov/saturn/facts/) fact sheets. The sky and orbital paths are artistically composed. FINORA’s ice bands and shadows are computed in the renderer.
 
 The Atlas also uses Mercury, Venus atmosphere, Mars, Jupiter, Uranus and Neptune from [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). These maps were resized, compressed to WebP, projected onto spheres and lit in the browser.
-
-
-## YUTORI entrance
-
-`accretion.webp` is an original light map. Regenerate it from the repository root with `python scripts/trace-disk.py` using NumPy, SciPy and Pillow. It integrates rays through a tilted, luminous disk in Schwarzschild geometry. The browser traces the apparent paths of moving embers, projects the incoming dust at different depths and moves the camera through the shadow. The timing, solar collapse, sizes and colours are artistic choices. The generated map is bundled locally so mobile devices can skip the most expensive part of the calculation.

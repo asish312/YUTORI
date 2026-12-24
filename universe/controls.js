@@ -445,15 +445,8 @@ function render(ms) {
     labels = captions(w, h, points, sizes, current.moon, ui);
   const reveal = !zen && !panel && !flight && !portal.diving();
   current.satellites = placePlanets(w,h,current,labels,spin,elapsed);
-  if (portal.advance(gap / 1000, current, low)) return;
-  // Once the photosphere has fallen behind the shadow, the camera carries
-  // the remaining planets away. Only the foreground dust still needs painting.
-  if (current.diveAge > 1.9) {
-    portal.paint(current,w,h,low);
-    refresh();
-    return;
-  }
-  if(!quiet && !portal.diving())stardust(ms,w,h);
+  if (portal.advance(gap / 1000)) return;
+  if (!quiet) stardust(ms, w, h, points[0], portal.progress(), low);
   current.labels = [];
 
   current.motion = quiet ? 0 : 1;
@@ -486,7 +479,6 @@ function render(ms) {
     label.style.top = b.y - y + hit / 2 + 'px';
   }
   scene?.paint(current, t, intro, low, hour, hover, pan, history);
-  portal.paint(current,w,h,low);
   if (flight) {
     const f = ease((ms - flight.start) / 790),
       p = points[flight.index];
@@ -582,6 +574,10 @@ function leave() {
   drag = null;
   hover = -1;
   dialog.close();
+  revealToday();
+}
+function revealToday() {
+  if (!document.documentElement.hasAttribute('data-universe-open')) return;
   document.documentElement.removeAttribute('data-universe-open');
   document.dispatchEvent(new Event('universechange'));
 }
@@ -599,7 +595,7 @@ function choose(i, event) {
   if (url && anchors[i].target === '_top') return;
   event.preventDefault();
   show(null);
-  if (currentWorld && i === 0 && !resume.hidden) return portal.dive();
+  if (currentWorld && i === 0) return resume.hidden ? leave() : portal.dive();
   if (still()) {
     arrive(url);
     return;

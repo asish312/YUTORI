@@ -3563,6 +3563,7 @@ select option {
   padding-top: calc(var(--bar) + 22px);
 }
 .sanctuary-hero {
+  opacity: var(--entry-copy, 1);
   gap: 12px;
   margin-top: 0;
   max-width: min(620px, 82vw);

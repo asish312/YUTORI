@@ -14,7 +14,7 @@
 - Commit the lockfile alongside dependency changes. Use Node 22+ and `npm ci` for clean installs.
 - Cross-repo ecosystem links to `GrowingTogether` (`?intent=threads`) and `FINORA` (deferred behind Gate 0).
 
-- The first entry countdown and its black hole transition are confined to the opening map. The Journal tree lights branches for saved reflections.
+- The first entry countdown and the stardust transition are confined to the opening map. The Journal tree lights branches for saved reflections.
 - The private app has a fresh NASA check under Settings → Data & Gemini. See [WORLDS.md](docs/WORLDS.md) for the key priority and the optional owner greeting.
 
 ## Next (what we will build)
