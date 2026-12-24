@@ -147,9 +147,9 @@ dialog[data-diving]::backdrop{background:transparent}
 dialog[data-diving] :is(header,#fact,#worlds,#planets span,#moon){opacity:0!important;transition:opacity .58s ease}
 dialog[data-diving] footer{opacity:.78;transition:opacity .25s ease}
 dialog[data-diving] footer:hover,dialog[data-diving] footer:focus-within{opacity:1}
-@keyframes ytEnterGlow{0%,100%{opacity:.78;text-shadow:0 0 8px rgba(255,214,148,.22)}50%{opacity:1;text-shadow:0 0 16px rgba(255,214,148,.62)}}
-dialog[data-diving] #continue{background:rgba(10,16,32,.42);border:1px solid rgba(255,220,164,.24);border-radius:999px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#e6eefc;opacity:.92;animation:ytEnterGlow 2.8s ease-in-out infinite;transition:background .2s ease,border-color .2s ease,transform .2s ease}
-dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{opacity:1;background:rgba(24,36,64,.62);border-color:rgba(255,220,164,.52);transform:translateY(-1px)}
+@keyframes ytEnterGlow{0%,100%{opacity:.86;text-shadow:0 0 8px rgba(255,214,148,.22)}50%{opacity:1;text-shadow:0 0 16px rgba(255,214,148,.58)}}
+dialog[data-diving] #continue{position:absolute;background:linear-gradient(rgba(10,16,32,.66),rgba(10,16,32,.66)) padding-box,conic-gradient(from -90deg,#ffdca0 calc(var(--p,0)*360deg),rgba(255,220,164,.16) 0) border-box;border:1.5px solid transparent;border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f3f6fc;font-weight:500;padding:8px 18px;opacity:.94;animation:ytEnterGlow 2.8s ease-in-out infinite;transition:transform .2s ease,opacity .2s ease}
+dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{opacity:1;transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){dialog[data-diving] #continue{animation:none}}
 @media(min-width:641px) and (max-width:720px){footer{left:3%;transform:none}}
 #planets button span{position:absolute;top:calc(50% + var(--d)/2 + 6px);left:50%;transform:translateX(-50%);font:500 11px/1.2 system-ui;letter-spacing:.05em;color:#dee7ff;text-shadow:0 1px 4px #000,0 0 6px black;pointer-events:none}
