@@ -5,7 +5,7 @@
 **Boundaries:** Google Sheets stays source of truth · Pure procedural visuals only (no cartoons, deity tabs, or static AI paintings) · Missing days ≠ failure · Gemini stays optional & approval-gated.
 
 ## Now (what we have)
-- **Today (`First Light` + `Living Continuum`)**: procedural ringed planet, calm twilight sky, perspective lake shimmer, quiet wooden boat with seated silhouette & flickering bow lantern reflection, dynamic 1-row quick-capture bar (`snapshot.activities` + `+ More`), dark-mode `<select>` styling, and Canvas 2D fallback (reduced-motion & hidden-tab safe).
+- **Today (`First Light` + `Living Continuum`)**: procedural ringed planet, calm twilight sky, perspective lake shimmer, one floating lantern per recorded activity, dynamic 1-row quick-capture bar (`snapshot.activities` + `+ More`), dark-mode `<select>` styling, and Canvas 2D fallback (reduced-motion & hidden-tab safe).
 - **Shared `universe/` hub**: `tokens.css`, Galaxy Zoom-Out, multi-world `Rewind` SVG timeline, and owner-only `worldPulse_()` bridge (`yutori`, `family`, `finora` stub).
 - **Standalone Ingestion Engine (`ingestion/`, v2.4.0)**: receives iPhone Shortcut JSON (`walking_steps` hourly string → total/active_hours/peak_hour/peak_steps, `sleep_log` timestamps, `habit_log`, `digital_discipline` with case-insensitive keys, `meal_log`, `task_commitment`), deduplicates safely, neutralizes `=+@-` formulas, and passes `node tests/ingestion.test.cjs`.
 - **Core views**: `Today`, `Life Desk`, `Observatory`, `Journal`, collapsed `Settings`, quick `+ Capture` (`C`), and quiet dismissible **Transparent Context Lens**.
@@ -14,7 +14,11 @@
 - Commit the lockfile alongside dependency changes. Use Node 22+ and `npm ci` for clean installs.
 - Cross-repo ecosystem links to `GrowingTogether` (`?intent=threads`) and `FINORA` (deferred behind Gate 0).
 
+- The first entry countdown and its black hole transition are confined to the opening map. The Journal tree lights branches for saved reflections.
+- The private app has a fresh NASA check under Settings → Data & Gemini. See [WORLDS.md](docs/WORLDS.md) for the key priority and the optional owner greeting.
+
 ## Next (what we will build)
+- On the private deployment, check the NASA property name and a verified response, then confirm the owner greeting and switch between dates to review activity lanterns.
 1. **Live staging & phone check** — verify 1-row capture, retry, outdoor contrast, reduced motion, and frame pacing on a private Apps Script deployment & physical phone.
 2. **Private workbook acceptance** — set Script Properties `OWNER_EMAIL`, `WORKBOOK_ID` (staging copy), `STAGING_ONLY=TRUE` and `WORLD_SYNC_EMAIL`. Confirm the deployment is restricted to the owner. Run `validateStagingWorkbook` before and after staging changes. On an existing configured copy, use `alignStagingActivities` to fill blank dimensions from known domains and enable test exclusion. Inspect unresolved IDs and verify the original 12 rows. Avoid rerunning the full setup on configured copies because it resets feature switches.
    - Leave `GEMINI_ACTIVITY_IDS` blank to preserve permissions. Only after explicit selection, use a comma-separated allowlist of activity IDs. A nonempty list replaces existing grants. Keep `GEMINI_API_KEY` in Script Properties. Test draft rejection, approval and replay with fictional evidence.

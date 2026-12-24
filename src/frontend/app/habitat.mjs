@@ -10,29 +10,6 @@ function currents(c, t) {
   c.save();
   c.globalCompositeOperation = 'lighter';
   const hue = '#5cceff';
-  const falls = [
-    [738, 186, 716, 292, 11],
-    [782, 178, 756, 279, 7],
-    [685, 215, 670, 289, 5]
-  ];
-  for (const [x, y, x2, y2, r] of falls) {
-    c.strokeStyle = hue;
-    for (let i = 1; i <= 88; i++) {
-      const d = (random(i) + t * (0.54 + 0.25 * random(i + 387))) % 1;
-      const dx = (random(i + 361) - 0.5) * r;
-      const dy = d * d;
-      c.globalAlpha = (0.06 + 0.47 * random(i + 93)) * Math.sin(Math.PI * d);
-      c.lineWidth = 0.34 + random(i) * 0.87;
-      const px = x + (x2 - x) * d + dx,
-        py = y + (y2 - y) * dy;
-      c.beginPath();
-      c.moveTo(px, py);
-      c.lineTo(px + (x2 - x) * 0.045, py + (y2 - y) * 0.095 * d);
-      c.stroke();
-    }
-    c.globalAlpha = 0.36 + 0.14 * Math.sin(3 * t + x);
-    glow(c, x2, y2, 19, '#9fe2ffb0');
-  }
   // Short crest segments travel out from the far bank and broaden in perspective.
   for (let i = 0; i < 850; i++) {
     const u = random(i + 1),
@@ -87,41 +64,157 @@ function lake(c, t, w, h, portrait, clock) {
   c.restore();
   surfaceLight(c, t, w, h, shore, foot, clock);
 }
-/** @param {Brush} c @param {number} t @param {Grove} state */
-function tree(c, t, state) {
-  const light = '#ffce8c';
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  const branches = [
-    [413, 167],
-    [626, 87],
-    [538, 80],
-    [337, 185],
-    [670, 148],
-    [456, 116],
-    [552, 45],
-    [272, 192]
-  ];
-  for (let i = 0; i < Math.min(branches.length, state.branches); i++) {
-    const [x, y] = branches[i];
-    const bend = i % 2 ? 1 : -1;
-    glow(c, x, y, 47, light + '45');
-    for (let j = 0; j < 80; j++) {
-      const u = (j / 80 + t * 0.14 + i * 0.33) % 1;
-      const px = 553 + (x - 553) * u * u + Math.sin(u * 6) * 24 * bend;
-      const py = 299 + (y - 299) * Math.sin(u * 1.58);
-      c.globalAlpha = Math.sin(u * Math.PI) * 0.84;
-      c.fillStyle = light;
-      c.fillRect(px + random(j) * 4, py + random(j + 22) * 4, 1.3, 1.2);
+// Cache the ink and blossoms in the same coordinate space as the drifting petals.
+// Only the light in the branches changes as the day's reflections are recorded.
+const tips = [
+  [430, 138],
+  [626, 101],
+  [507, 76],
+  [361, 178],
+  [684, 158],
+  [467, 105],
+  [572, 61],
+  [396, 120]
+];
+let orchard = /** @type {HTMLCanvasElement|undefined} */ (undefined);
+function blossomTree() {
+  const art = document.createElement('canvas');
+  art.width = 1600;
+  art.height = 900;
+  const c = art.getContext('2d');
+  if (!c) return art;
+  c.scale(2, 2);
+  const sky = c.createLinearGradient(0, 0, 0, 450);
+  for (const [at, color] of /** @type {const} */ ([
+    [0, '#03081a'],
+    [0.43, '#21234b'],
+    [0.71, '#965472'],
+    [0.72, '#382b50'],
+    [1, '#050c21']
+  ]))
+    sky.addColorStop(at, color);
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 800, 450);
+  glow(c, 670, 225, 129, '#ffb97888');
+  c.fillStyle = '#ffdfbf';
+  c.beginPath();
+  c.arc(670, 225, 20, 0, tau);
+  c.fill();
+  for (let k = 0; k < 3; k++) {
+    c.fillStyle = ['#503a6199', '#241e43bb', '#11152c'][k];
+    c.beginPath();
+    c.moveTo(0, 325);
+    for (let x = 0; x <= 800; x += 3) {
+      c.lineTo(
+        x,
+        273 +
+          k * 14 +
+          13 * Math.sin(x * 0.022 + k * 6) +
+          6 * Math.sin(x * 0.045 + k * 4) +
+          2 * random(x)
+      );
+    }
+    c.lineTo(800, 325);
+    c.fill();
+  }
+  c.fillStyle = '#0b1023';
+  c.beginPath();
+  c.ellipse(533, 321, 136, 12, 0, 0, tau);
+  c.fill();
+  const bark = c.createLinearGradient(508, 193, 565, 300);
+  bark.addColorStop(0, '#261329');
+  bark.addColorStop(0.76, '#100e20');
+  bark.addColorStop(1, '#24172a');
+  c.fillStyle = bark;
+  c.beginPath();
+  c.moveTo(486, 319);
+  c.bezierCurveTo(596, 303, 476, 254, 512, 203);
+  c.lineTo(531, 172);
+  c.quadraticCurveTo(516, 217, 545, 192);
+  c.bezierCurveTo(498, 242, 566, 240, 565, 291);
+  c.quadraticCurveTo(563, 310, 608, 317);
+  c.quadraticCurveTo(564, 314, 549, 323);
+  c.lineTo(528, 317);
+  c.fill();
+  c.strokeStyle = '#a7697890';
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(550, 312);
+  c.bezierCurveTo(592, 267, 506, 251, 525, 219);
+  c.stroke();
+  for (let i = 0; i < 6; i++) {
+    c.strokeStyle = '#180f20';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(546, 302);
+    c.quadraticCurveTo(548, 315, 477 + random(i + 43) * 136, 322);
+    c.stroke();
+  }
+  c.lineCap = 'round';
+  for (let i = 0; i < tips.length; i++) {
+    const [x, y] = tips[i],
+      dx = x - 528;
+    c.strokeStyle = '#23162b';
+    c.fillStyle = '#23162b';
+    c.beginPath();
+    c.moveTo(514, 226);
+    c.bezierCurveTo(527, 161, x - dx * 0.2, y + 70, x, y);
+    c.bezierCurveTo(x - dx * 0.18, y + 74, 538, 172, 525, 226);
+    c.fill();
+    for (let j = 1; j <= 18; j++) {
+      const n = i * 23 + j;
+      const px = x + 96 * (random(n * 19) - 0.5),
+        py = y + 75 * (random(n * 77) - 0.55);
+      c.strokeStyle = '#2e172a';
+      c.lineWidth = 1 + random(n) * 2;
+      c.beginPath();
+      c.moveTo(x, y + 13);
+      c.quadraticCurveTo(px, y + 27, px, py);
+      c.stroke();
+      for (let k = 0; k < 58; k++) {
+        const seed = n * 997 + k,
+          angle = seed * 2.4,
+          r = 22 * Math.sqrt(random(seed * 41));
+        c.fillStyle = ['#642454b0', '#ae3b78b5', '#ec729994', '#ffbeb583'][k % 4];
+        c.beginPath();
+        c.ellipse(
+          px + r * Math.cos(angle),
+          py + r * 0.67 * Math.sin(angle),
+          0.8 + 3 * random(seed),
+          1 + random(seed * 52),
+          angle,
+          0,
+          tau
+        );
+        c.fill();
+      }
     }
   }
-  for (let i = 0; i < 180; i++) {
-    const x = 327 + random(i) * 346,
-      y = 176 - (x - 327) * 0.2 + Math.cos(i) * 61 + Math.sin(t * 0.4 + i) * 6;
-    c.globalAlpha = 0.45 + 0.42 * Math.sin(t * 1.4 + i);
-    glow(c, x, y, 2 + random(i + 631) * 4, light);
-    c.fillStyle = 'white';
-    c.fillRect(x, y, 1, 1);
+  return art;
+}
+/** @param {Brush} c @param {number} t @param {Grove} state */
+function tree(c, t, state) {
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < Math.min(tips.length, state.branches); i++) {
+    const [x, y] = tips[i];
+    glow(c, x, y, 47, '#ffad5c91');
+    glow(c, x, y, 8, '#fff2bf');
+    c.strokeStyle = '#ffbd75b5';
+    c.lineWidth = 1.6;
+    c.setLineDash([2, 4]);
+    c.lineDashOffset = -t * 8;
+    c.beginPath();
+    c.moveTo(543, 321);
+    c.bezierCurveTo(586, 254, 485, 260, 523, 213);
+    c.bezierCurveTo(534, 163, x - (x - 528) * 0.2, y + 70, x, y);
+    c.stroke();
+  }
+  for (let i = 0; i < 82; i++) {
+    const x = 345 + random(i) * 360,
+      y = 139 + Math.sin(i) * 65 + Math.sin(t * 0.4 + i) * 6;
+    c.globalAlpha = 0.35 + 0.26 * Math.sin(t * 1.4 + i);
+    glow(c, x, y, 2 + random(i + 631) * 4, '#ffdf99');
   }
   c.restore();
 }
@@ -204,7 +297,9 @@ export function habitat(layer) {
       return;
     }
     c.setTransform(scale, 0, 0, scale, x, y);
-    if (flowing) currents(c, time);
+    orchard ??= blossomTree();
+    c.drawImage(orchard, 0, 0, 800, 450);
+    currents(c, flowing ? time : 0);
     if (prefs.organic !== 'false') petals(c, time, 800, 450, true);
     if (state) tree(c, time, state);
     if (prefs.organic !== 'false') flight(c, 800, 450, time);

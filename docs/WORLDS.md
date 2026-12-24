@@ -91,4 +91,9 @@ Set these properties in **YUTORI → Apps Script → Project Settings → Script
 | NASA_ENDPOINT | `/planetary/apod` for Astronomy Picture of the Day or `/neo/rest/v1/feed` for today's near-Earth object count in UTC. Use a path without query parameters. |
 | NASA_API_TOKEN | Your private NASA API key. The existing NASA_API_KEY property also works. If neither is present, the server uses DEMO_KEY. |
 
-The orbit map shows a built-in fact immediately. Private YUTORI requests the selected feed in the background. APOD can show an image when it is hosted on apod.nasa.gov and has no copyright field. Videos and other entries use text and a source link. The cache is separate for each feed and UTC day. APOD is cached for six hours, asteroid counts for one hour and failures for 15 minutes. Unavailable or unsupported feeds leave the built-in fact in place. The demos use embedded facts only.
+The orbit map shows a built-in fact immediately. Private YUTORI requests the selected feed in the background. APOD can show an image when it is hosted on apod.nasa.gov and has no copyright field. Videos and other entries use text and a source link. The cache is separate for each credential, feed and UTC day. APOD is cached for six hours, asteroid counts for one hour and failures for 15 minutes. Unavailable or unsupported feeds leave the built-in fact in place. The demos use embedded facts only.
+
+
+In the private app, open **Settings → Data & Gemini → Check NASA connection**. This sends a fresh request even if a cached response exists. A successful check shows the property name, endpoint and **Verified · HTTP 200**. If it shows **DEMO_KEY**, the project used NASA’s shared demo credential. The orbit map distinguishes the **NASA feed** (fresh or cached) from **Planet guide** (built in).
+
+Set the optional **OWNER_DISPLAY_NAME** Script Property to your preferred greeting name. On this single-owner deployment the fallback is the initial alphabetic part of the authenticated owner's email handle when available. The demo uses Mira. No Google profile scope is required.

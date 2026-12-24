@@ -1,3 +1,4 @@
+import { verifyAstronomy } from '../../shared/transport/index.mjs';
 import { el, button, field } from '../../shared/ui/index.mjs';
 let sessionEffects = false;
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {import('../../shared/preferences/index.mjs').Preferences} prefs @param {(patch:Partial<import('../../shared/preferences/index.mjs').Preferences>)=>void} change @param {()=>void} reconcile @param {()=>void} gemini @param {string} selected @param {(id:string)=>void} select */
@@ -213,7 +214,24 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
   if (snapshot.mode === 'live') {
     const inbox = button('Process READY manual inbox', reconcile);
     inbox.disabled = !snapshot.writesEnabled;
-    data.append(inbox);
+    const result = el(
+      'p',
+      'Make a fresh request to NASA using this project’s Script Properties.',
+      'sub'
+    );
+    result.setAttribute('role', 'status');
+    const check = button('Check NASA connection', async () => {
+      check.disabled = true;
+      result.textContent = 'Contacting NASA…';
+      try {
+        result.textContent = await verifyAstronomy();
+      } catch {
+        result.textContent = 'Could not run the check. Try again.';
+      } finally {
+        check.disabled = false;
+      }
+    });
+    data.append(inbox, el('h3', 'Solar system'), check, result);
   }
   grid.append(selected === 'appearance' ? appearance : selected === 'life' ? life : data);
   page.append(grid);

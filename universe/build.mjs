@@ -10,6 +10,7 @@ export function universeFiles(id = 'yutori') {
     'planets',
     'particles',
     'atlas',
+    'portal',
     'controls'
   ]
     .map((id) => read(id + '.js'))

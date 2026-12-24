@@ -144,14 +144,20 @@ const api = {
     }),
     flush() {}
   },
-  Utilities: { formatDate: () => '2026-12-13', getUuid: () => `test-uuid-${++id}` },
+  Utilities: {
+    DigestAlgorithm: { SHA_256: 'sha256' },
+    computeDigest: (algo, key) => require('node:crypto').createHash(algo).update(key).digest(),
+    base64EncodeWebSafe: (bytes) => bytes.toString('base64url'),
+    formatDate: () => '2026-12-13',
+    getUuid: () => `test-uuid-${++id}`
+  },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   console: { log() {} }
 };
 const app = new Function(
   ...Object.keys(api),
   src +
-    '\nreturn {getAstronomyFact,alignStagingActivities,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
+    '\nreturn {checkNasaConnection,greetingName_,getAstronomyFact,alignStagingActivities,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
 )(...Object.values(api));
 const set = (k, v) => {
   config.find((r) => r[0] === k)[1] = v;
@@ -414,6 +420,36 @@ delete props.NASA_BASE_URL;
 props.NASA_ENDPOINT = 'unsupported';
 assert.equal(app.getAstronomyFact(), null);
 assert.equal(attempts, 3);
+assert.equal(app.checkNasaConnection().verified, false);
+delete props.NASA_ENDPOINT;
+delete props.NASA_API_TOKEN;
+api.UrlFetchApp.fetch = () => ({ getResponseCode: () => 403 });
+assert.deepEqual(app.checkNasaConnection(), {
+  source: 'NASA_API_KEY',
+  endpoint: '/planetary/apod',
+  verified: false,
+  status: 403
+});
+props.NASA_API_TOKEN = 'rotated';
+api.UrlFetchApp.fetch = (url) => {
+  assert.ok(url.endsWith('api_key=rotated'));
+  return {
+    getResponseCode: () => 200,
+    getContentText: () => JSON.stringify({ date: '2026-01-12', explanation: 'Rotated.' })
+  };
+};
+assert.equal(app.getAstronomyFact().note, 'Rotated.');
+assert.deepEqual(app.checkNasaConnection(), {
+  source: 'NASA_API_TOKEN',
+  endpoint: '/planetary/apod',
+  verified: true,
+  status: 200
+});
+delete props.NASA_API_TOKEN;
+delete props.NASA_API_KEY;
+assert.equal(app.checkNasaConnection().source, 'DEMO_KEY');
+assert.equal(app.greetingName_({ getProperty: () => '  みら  ' }), 'みら');
+assert.equal(app.greetingName_({ getProperty: () => '' }), 'Owner');
 
 // Live ingestion bridge: Health_Daily_Metrics, Newspaper_Delivery_Log, Digital_Discipline
 function makeSheet(rows) {

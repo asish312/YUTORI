@@ -86,35 +86,29 @@ for (const k of keys) options[k] = valid(saved[k]) || defaults[k];
 for (const k of ['sound', 'touch', 'still']) options[k] = saved[k] === true;
 let speed = 1, wakeTimer;
 const fact = get('#fact'), resume = get('#continue');
-function showFact(title, note, url) {
+function showFact(title, note, url, feed = false) {
   fact.querySelector('img')?.remove();
-  fact.firstElementChild.textContent = 'NASA · ' + title;
+  fact.firstElementChild.textContent = (feed ? 'NASA feed · ' : 'Planet guide · ') + title;
   fact.lastElementChild.textContent = note;
   fact.href = url;
 }
 const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
-let countdown, requested = false;
+let requested = false;
+const portal = entryPortal(resume, dialog, () => still(), leave);
 function stay() {
-  clearInterval(countdown);
-  resume.hidden = true;
+  if (resume.hidden) return;
+  portal.stop();
+  if (opened) resize();
 }
 function launch() {
   enter();
-  let remaining = 30;
-  resume.hidden = false;
-  const tick = () => resume.textContent = 'Enter YUTORI · ' + remaining + 's';
-  tick();
-  countdown = setInterval(() => {
-    if (document.hidden) return;
-    if (--remaining === 0) leave();
-    else tick();
-  }, 1000);
+  portal.start();
+  resize();
 }
-resume.onclick = leave;
 for (const type of ['pointerdown', 'keydown', 'wheel', 'click'])
-  dialog.addEventListener(type, e => { if (e.target !== resume) stay(); }, true);
+  dialog.addEventListener(type, e => { if (!resume.contains(e.target)) stay(); }, true);
 let t = 0,
   last = 0,
   w = 0,
@@ -326,7 +320,8 @@ function resize() {
     const { x, y, width, height } = el.getBoundingClientRect();
     return { x: x + width / 2, y: y + height / 2, w: width, h: height };
   };
-  ui = { footer: measure(get('footer')), header: measure(get('header')) };
+  ui = { footer: measure(get('footer')), header: measure(get('header')), extras: [measure(fact)] };
+  if (!resume.hidden) ui.extras.push(measure(resume));
   scene?.size(w, h, low);
 }
 function refresh() {
@@ -812,7 +807,7 @@ async function enter() {
     const link = fact.href;
     google.script.run.withFailureHandler(() => {}).withSuccessHandler(item => {
       if (item && link === fact.href) {
-        showFact(item.title, item.note, item.url);
+        showFact(item.title, item.note, item.url, true);
         if(item.image){
           const picture = new Image();
           picture.alt='';picture.referrerPolicy='no-referrer';

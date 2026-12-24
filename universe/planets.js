@@ -37,7 +37,9 @@ function discoveryPlanets(container, fact) {
       c.ellipse(52,93,14,7,0,0,TAU);
       c.fill();
     }
-    button.append(globe);
+    const caption = document.createElement('span');
+    caption.textContent = name;
+    button.append(globe, caption);
     container.append(button);
     return button;
   });
@@ -45,6 +47,7 @@ function discoveryPlanets(container, fact) {
   const offsets = discoveries.map(() => 0);
   return (w,h,model,labels,spin,time) => {
     const occupied = [...model.bodies.map((p,i)=>({...p,r:Math.max(23,p.r*(i===2?2.2:1))})), {...model.moon,r:20}];
+    const positions = [];
     buttons.forEach((button,i) => {
       const [, , size, , orbit, phase] = discoveries[i];
       const r = Math.max(7, model.u * size), hit = Math.max(22,r);
@@ -60,8 +63,21 @@ function discoveryPlanets(container, fact) {
         offsets[i] = (offsets[i] + k * TAU / 80) % TAU;
         break;
       }
+      positions.push({button,x,y,r});
       occupied.push({x,y,r:hit});
       button.style.cssText = 'left:'+x+'px;top:'+y+'px;--d:'+2*r+'px;--angle:'+Math.atan2(y-h/2,x-w/2)+'rad';
     });
+    const captions = labels.map(p=>({...p,h:46}));
+    for (const {button,x,y,r} of positions) {
+      const top = y-r-13, bottom = y+r+13;
+      const free = v => x>=31 && x<w-31 && v>76 && v<h-70 &&
+        !captions.some(b=>Math.abs(x-b.x)<b.w/2+31 && Math.abs(v-b.y)<b.h/2+8) &&
+        !occupied.some(b=> (b.x!==x || b.y!==y) && Math.abs(x-b.x)<b.r+31 && Math.abs(v-b.y)<b.r+8);
+      const above = button.hasAttribute('data-above') ? free(top) : !free(bottom) && free(top);
+      const visible = above || free(bottom);
+      button.toggleAttribute('data-above',above);
+      button.toggleAttribute('data-crowded',!visible);
+      if (visible) captions.push({x,y:above?top:bottom,w:62,h:16});
+    }
   };
 }

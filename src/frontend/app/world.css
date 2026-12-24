@@ -4276,7 +4276,9 @@ select option {
   }
 }
 :root[data-phase='day'] .sanctuary-stage:before {
-  background: linear-gradient(#04143333, #081c3a96 50%, #04143333 67%, transparent 76%);
+  background:
+    radial-gradient(ellipse 42% 49% at center, #051630ac, #081d4059 65%, transparent),
+    linear-gradient(#04143333, transparent 74%);
 }
 :root[data-phase='day'] .continuum-review,
 :root[data-phase='dawn'] .continuum-review {
@@ -4318,4 +4320,97 @@ select option {
   .sanctuary .welcome-script {
     font-size: clamp(40px, 7vw, 70px);
   }
+}
+
+.brand .brand-identity strong {
+  white-space: nowrap;
+  letter-spacing: 0.12em;
+}
+.brand .kana {
+  font-size: 0.88em;
+  letter-spacing: 0.04em;
+  color: #ffddb0;
+}
+.brand .tagline {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.095em;
+  font-size: 9px;
+  white-space: nowrap;
+  color: #f6e7e0;
+}
+.sanctuary .welcome-script {
+  font-size: clamp(42px, 6.25vw, 94px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  line-height: 1.1;
+}
+.sanctuary .welcome-script.long-name {
+  font-size: clamp(32px, 4.45vw, 65px);
+}
+.lake-key {
+  position: absolute;
+  left: 50%;
+  bottom: calc(15px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  color: #fbe5c8;
+  font:
+    italic 15px Georgia,
+    serif;
+  text-align: center;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 16px #000;
+  pointer-events: none;
+}
+.sanctuary[data-expanded='true'] .lake-key {
+  display: none;
+}
+@media (max-width: 700px) {
+  .brand .tagline {
+    display: none;
+  }
+  .brand .brand-identity strong {
+    font-size: clamp(13px, 3.6vw, 18px);
+    letter-spacing: 0.05em;
+  }
+  .lake-key {
+    font-size: 13px;
+  }
+  .sanctuary .welcome-script {
+    font-size: clamp(33px, 10vw, 54px);
+  }
+}
+@media (max-width: 360px) {
+  .brand .kana {
+    display: none;
+  }
+}
+@media (max-height: 650px) {
+  .lake-key {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) {
+  .sanctuary .sanctuary-hero {
+    max-width: min(82vw, 1050px);
+    width: 82vw;
+  }
+  .sanctuary .welcome-script {
+    font-size: clamp(46px, 5.7vw, 94px);
+  }
+}
+:root[data-quiet]:after {
+  content: 'Tap to return';
+  position: fixed;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  font-size: 13px;
+  color: #fff1da;
+  pointer-events: none;
 }

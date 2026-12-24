@@ -134,6 +134,18 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
 @media(max-width:640px){#fact{max-width:54vw;font-size:11px;left:2%}footer{left:3%;transform:none}#continue{font-size:11px}}
 #explore{width:60px;height:34px;border-radius:18px;border:1px solid #ffda9980;color:#ffe1af;font-size:13px}
 @media(max-width:380px){#continue{padding-inline:7px;font-size:10px}footer{gap:0;left:1%}#explore{width:48px}}
+#continue{display:flex;align-items:center;height:46px;padding:0 17px 0 70px;bottom:max(11px,env(safe-area-inset-bottom));color:#fff1ce;background:linear-gradient(110deg,#150e27a8,#151429ed 65%,#2b1925dc);border-color:#f6c88980;box-shadow:0 0 26px #b880fd26;letter-spacing:.04em;font-weight:600}
+#continue canvas{inset:50% auto auto 33px;width:136px;height:136px;transform:translate(-50%,-50%)}
+#continue b{display:inline-block;text-align:right;width:3ch;margin-left:5px;font-variant-numeric:tabular-nums;color:#ffc687}
+#continue:hover{border-color:#ffe9b8;box-shadow:0 0 28px #ffad6238}
+dialog[data-diving] #continue{position:absolute;inset:0;border:0;background:none;padding:0;width:100%;height:100%;z-index:30;cursor:default}
+dialog[data-diving] #continue span{display:none}
+dialog[data-diving] #continue canvas{inset:0;transform:none;width:100%;height:100%}
+@media(max-width:700px){footer{left:2%;transform:none}#continue{right:2%;padding:0 10px 0 54px;letter-spacing:0}#continue canvas{left:25px}}
+@media(max-width:345px){#continue{padding-left:42px;padding-right:6px}#continue canvas{left:19px}#continue b{margin-left:0}}
+#planets button span{position:absolute;top:calc(50% + var(--d)/2 + 6px);left:50%;transform:translateX(-50%);font:500 11px/1.2 system-ui;letter-spacing:.05em;color:#dee7ff;text-shadow:0 1px 4px #000,0 0 6px black;pointer-events:none}
+#planets button[data-above] span{top:auto;bottom:calc(50% + var(--d)/2 + 6px)}
+#planets button[data-crowded]:not(:focus-visible,:hover) span,#planets[inert] span{visibility:hidden}
 </style>
 <dialog aria-label="YUTORI universe" autofocus>
  <div id="space">
@@ -150,7 +162,7 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
   </nav>
  </div>
  <a id="fact" target="_blank" rel="noopener noreferrer"><strong></strong><span></span></a>
- <button id="continue" hidden></button>
+ <button id="continue" hidden><canvas aria-hidden="true"></canvas><span>Enter YUTORI <b></b></span></button>
  <header>
   <button id="zen" aria-label="Zen mode" title="Zen mode"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="2"/></svg></button>
   <button id="close" aria-label="Close Galaxy" title="Close Galaxy"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
@@ -651,9 +663,9 @@ function moonPhase(ms) {
   return (age - Math.floor(age)) * 2 * Math.PI;
 }
 
-function captions(w, h, bodies, widths, moon, { header, footer }) {
+function captions(w, h, bodies, widths, moon, { header, footer, extras = [] }) {
   const placed = [];
-  const controls = [header, footer, { ...moon, w: 36, h: 36 }];
+  const controls = [header, footer, ...extras, { ...moon, w: 36, h: 36 }];
   const f = bodies[2];
   // Sample the silhouette of the tilted rings as a row of overlapping discs.
   const ice = Array.from({ length: 9 }, (_, j) => {
@@ -1552,7 +1564,9 @@ function discoveryPlanets(container, fact) {
       c.ellipse(52,93,14,7,0,0,TAU);
       c.fill();
     }
-    button.append(globe);
+    const caption = document.createElement('span');
+    caption.textContent = name;
+    button.append(globe, caption);
     container.append(button);
     return button;
   });
@@ -1560,6 +1574,7 @@ function discoveryPlanets(container, fact) {
   const offsets = discoveries.map(() => 0);
   return (w,h,model,labels,spin,time) => {
     const occupied = [...model.bodies.map((p,i)=>({...p,r:Math.max(23,p.r*(i===2?2.2:1))})), {...model.moon,r:20}];
+    const positions = [];
     buttons.forEach((button,i) => {
       const [, , size, , orbit, phase] = discoveries[i];
       const r = Math.max(7, model.u * size), hit = Math.max(22,r);
@@ -1575,9 +1590,22 @@ function discoveryPlanets(container, fact) {
         offsets[i] = (offsets[i] + k * TAU / 80) % TAU;
         break;
       }
+      positions.push({button,x,y,r});
       occupied.push({x,y,r:hit});
       button.style.cssText = 'left:'+x+'px;top:'+y+'px;--d:'+2*r+'px;--angle:'+Math.atan2(y-h/2,x-w/2)+'rad';
     });
+    const captions = labels.map(p=>({...p,h:46}));
+    for (const {button,x,y,r} of positions) {
+      const top = y-r-13, bottom = y+r+13;
+      const free = v => x>=31 && x<w-31 && v>76 && v<h-70 &&
+        !captions.some(b=>Math.abs(x-b.x)<b.w/2+31 && Math.abs(v-b.y)<b.h/2+8) &&
+        !occupied.some(b=> (b.x!==x || b.y!==y) && Math.abs(x-b.x)<b.r+31 && Math.abs(v-b.y)<b.r+8);
+      const above = button.hasAttribute('data-above') ? free(top) : !free(bottom) && free(top);
+      const visible = above || free(bottom);
+      button.toggleAttribute('data-above',above);
+      button.toggleAttribute('data-crowded',!visible);
+      if (visible) captions.push({x,y:above?top:bottom,w:62,h:16});
+    }
   };
 }
 
@@ -2273,6 +2301,183 @@ function mountAtlas(element, back) {
   };
 }
 
+// A small accretion disk around the entry control. Only the final approach
+// needs a screen-sized surface. Use a fixed set of particles for continuity.
+function entryPortal(button, dialog, still, finish) {
+  const canvas = button.querySelector('canvas'),
+    c = canvas.getContext('2d');
+  const seconds = button.querySelector('b');
+  const rand = random(1047);
+  const dust = Array.from({ length: 170 }, () => ({
+    phase: rand(),
+    theta: rand() * TAU,
+    speed: 0.19 + rand() * 0.24,
+    tilt: rand() * 0.68 + 0.32,
+    size: 0.32 + rand() * 0.98,
+    color: ['#ffca82', '#fff0cb', '#bdadff', '#95d9ff'][Math.floor(rand() * 4)]
+  }));
+  let raf, timer, remaining, approach, last, time, origin;
+  function stop() {
+    clearInterval(timer);
+    cancelAnimationFrame(raf);
+    button.hidden = true;
+    dialog.removeAttribute('data-diving');
+    approach = null;
+  }
+  function enter() {
+    if (approach !== null || button.hidden) return;
+    clearInterval(timer);
+    if (still() || !c) return finish();
+    const box = canvas.getBoundingClientRect();
+    origin = [box.x + box.width / 2, box.y + box.height / 2];
+    approach = performance.now();
+    dialog.setAttribute('data-diving', '');
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(draw);
+  }
+  // Light wraps over and under the silhouette, leaving the core dark.
+  const lens = Array.from({ length: 80 }, (_, i) => {
+    const r = 11.6 + Math.pow(i / 80, 2) * 27;
+    const path = new Path2D();
+    for (let j = -40; j <= 40; j++) {
+      const x = (r * j) / 40;
+      const y =
+        Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) *
+        (r * 0.095 + (10.6 - 0.11 * i) * Math.exp((-x * x) / 122));
+      path.lineTo(x, -y);
+    }
+    path.moveTo(r, 0);
+    path.ellipse(0, 0, r, r * 0.13, 0, 0, Math.PI);
+    return path;
+  });
+  function draw(ms) {
+    const diving = approach !== null,
+      quiet = still();
+    const u = diving ? clamp((ms - approach) / 1370) : 0;
+    if (diving && (quiet || u >= 1)) {
+      finish();
+      if (!quiet)
+        document.getElementById('app')?.animate?.(
+          [
+            { opacity: 0, transform: 'scale(.986)' },
+            { opacity: 1, transform: 'none' }
+          ],
+          { duration: 460, easing: 'ease-out' }
+        );
+      return;
+    }
+    if (!diving && !quiet && ms - last < 32) {
+      raf = requestAnimationFrame(draw);
+      return;
+    }
+    const dt = Math.min(50, ms - last) / 1000;
+    last = ms;
+    if (!quiet) time += dt * (1 + Math.max(0, 6 - remaining) * 0.32 + u * 5);
+    const w = diving ? dialog.clientWidth : 136,
+      h = diving ? dialog.clientHeight : 136;
+    const dpr = diving ? Math.min(1.5, devicePixelRatio) : 2;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.save();
+    const focus = ease(u / 0.64);
+    if (diving) {
+      c.fillStyle = 'rgba(2,2,12,' + 0.93 * ease(u / 0.86) + ')';
+      c.fillRect(0, 0, w, h);
+      c.translate(
+        origin[0] * (1 - focus) + (w / 2) * focus,
+        origin[1] * (1 - focus) + (h / 2) * focus
+      );
+    } else c.translate(68, 68);
+    const size = 1 + Math.min(w, h) * 0.008 * focus + Math.hypot(w, h) * 0.075 * Math.pow(u, 10);
+    c.scale(size, size);
+    c.rotate(-0.18 - u * 0.22);
+    const glow = c.createRadialGradient(0, 0, 7, 0, 0, 56);
+    glow.addColorStop(0, '#fff2c7');
+    glow.addColorStop(0.12, '#ff934ca8');
+    glow.addColorStop(0.39, '#9752cc55');
+    glow.addColorStop(1, '#3026a300');
+    c.fillStyle = glow;
+    c.fillRect(-56, -56, 112, 112);
+    c.globalCompositeOperation = 'lighter';
+    // Infall accelerates towards the photon ring. A trail follows the same
+    // spiral as its leading point, so the flow reads inward even on slow frames.
+    for (const p of dust) {
+      const f = (p.phase + time * p.speed) % 1;
+      c.globalAlpha = Math.sin(f * Math.PI) * 0.86;
+      c.strokeStyle = p.color;
+      c.lineWidth = p.size / (1 + focus * 3);
+      c.lineCap = 'round';
+      c.beginPath();
+      for (let j = 0; j < 5; j++) {
+        const v = f - j * (0.002 + focus * 0.002);
+        const r = 10 + (1 - v * v) * (55 + focus * 22);
+        const a = p.theta + v * v * 5;
+        c.lineTo(r * cos(a), r * sin(a) * p.tilt);
+      }
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+    c.lineWidth = 0.17;
+    lens.forEach((path, i) => {
+      c.strokeStyle = i % 4 ? '#ff9e5b73' : '#ffecc6a6';
+      c.stroke(path);
+    });
+    for (let i = 0; i < 180; i++) {
+      const p = dust[i % dust.length],
+        r = 11.6 + p.tilt * 15,
+        a = p.theta + time * p.speed * 5;
+      c.lineWidth = 0.15;
+      c.strokeStyle = i % 2 ? '#ff974365' : '#fdd49375';
+      c.beginPath();
+      c.arc(0, 0, r, a, a + 0.6);
+      c.stroke();
+    }
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#02010a';
+    c.strokeStyle = '#ffedb7';
+    c.lineWidth = 0.6;
+    c.beginPath();
+    c.arc(0, 0, 11, 0, TAU);
+    c.fill();
+    c.stroke();
+    if (!diving) {
+      c.lineWidth = 0.9;
+      c.strokeStyle = '#ffe2ad';
+      c.beginPath();
+      c.arc(0, 0, 16, -1.25, -1.25 + (TAU * remaining) / 30);
+      c.stroke();
+    }
+    c.restore();
+    if (!quiet) raf = requestAnimationFrame(draw);
+  }
+  function tick() {
+    seconds.textContent = remaining + 's';
+    button.setAttribute('aria-label', 'Enter YUTORI in ' + remaining + ' seconds');
+    if (still() && c) draw(performance.now());
+  }
+  function start() {
+    button.hidden = false;
+    remaining = 30;
+    approach = null;
+    last = performance.now();
+    time = 0;
+    tick();
+    if (!still() && c) raf = requestAnimationFrame(draw);
+    timer = setInterval(() => {
+      if (!document.hidden) {
+        if (--remaining === 0) enter();
+        else tick();
+      }
+    }, 1000);
+  }
+  button.onclick = enter;
+  return { start, stop };
+}
+
 const host = document.getElementById('living-universe'),
   root = host.attachShadow({ mode: 'open' });
 root.append(document.getElementById('living-ui').content.cloneNode(true));
@@ -2361,35 +2566,29 @@ for (const k of keys) options[k] = valid(saved[k]) || defaults[k];
 for (const k of ['sound', 'touch', 'still']) options[k] = saved[k] === true;
 let speed = 1, wakeTimer;
 const fact = get('#fact'), resume = get('#continue');
-function showFact(title, note, url) {
+function showFact(title, note, url, feed = false) {
   fact.querySelector('img')?.remove();
-  fact.firstElementChild.textContent = 'NASA · ' + title;
+  fact.firstElementChild.textContent = (feed ? 'NASA feed · ' : 'Planet guide · ') + title;
   fact.lastElementChild.textContent = note;
   fact.href = url;
 }
 const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
-let countdown, requested = false;
+let requested = false;
+const portal = entryPortal(resume, dialog, () => still(), leave);
 function stay() {
-  clearInterval(countdown);
-  resume.hidden = true;
+  if (resume.hidden) return;
+  portal.stop();
+  if (opened) resize();
 }
 function launch() {
   enter();
-  let remaining = 30;
-  resume.hidden = false;
-  const tick = () => resume.textContent = 'Enter YUTORI · ' + remaining + 's';
-  tick();
-  countdown = setInterval(() => {
-    if (document.hidden) return;
-    if (--remaining === 0) leave();
-    else tick();
-  }, 1000);
+  portal.start();
+  resize();
 }
-resume.onclick = leave;
 for (const type of ['pointerdown', 'keydown', 'wheel', 'click'])
-  dialog.addEventListener(type, e => { if (e.target !== resume) stay(); }, true);
+  dialog.addEventListener(type, e => { if (!resume.contains(e.target)) stay(); }, true);
 let t = 0,
   last = 0,
   w = 0,
@@ -2601,7 +2800,8 @@ function resize() {
     const { x, y, width, height } = el.getBoundingClientRect();
     return { x: x + width / 2, y: y + height / 2, w: width, h: height };
   };
-  ui = { footer: measure(get('footer')), header: measure(get('header')) };
+  ui = { footer: measure(get('footer')), header: measure(get('header')), extras: [measure(fact)] };
+  if (!resume.hidden) ui.extras.push(measure(resume));
   scene?.size(w, h, low);
 }
 function refresh() {
@@ -3087,7 +3287,7 @@ async function enter() {
     const link = fact.href;
     google.script.run.withFailureHandler(() => {}).withSuccessHandler(item => {
       if (item && link === fact.href) {
-        showFact(item.title, item.note, item.url);
+        showFact(item.title, item.note, item.url, true);
         if(item.image){
           const picture = new Image();
           picture.alt='';picture.referrerPolicy='no-referrer';

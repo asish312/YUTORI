@@ -16,8 +16,6 @@ export function space() {
     )
       return;
     if (quiet()) root.removeAttribute('data-quiet');
-    else if (event.target instanceof Element && event.target.matches('body,html,#app,main'))
-      root.setAttribute('data-quiet', '');
   });
   document.addEventListener(
     'keydown',

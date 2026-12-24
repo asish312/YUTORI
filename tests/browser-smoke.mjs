@@ -6,7 +6,7 @@ import { previewTransport } from '../src/preview/entry.mjs';
 const html = readFileSync('docs/index.html');
 const privateHtml = readFileSync('apps-script/Index.html', 'utf8').replace(
   'data-links=""',
-  'data-view="today" data-links=""'
+  'data-greeting="Kai" data-view="today" data-links=""'
 );
 const server = createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -51,6 +51,10 @@ try {
   await skyPage.keyboard.press('Escape');
   await atlas.waitFor({ state: 'hidden' });
   await intro.locator('#close').click();
+  await skyPage.goto(url);
+  await intro.locator('#continue').click();
+  await skyPage.locator('#living-universe dialog[data-diving]').waitFor();
+  await intro.waitFor({ state: 'hidden' });
   await skyPage.goto(url + '?view=today');
   const replay = skyPage.locator('.sky-replay');
   const field = skyPage.locator('.continuum-light');
@@ -121,7 +125,10 @@ try {
   await welcome.waitFor();
   await home.evaluate(() => document.fonts.ready);
   assert.ok(await home.evaluate(() => document.fonts.check('48px Allura')));
-  assert.match(await welcome.innerText(), /^(Welcome back|Good (morning|afternoon|evening))$/);
+  assert.match(
+    await welcome.innerText(),
+    /^(Welcome back|Good (morning|afternoon|evening)), Mira$/
+  );
   await home.locator('.nav-toggle').click();
   for (const label of ['Life Desk', 'Life Patterns', 'Journal', 'Today']) {
     await home.locator('.nav-link[aria-label="' + label + '"]').click();
@@ -423,6 +430,14 @@ try {
         this.failure = fn;
         return this;
       },
+      checkNasaConnection() {
+        this.success({
+          source: 'NASA_API_TOKEN',
+          endpoint: '/planetary/apod',
+          status: 200,
+          verified: true
+        });
+      },
       yutoriRpcJson(request) {
         if (request.route === 'capture.log') {
           (window.writes ??= []).push(request.input);
@@ -445,6 +460,12 @@ try {
   }, JSON.stringify(mock));
   await page.goto(url + '/private');
   await page.locator('.continuum-canvas').waitFor({ state: 'attached' });
+  assert.match(await page.locator('.welcome-script').textContent(), /, Kai$/);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: /Data & Gemini/ }).click();
+  await page.getByRole('button', { name: 'Check NASA connection' }).click();
+  await page.getByText('NASA_API_TOKEN · /planetary/apod · Verified · HTTP 200').waitFor();
+  await page.goto(url + '/private');
   const flow = page.locator('.sanctuary-chip').filter({ hasText: 'Flow' });
   const linksInFlow = page.locator('.flow-links button');
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);

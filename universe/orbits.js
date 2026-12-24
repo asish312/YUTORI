@@ -61,9 +61,9 @@ function moonPhase(ms) {
   return (age - Math.floor(age)) * 2 * Math.PI;
 }
 
-function captions(w, h, bodies, widths, moon, { header, footer }) {
+function captions(w, h, bodies, widths, moon, { header, footer, extras = [] }) {
   const placed = [];
-  const controls = [header, footer, { ...moon, w: 36, h: 36 }];
+  const controls = [header, footer, ...extras, { ...moon, w: 36, h: 36 }];
   const f = bodies[2];
   // Sample the silhouette of the tilted rings as a row of overlapping discs.
   const ice = Array.from({ length: 9 }, (_, j) => {

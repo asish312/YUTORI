@@ -4,7 +4,7 @@ Open **docs/universe.html** from a downloaded checkout for a standalone visit. T
 
 Open **docs/index.html** for the integrated demo. The Sun takes you into YUTORI. Use the orbit button or the YUTORI brand to return. Deep links such as `?view=quick-add` and `?view=today` skip the opening.
 
-- On the default YUTORI route, the map closes after 30 visible seconds. Choose Enter YUTORI immediately or interact to cancel the countdown. A manually opened map stays open.
+- On the default YUTORI route, the map closes after 30 visible seconds. Choose Enter YUTORI immediately or interact to cancel the countdown. A manually opened map stays open. The particle animation plays only on this initial entry and respects reduced motion.
 - Select a world or its name. The three dots open fixed destinations. Drag empty space to turn the orbits.
 - The framed circle enters Zen. Use Universe settings for HTTPS addresses, reduced motion, sound and haptics. Sound and haptics start off.
 - The three destinations stay labeled. Mercury, Venus, Mars, Jupiter, Uranus and Neptune show brief NASA-linked facts. The positions and sizes are illustrative.

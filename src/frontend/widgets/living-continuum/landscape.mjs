@@ -386,10 +386,11 @@ function drawLife(c, w, h, line, t, phase, dust) {
 }
 
 /** Realistic calm lake water with smooth blended specular light (zero barcode fillRects!),
- * quiet drifting skiff silhouette, warm lantern glint & interactive touch ripples.
+ * drifting activity lanterns and interactive touch ripples.
+ * @param {LivingSignals} signals
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} t
  * @param {SkyState} sky @param {number} sunX @param {number} moonX @param {WaterRipple[]} ripples @param {CameraState} cam */
-function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
+function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
   const phase = sky.phase;
   const lakeH = Math.max(1, h - line);
   // Subtle atmospheric water tint (deep natural lake, zero saturated neon)
@@ -488,40 +489,52 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam) {
     c.stroke();
   }
 
-  // Quiet wooden skiff drifting calmly across the lake with understated bow lantern
-  const s = Math.max(0.94, Math.min(1.38, Math.min(w / 870, h / 575)));
-  const bx = w * 0.6 + Math.sin(t * 0.095) * (w * 0.18) + cam.tiltX * 10;
-  const by = line + lakeH * 0.48 + Math.sin(t * 0.7) * 1.4 + cam.tiltY * 2;
-  const lanternOn = phase !== 'day';
-  if (lanternOn) {
-    const lp = 0.86 + 0.14 * Math.sin(t * 2.6);
-    halo(c, bx - 26 * s, by + 10 * s, 26 * s, lakeH * 0.34, 'rgba(242,202,138,' + 0.24 * lp + ')');
+  // One paper lantern per recorded activity. Stabilise positions between saves.
+  let n = 0;
+  for (const domain of signals.domains) {
+    for (let j = 0; j < domain.observed; j++) {
+      const i = n++;
+      const depth = 0.26 + 0.36 * scatter(i * 12 + 35);
+      const x =
+        w * (0.08 + 0.84 * ((0.735 + i * 0.618034) % 1)) +
+        Math.sin(t * 0.19 + i * 4) * Math.min(12, w * 0.015) +
+        cam.tiltX * 3;
+      const y = line + lakeH * depth + 1.3 * Math.sin(i + t * 0.9);
+      const breeze = Math.sin(i + t * 1.8);
+      const size =
+        Math.min(w / 620, 1.3) *
+        (0.57 + depth) *
+        Math.min(1, Math.sqrt(16 / signals.coverage.observed));
+      c.save();
+      c.translate(x, y);
+      c.scale(size, size);
+      const hue = domain.hue;
+      halo(c, 0, -10, 38, 34, 'hsla(' + hue + ',97%,72%,.56)');
+      halo(c, 0, 7, 13, 31, 'rgba(255,180,80,.48)');
+      for (let k = 1; k <= 15; k++) {
+        const wave = Math.sin(t * 1.9 + i + k * 1.25);
+        c.fillStyle = 'rgba(255,211,144,' + 0.64 * (1 - k / 16) + ')';
+        c.fillRect(wave * 3 - 5, k * 2, 9 + wave * 4, 1.3);
+      }
+      c.rotate(breeze * 0.048);
+      const silk = c.createLinearGradient(-8, 0, 8, 0);
+      silk.addColorStop(0, 'hsl(' + hue + ',72%,55%)');
+      silk.addColorStop(0.2, '#ffa552');
+      silk.addColorStop(0.5, '#fffbd2');
+      silk.addColorStop(0.8, '#ffc96b');
+      silk.addColorStop(1, 'hsl(' + hue + ',86%,60%)');
+      c.fillStyle = silk;
+      c.beginPath();
+      c.roundRect(-7, -18, 14, 17, 2);
+      c.fill();
+      c.fillStyle = '#673642';
+      c.fillRect(-10, -2, 20, 2);
+      c.fillStyle = '#fff3c9';
+      c.fillRect(-7, -18, 14, 1.3);
+      halo(c, 0, -9, 14 + breeze, 18, '#ffda8166');
+      c.restore();
+    }
   }
-  c.save();
-  c.translate(bx, by);
-  c.scale(s, s);
-  c.fillStyle = '#070b14';
-  c.beginPath();
-  c.moveTo(-34, -5);
-  c.quadraticCurveTo(-18, -1.5, 0, -1.2);
-  c.quadraticCurveTo(18, -1.5, 32, -4);
-  c.quadraticCurveTo(22, 4.5, 0, 5);
-  c.quadraticCurveTo(-22, 4.5, -34, -5);
-  c.closePath();
-  c.fill();
-  // Quiet seated silhouette
-  c.beginPath();
-  c.ellipse(2, -10, 6.5, 8.5, 0.08, 0, TAU);
-  c.fill();
-  c.beginPath();
-  c.arc(2.5, -19.5, 3.6, 0, TAU);
-  c.fill();
-  if (lanternOn) {
-    const lp = 0.88 + 0.12 * Math.sin(t * 2.9);
-    halo(c, -26, -8, 30 * lp, 27 * lp, 'rgba(255,170,70,0.64)');
-    disc(c, -26, -8, 1.8, '#fff6df');
-  }
-  c.restore();
   c.restore();
 }
 
@@ -652,7 +665,7 @@ function drawFlights(c, t, flights) {
 
 /** Restrained natural-light renderer for YUTORI's Living Sanctuary.
  * @param {Brush} c @param {number} w @param {number} h @param {number} time
- * @param {SkyState} sky @param {LivingSignals} _signals @param {HTMLElement[]} _orbs
+ * @param {SkyState} sky @param {LivingSignals} signals @param {HTMLElement[]} _orbs
  * @param {number} dust @param {number} depth @param {number} pulse
  * @param {CameraState} cam @param {WaterRipple[]} ripples @param {EvidenceFlight[]} flights @param {HealthArc|null} healthArc
  * @param {Array<{x:number,y:number}>} [guideTrail] @param {number} [_guideHue] @param {boolean} [guideFocused] */
@@ -662,7 +675,7 @@ export function landscape(
   h,
   time,
   sky,
-  _signals,
+  signals,
   _orbs,
   dust,
   depth,
@@ -681,7 +694,9 @@ export function landscape(
   const brightPhone = w < 600 && (phase === 'day' || phase === 'dawn');
   const line = h * ((brightPhone ? 0.71 : 0.74) - depth * 0.05) + cam.tiltY * 3;
   const sunX =
-    sky.sun && !sky.illustrative ? w * Math.max(0.1, Math.min(0.9, sky.sun.x)) : w * 0.22;
+    sky.sun && !sky.illustrative
+      ? w * Math.max(0.1, Math.min(0.9, sky.sun.x))
+      : w * (w < 600 ? 0.16 : 0.18);
   const sunY =
     phase === 'night'
       ? line + 45
@@ -740,7 +755,7 @@ export function landscape(
   drawNightSky(c, w, h, line, time, nightAlpha, cam);
   drawClouds(c, w, h, line, wind, phase);
 
-  if (cinema) {
+  if (cinema && phase !== 'day') {
     drawRingedPlanet(c, planetX, planetY, planetR, time);
   }
 
@@ -757,16 +772,17 @@ export function landscape(
   drawMoon(c, moonX, moonY, moonR, sky.illumination ?? 0.5, moonAlpha);
 
   if (phase !== 'night') {
-    const glow = phase === 'day' ? 'rgba(255,250,240,0.45)' : 'rgba(242,196,154,0.48)';
+    const glow = phase === 'day' ? '#fffaf094' : '#ffc4968a';
     halo(c, sunX, line, w * 0.48, h * 0.24, glow);
     halo(c, sunX, sunY, sunR * 5, sunR * 5, glow);
+    halo(c, sunX, sunY, sunR * 2, sunR * 2, '#fff6c8db');
     disc(c, sunX, sunY, sunR, '#fffbf0');
   }
 
   drawRealDayArc(c, w, line, healthArc);
   drawMountains(c, w, h, line, phase, cam);
   drawMist(c, w, line, wind, phase);
-  drawWater(c, w, h, line, water, sky, sunX, moonX, ripples, cam);
+  drawWater(c, w, h, line, water, sky, sunX, moonX, ripples, cam, signals);
   // Far shore windows and their rippled reflections.
   if (phase !== 'day') {
     for (let i = 1; i <= 54; i++) {

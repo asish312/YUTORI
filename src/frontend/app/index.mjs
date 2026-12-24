@@ -57,7 +57,11 @@ export function mount(transport, launchView = async () => '') {
   scope.type = 'date';
   scope.setAttribute('aria-label', 'Selected date');
   const identity = el('div', '', 'brand-identity');
-  identity.append(el('strong', 'YUTORI'), el('span', 'A universe that grows with you.', 'tagline'));
+  const title = el('strong', 'YUTORI');
+  const japanese = el('span', ' • ゆとり', 'kana');
+  japanese.lang = 'ja';
+  title.append(japanese);
+  identity.append(title, el('span', 'Personal Life Intelligence System', 'tagline'));
   const emblem = el('span', '', 'brand-orbit');
   emblem.append(glyph('orbit'));
   identity.append(mode);

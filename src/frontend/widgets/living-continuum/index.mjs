@@ -721,7 +721,7 @@ export function livingContinuum(
       : ''
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(' ·\u00a0');
   const storyWhisper = el('p', defaultStory, 'sanctuary-whisper');
   storyWhisper.setAttribute('aria-live', 'polite');
 
@@ -765,6 +765,11 @@ export function livingContinuum(
     if (!open) closePopover();
   }
   const greeting = el('span', '', 'welcome-script');
+  const name =
+    snapshot.mode === 'demo'
+      ? 'Mira'
+      : decodeURIComponent(document.getElementById('living-universe')?.dataset.greeting || '');
+  greeting.classList.toggle('long-name', Array.from(name).length > 9);
   function welcome(/** @type {SkyState} */ state) {
     const hour = Number(state.label.split(':')[0]);
     const line =
@@ -777,7 +782,8 @@ export function livingContinuum(
           : state.phase === 'dusk'
             ? 'Good evening'
             : 'Welcome back';
-    if (greeting.textContent !== line) greeting.textContent = line;
+    const personal = name ? line + ', ' + name : line;
+    if (greeting.textContent !== personal) greeting.textContent = personal;
   }
   welcome(sky);
   document.addEventListener(
@@ -798,6 +804,15 @@ export function livingContinuum(
     storyWhisper,
     exploreToggle
   );
+
+  const lakeKey = el(
+    'span',
+    signals.coverage.observed
+      ? 'One lantern per recorded activity'
+      : 'Record an activity to light a lantern',
+    'lake-key'
+  );
+  root.append(lakeKey);
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
   const orbField = el('div', '', 'sanctuary-orbs');
