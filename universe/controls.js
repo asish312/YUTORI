@@ -717,8 +717,8 @@ get('#open-day').onclick = () => {
   document.dispatchEvent(new CustomEvent('rewindday', { detail: day }));
 };
 get('#zen').onclick = () => setZen(true);
-quick.onclick = () => show(panel === routes ? null : routes);
-get('#moon').onclick = rewind.onclick = () => show(panel === album ? null : album);
+quick.onclick = () => { stay(); show(panel === routes ? null : routes); };
+get('#moon').onclick = rewind.onclick = () => { stay(); show(panel === album ? null : album); };
 dialog.oncancel = (e) => {
   e.preventDefault();
   if (!atlasHost.hidden) returnToOrbit();
