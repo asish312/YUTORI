@@ -188,6 +188,12 @@ function mountAtlas(element, back) {
       link($('action'), app);
     }
     $('info').style.setProperty('--d', 100 * (outer ? Math.log10(au) / 5 : au / 30.07) + '%');
+    const rail = $('chapter-rail');
+    if (rail) {
+      Array.from(rail.children).forEach((dot, j) => {
+        dot.setAttribute('aria-current', j === i ? 'true' : 'false');
+      });
+    }
     draw();
     if (!paused)
       $('info').animate(
@@ -324,6 +330,22 @@ function mountAtlas(element, back) {
       : 'Illustration · Sizes and spacing adjusted';
     $('near').setAttribute('aria-pressed', !outer);
     $('far').setAttribute('aria-pressed', outer);
+    const rail = $('chapter-rail');
+    if (rail) {
+      rail.innerHTML = '';
+      list().forEach(([name, , , , , app], i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = name;
+        dot.setAttribute('aria-label', 'Focus ' + name);
+        if (app !== undefined) {
+          dot.className = 'is-world';
+          dot.style.setProperty('--dot', ['#ffc567', '#79d3fa', '#f1c997'][app]);
+        }
+        dot.onclick = () => select(i);
+        rail.append(dot);
+      });
+    }
     layout();
     select(active);
   }
@@ -604,7 +626,21 @@ function mountAtlas(element, back) {
     },
     { passive: false }
   );
-  let startX;
+  let startX, lastWheelAt = 0;
+  $('space').addEventListener(
+    'wheel',
+    (e) => {
+      if (atlas.querySelector('dialog').open || e.ctrlKey || e.metaKey) return;
+      const dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(dy) < 18) return;
+      const now = Date.now();
+      if (now - lastWheelAt < 340) return;
+      lastWheelAt = now;
+      if (e.cancelable) e.preventDefault();
+      step(dy > 0 ? 1 : -1);
+    },
+    { passive: false }
+  );
   $('space').addEventListener(
     'touchstart',
     (e) => {

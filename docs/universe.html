@@ -27,13 +27,20 @@ footer{height:58px;color:#a2adc3;font-size:11px;gap:8px}footer button{font-size:
 @keyframes halo{from{opacity:.6}to{opacity:1;box-shadow:0 0 24px #ffdc8f80}}
 .brand{letter-spacing:.1em}
 #space{touch-action:pan-y}
+#chapter-rail{position:absolute;right:max(14px,2.2vw);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;padding:10px 7px;border-radius:999px;border:1px solid var(--line);background:#060b1888;backdrop-filter:blur(12px);z-index:4}
+#chapter-rail button{width:10px;height:10px;min-width:10px;min-height:10px;border-radius:50%;background:#ffffff30;transition:transform .24s ease,background-color .24s ease,box-shadow .24s ease;position:relative}
+#chapter-rail button:hover{background:#ffda94aa;transform:scale(1.3)}
+#chapter-rail button[aria-current="true"]{background:var(--dot,var(--gold));transform:scale(1.42);box-shadow:0 0 12px var(--dot,var(--gold))}
+#chapter-rail button.is-world:not([aria-current="true"]){background:color-mix(in srgb,var(--dot,var(--gold)) 55%,transparent)}
+@media(max-width:700px){#chapter-rail{display:none}}
+@media(prefers-reduced-motion:reduce){#chapter-rail button{transition:none!important}}
 </style>
 <div id="shell">
 <header><button class="brand" id="back" aria-label="Return to orbit"><svg viewBox="0 0 40 40" width="36" height="36" stroke="currentColor" fill="none"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="20" ry="6" transform="rotate(-34 20 20)"/><circle cx="20" cy="20" r="4" fill="currentColor"/><circle cx="14" cy="6.3" r="1.8" fill="currentColor"/></svg>← Orbit</button>
 <nav aria-label="Open a demo"><a data-link="0"><i style="--c:#ffc567"></i>YUTORI</a><a data-link="1"><i style="--c:#79d3fa"></i>Growing Together</a><a data-link="2"><i style="--c:#f1c997"></i>FINORA</a></nav>
 <div class="tools"><button id="motion" aria-label="Pause movement"></button><button aria-label="How to explore" data-help><svg width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.4"><circle cx="10" cy="10" r="8"/><path d="M10 9v6M10 5v2"/></svg></button></div></header>
 <div class="upper"><div><h1>Solar system</h1><small id="guide">Choose a world to see how long sunlight takes to reach it.</small></div><div class="switch"><button aria-pressed="true" id="near">Planets</button><button aria-pressed="false" id="far">Beyond Neptune</button></div></div>
-<main id="space" aria-label="Explore the solar system"><canvas id="dust"></canvas><canvas id="orbits" style="mask-image:linear-gradient(transparent,black 17% 79%,transparent 90%)"></canvas></main>
+<main id="space" aria-label="Explore the solar system"><canvas id="dust"></canvas><canvas id="orbits" style="mask-image:linear-gradient(transparent,black 17% 79%,transparent 90%)"></canvas><div id="chapter-rail" role="group" aria-label="Scroll chapter rail"></div></main>
 <section id="info" aria-label="Selected world"><div aria-live="polite"><div class="eyebrow" id="type"></div><h2 id="name"></h2><p id="fact"></p></div>
 <div><div class="fig"><div><small id="unit">Mean distance</small><b id="distance"></b></div><div><small>Sunlight travel time</small><b id="light"></b></div></div><div class="track" aria-hidden="true"><i></i></div>
 <div class="meta"><a id="science" target="_blank" rel="noopener noreferrer">NASA facts →</a><a id="action"></a><div class="arrows"><button id="prev" aria-label="Previous object">←</button><button id="next" aria-label="Next object">→</button></div></div></div></section>
@@ -1998,6 +2005,12 @@ function mountAtlas(element, back) {
       link($('action'), app);
     }
     $('info').style.setProperty('--d', 100 * (outer ? Math.log10(au) / 5 : au / 30.07) + '%');
+    const rail = $('chapter-rail');
+    if (rail) {
+      Array.from(rail.children).forEach((dot, j) => {
+        dot.setAttribute('aria-current', j === i ? 'true' : 'false');
+      });
+    }
     draw();
     if (!paused)
       $('info').animate(
@@ -2134,6 +2147,22 @@ function mountAtlas(element, back) {
       : 'Illustration · Sizes and spacing adjusted';
     $('near').setAttribute('aria-pressed', !outer);
     $('far').setAttribute('aria-pressed', outer);
+    const rail = $('chapter-rail');
+    if (rail) {
+      rail.innerHTML = '';
+      list().forEach(([name, , , , , app], i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.title = name;
+        dot.setAttribute('aria-label', 'Focus ' + name);
+        if (app !== undefined) {
+          dot.className = 'is-world';
+          dot.style.setProperty('--dot', ['#ffc567', '#79d3fa', '#f1c997'][app]);
+        }
+        dot.onclick = () => select(i);
+        rail.append(dot);
+      });
+    }
     layout();
     select(active);
   }
@@ -2414,7 +2443,21 @@ function mountAtlas(element, back) {
     },
     { passive: false }
   );
-  let startX;
+  let startX, lastWheelAt = 0;
+  $('space').addEventListener(
+    'wheel',
+    (e) => {
+      if (atlas.querySelector('dialog').open || e.ctrlKey || e.metaKey) return;
+      const dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(dy) < 18) return;
+      const now = Date.now();
+      if (now - lastWheelAt < 340) return;
+      lastWheelAt = now;
+      if (e.cancelable) e.preventDefault();
+      step(dy > 0 ? 1 : -1);
+    },
+    { passive: false }
+  );
   $('space').addEventListener(
     'touchstart',
     (e) => {
