@@ -14,6 +14,3 @@ This folder contains the source textures for the shared universe. The build embe
 The changing sunlight, axial tilt and ring shadows draw on NASA's [Earth](https://science.nasa.gov/earth/facts/), [Sun](https://science.nasa.gov/sun/facts/) and [Saturn](https://science.nasa.gov/saturn/facts/) fact sheets. The sky and orbital paths are artistically composed. FINORA’s ice bands and shadows are computed in the renderer.
 
 The Atlas also uses Mercury, Venus atmosphere, Mars, Jupiter, Uranus and Neptune from [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). These maps were resized, compressed to WebP, projected onto spheres and lit in the browser.
-
-
-The optional cinema demo uses an original AI-generated valley background in `docs/assets/valley.webp`. The browser draws sunlight, drifting particles and waterfall spray over the still landscape. The spiral and the converging orbits are artistic illustrations.

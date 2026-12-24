@@ -7,12 +7,12 @@ try {
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 820 } });
     const errors = [];
+    page.on('request', (req) => {
+      if (req.url().includes('valley.webp')) errors.push('Unexpected second landscape');
+    });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('https://**/*', (route) => route.abort());
     await page.route(url, (route) => route.fulfill({ path: 'docs/index.html' }));
-    await page.route('http://localhost/assets/valley.webp', (route) =>
-      route.fulfill({ path: 'docs/assets/valley.webp' })
-    );
     const now = Date.now();
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 5000);
@@ -27,9 +27,9 @@ try {
     );
     const layer = map.locator(':scope > canvas');
     const pictures = [];
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 30; i++) {
       await page.clock.fastForward(1000);
-      if ([4, 12, 20, 27].includes(i)) {
+      if ([4, 12, 20, 29].includes(i)) {
         pictures.push(
           await layer.evaluate((canvas) => {
             const ctx = canvas.getContext('2d');
@@ -42,10 +42,20 @@ try {
       }
     }
     assert.ok(
-      pictures[0] > 0 && pictures[1] > pictures[0] && pictures[2] > 0 && pictures[3] > 0.98
+      pictures[0] > 0 && pictures[1] > pictures[0] && pictures[2] > 0 && pictures[3] < 0.01
     );
     for (let i = 0; i < 4; i++) await page.clock.fastForward(1000);
     assert.equal(await map.isVisible(), false);
+    const water = () =>
+      page.locator('.continuum-light').evaluate((canvas) => {
+        const ctx = canvas.getContext('2d');
+        const pixels = ctx.getImageData(0, Math.floor(canvas.height * 0.84), canvas.width, 12).data;
+        return pixels.reduce((sum, v, index) => sum + v * (index % 31), 0);
+      });
+    const lake = await water();
+    assert.ok(lake > 0);
+    await page.clock.fastForward(380);
+    assert.notEqual(await water(), lake, 'The lake is moving after the film');
     await page.reload();
     await map.locator('#continue').evaluate((b) => b.click());
     assert.equal(await map.isVisible(), false);
@@ -54,7 +64,7 @@ try {
     assert.equal(await map.isVisible(), false);
     assert.deepEqual(errors, []);
     await page.close();
-    console.log(width, 'cinema, valley, skip, reduced motion passed');
+    console.log(width, 'cinema, direct lake reveal, skip, reduced motion passed');
   }
 } finally {
   await browser.close();

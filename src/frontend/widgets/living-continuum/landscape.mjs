@@ -1,3 +1,4 @@
+import { reflectLake, shoreline } from './lake.mjs';
 import { scatter, disc, halo } from './first-light.mjs';
 
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
@@ -371,14 +372,15 @@ function drawLife(c, w, h, line, t, phase, dust) {
       c.quadraticCurveTo(bx + span * 0.4, by - 2, bx + span, by + wing);
       c.stroke();
     }
-  } else if (phase === 'night' || phase === 'dusk') {
+  }
+  if (phase !== 'day') {
     // Faint warm-amber natural fireflies hovering softly above shoreline
-    const n = Math.round(11 * dust);
+    const n = Math.round(26 * dust);
     for (let i = 0; i < n; i++) {
       const fx = scatter(i * 11.7) * w + Math.sin(t * (0.42 + scatter(i) * 0.4) + i) * 22;
       const fy = line + (h - line) * (0.08 + scatter(i * 3.9) * 0.45) - ((t * 4 + i * 13) % 36);
       const glow = Math.pow(0.5 + 0.5 * Math.sin(t * (1.3 + scatter(i * 6.3)) + i * 4.1), 3);
-      halo(c, fx, fy, 8, 8, 'rgba(232,206,154,' + glow * 0.28 + ')');
+      halo(c, fx, fy, 12, 12, 'rgba(255,216,132,' + glow * 0.48 + ')');
       disc(c, fx, fy, 0.95, 'rgba(248,236,198,' + (0.25 + glow * 0.65) + ')');
     }
   }
@@ -393,43 +395,13 @@ function drawLife(c, w, h, line, t, phase, dust) {
 function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
   const phase = sky.phase;
   const lakeH = Math.max(1, h - line);
-  // Subtle atmospheric water tint (deep natural lake, zero saturated neon)
-  const wGrad = c.createLinearGradient(0, line, 0, h);
-  if (phase === 'day') {
-    wGrad.addColorStop(0, w < 600 ? 'rgba(48,86,120,0.60)' : 'rgba(92,126,154,0.42)');
-    wGrad.addColorStop(1, 'rgba(12,24,38,0.72)');
-  } else if (phase === 'dawn') {
-    wGrad.addColorStop(0, w < 600 ? 'rgba(96,83,90,0.51)' : 'rgba(138,118,114,0.34)');
-    wGrad.addColorStop(1, 'rgba(12,18,28,0.78)');
-  } else if (phase === 'dusk') {
-    wGrad.addColorStop(0, 'rgba(116,86,86,0.34)');
-    wGrad.addColorStop(1, 'rgba(9,13,24,0.82)');
-  } else {
-    wGrad.addColorStop(0, 'rgba(50,94,140,0.76)');
-    wGrad.addColorStop(1, 'rgba(2,9,24,0.92)');
-  }
-  c.fillStyle = wGrad;
-  c.fillRect(0, line, w, lakeH);
-
+  const colX = phase === 'night' ? moonX : sunX;
+  reflectLake(c, w, h, line, t, phase, colX, ripples);
   c.save();
   c.beginPath();
   c.rect(0, line, w, lakeH);
   c.clip();
 
-  if (phase === 'night' || phase === 'dusk') {
-    halo(c, w * 0.49, line, w * 0.33, lakeH * 0.78, 'rgba(248,144,112,.48)');
-    for (let j = 0; j < 115; j++) {
-      const d = scatter(j * 8.2) ** 2;
-      const x =
-        w * 0.49 + (scatter(j * 4.3) - 0.5) * w * (0.43 - 0.24 * d) + Math.sin(t * 0.65 + j) * 6;
-      const len = 3 + scatter(j * 1.8) * 16;
-      c.fillStyle =
-        'rgba(255,191,141,' + 0.19 * (1 - d) * (0.55 + 0.45 * Math.sin(t * 1.45 + j)) + ')';
-      c.fillRect(x, line + lakeH * d * 0.72, len, 0.9);
-    }
-  }
-  // Soft feathered moonlight / sunlight glow diffused organically over water (zero hard edges!)
-  const colX = phase === 'night' ? moonX : sunX;
   const colRgb =
     phase === 'night' ? '210,224,242' : phase === 'day' ? '234,244,252' : '242,202,162';
   halo(
@@ -449,43 +421,17 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
     'rgba(' + colRgb + ',' + (phase === 'night' ? 0.18 : 0.26) + ')'
   );
 
-  // Ultra-fine tapered organic wave crests (looks like real rippling glass water)
-  c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 42; i++) {
-    const d = Math.pow(scatter(i * 13.7), 1.6);
-    const wy = line + 3 + d * (lakeH - 6);
-    const drift = Math.sin(t * (0.48 + d * 0.4) + i * 2.3) * 18;
-    const isLightCol = i % 2 === 0;
-    const wx = isLightCol
-      ? colX + (scatter(i * 5.9) - 0.5) * (40 + d * 170) + drift * 0.4
-      : (((scatter(i * 7.1) * w + drift) % w) + w) % w;
-    const len = 10 + d * (36 + scatter(i * 3.1) * 44);
-    const alpha =
-      (isLightCol ? 0.16 : 0.045) * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 4.2)) * (0.4 + d * 0.6);
-    const lg = c.createLinearGradient(wx - len, wy, wx + len, wy);
-    lg.addColorStop(0, 'rgba(' + colRgb + ',0)');
-    lg.addColorStop(0.5, 'rgba(' + colRgb + ',' + alpha + ')');
-    lg.addColorStop(1, 'rgba(' + colRgb + ',0)');
-    c.strokeStyle = lg;
-    c.lineWidth = 0.75 + d * 0.85;
-    c.beginPath();
-    c.moveTo(wx - len, wy);
-    c.lineTo(wx + len, wy);
-    c.stroke();
-  }
-  c.globalCompositeOperation = 'source-over';
-
   // Interactive pointer / touch water ripples
   for (let i = ripples.length - 1; i >= 0; i--) {
     const rp = ripples[i];
     const age = t - rp.born;
     if (age < 0 || age > 2.2) continue;
     const p = age / 2.2;
-    const rr = 14 + p * 72;
+    const rr = 1 + age * 48;
     c.strokeStyle = 'rgba(218,228,242,' + (1 - p) * 0.24 + ')';
     c.lineWidth = 0.85 - p * 0.45;
     c.beginPath();
-    c.ellipse(rp.x, Math.max(line + 4, rp.y), rr, rr * 0.2, 0, 0, TAU);
+    c.ellipse(rp.x, Math.max(line + 4, rp.y), rr, rr * 0.25, 0, 0, TAU);
     c.stroke();
   }
 
@@ -511,11 +457,29 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
       const hue = domain.hue;
       halo(c, 0, -10, 38, 34, 'hsla(' + hue + ',97%,72%,.56)');
       halo(c, 0, 7, 13, 31, 'rgba(255,180,80,.48)');
-      for (let k = 1; k <= 15; k++) {
-        const wave = Math.sin(t * 1.9 + i + k * 1.25);
-        c.fillStyle = 'rgba(255,211,144,' + 0.64 * (1 - k / 16) + ')';
-        c.fillRect(wave * 3 - 5, k * 2, 9 + wave * 4, 1.3);
+      // Break each reflection into warm, tapered glints along moving crests.
+      const reflection = c.createLinearGradient(-10, 0, 10, 0);
+      reflection.addColorStop(0, 'rgba(255,165,65,0)');
+      reflection.addColorStop(0.5, '#ffe9ab');
+      reflection.addColorStop(1, 'rgba(255,165,65,0)');
+      c.fillStyle = reflection;
+      for (let k = 0; k < 42; k++) {
+        const z = k / 42;
+        const crest = Math.sin(t * 2.3 + i * 11 + z * 25 + Math.sin(z * 14 - t));
+        const offset = crest * (1 + 6 * z) + Math.sin(t * 1.6 + k * 2.74) * z * 4;
+        c.save();
+        c.translate(offset, 1 + z * 39);
+        c.scale(0.64 + 0.26 * crest + 0.48 * scatter(k + i * 2), 1);
+        c.globalAlpha = (1 - z) * (0.49 + 0.36 * Math.sin(k * 3.1 - t * 2 + crest));
+        c.fillRect(-10, 0, 20, 1.4);
+        c.restore();
       }
+      const ring = (t * 0.29 + i * 0.37) % 1;
+      c.strokeStyle = 'rgba(255,224,164,' + 0.29 * Math.sin(ring * Math.PI) + ')';
+      c.lineWidth = 0.77;
+      c.beginPath();
+      c.ellipse(0, 1, 12 + ring * 20, 2.6 + ring * 5, 0, 0, TAU);
+      c.stroke();
       c.rotate(breeze * 0.048);
       const silk = c.createLinearGradient(-8, 0, 8, 0);
       silk.addColorStop(0, 'hsl(' + hue + ',72%,55%)');
@@ -781,6 +745,7 @@ export function landscape(
 
   drawRealDayArc(c, w, line, healthArc);
   drawMountains(c, w, h, line, phase, cam);
+  shoreline(c, w, h, line, phase);
   drawMist(c, w, line, wind, phase);
   drawWater(c, w, h, line, water, sky, sunX, moonX, ripples, cam, signals);
   // Far shore windows and their rippled reflections.

@@ -7,8 +7,37 @@ function cinematicEntry(button, dialog, still, finish) {
   const soft = bloomMap.getContext('2d');
   layer.setAttribute('aria-hidden', 'true');
   const c = layer.getContext('2d');
-  const valley = new Image();
-  valley.src = 'assets/valley.webp';
+  // Sample a route once per visit. Retain the phase across viewport changes.
+  let route;
+  function centre(w, h, phase, radius) {
+    const u = Math.min(w, h);
+    return [
+      w / 2 + Math.min(w * 0.36, u * 0.49) * radius * cos(phase),
+      h / 2 + Math.min(h * 0.33, u * 0.48) * radius * sin(phase)
+    ];
+  }
+  function chooseRoute(model, w, h) {
+    const worlds = [...model.bodies, model.moon, ...model.satellites];
+    let best,
+      score = -Infinity;
+    // Prefer open sky for the first sweep before the planets begin to fall.
+    for (let i = 0; i < 32; i++) {
+      const phase = Math.random() * TAU;
+      const sweep = (Math.random() < 0.5 ? -1 : 1) * (0.87 + Math.random() * 0.74);
+      const radius = 0.77 + Math.random() * 0.19;
+      let clearance = Infinity;
+      for (let j = 0; j <= 8; j++) {
+        const [x, y] = centre(w, h, phase + (sweep * j) / 8, radius);
+        for (const p of worlds) clearance = Math.min(clearance, Math.hypot(x - p.x, y - p.y) - p.r);
+      }
+      if (clearance > score) {
+        best = { phase, sweep, radius };
+        score = clearance;
+      }
+      if (score > model.u * 0.072) break;
+    }
+    return best;
+  }
   const rng = random(658);
   const palette = [
     '255,184,104',
@@ -72,10 +101,10 @@ function cinematicEntry(button, dialog, still, finish) {
       finish();
       return true;
     }
-    if (age >= 28.4) {
+    if (age >= 26.7) {
       document.body.style.setProperty('--entry-copy', String(ease((age - 29.48) / 0.52)));
       revealToday();
-      dialog.style.opacity = String(1 - ease((age - 28.5) / 1.1));
+      dialog.style.opacity = String(1 - ease((age - 27) / 2.45));
     }
     return false;
   }
@@ -90,12 +119,13 @@ function cinematicEntry(button, dialog, still, finish) {
     c.setTransform(q, 0, 0, q, 0, 0);
     c.clearRect(0, 0, w, h);
     const u = model.u,
-      t = age;
+      t = (age * 25) / 28;
     const bloom = ease((t - 3) / 11),
       fall = ease((t - 14) / 10),
       end = ease((t - 21) / 4);
-    const x = w * 0.5 + Math.min(w * 0.257, u * 0.41) * (1 - 0.62 * fall - 0.28 * end),
-      y = h * (0.49 - 0.04 * fall);
+    route ??= chooseRoute(model, w, h);
+    const phase = route.phase + route.sweep * (t / 15 + fall * 0.28);
+    const [x, y] = centre(w, h, phase, route.radius * (1 - 0.62 * fall - 0.28 * end));
     const span = u * (0.22 + 0.92 * bloom + 0.28 * end);
     const core = u * (0.019 + 0.012 * bloom + 0.018 * fall) * (1 - end * 0.8);
     const turn = t * 0.086 + fall * 1.6 + end * 1.5;
@@ -207,45 +237,6 @@ function cinematicEntry(button, dialog, still, finish) {
       disc(c, p.x - x, p.y - y, p.r, 'black');
     }
     c.restore();
-    if (t > 22.8 && valley.naturalWidth) {
-      const reveal = ease((t - 22.8) / 2.7);
-      const scale = Math.max(w / valley.width, h / valley.height);
-      const dw = valley.width * scale,
-        dh = valley.height * scale;
-      c.save();
-      c.globalAlpha = reveal;
-      c.drawImage(valley, (w - dw) * 0.59, (h - dh) * 0.5, dw, dh);
-      c.globalCompositeOperation = 'lighter';
-      const sx = (w - dw) * 0.59 + dw * 0.704,
-        sy = (h - dh) * 0.5 + dh * 0.358;
-      c.globalAlpha = reveal * 0.46;
-      halo(c, sx, sy, u * 0.34, '255,207,121', 0.6 + 0.15 * sin(t));
-      // Short falling spray and wind-borne mist at the left cascade.
-      const lipX = (w - dw) * 0.59 + dw * 0.143,
-        lipY = (h - dh) * 0.5 + dh * 0.663;
-      if (lipX > -dw * 0.1)
-        for (let i = 0; i < 350; i++) {
-          const g = dust[i],
-            f = (g.r + t * 0.61 * g.speed) % 1;
-          const dx = lipX + dw * (g.offset * 0.047 + 0.037 * f);
-          const dy = lipY + dh * 0.27 * f * f;
-          c.globalAlpha = reveal * 0.29 * sin(Math.PI * f);
-          c.drawImage(lights[1], dx, dy, dw * 0.0025, dh * (0.005 + 0.034 * f));
-        }
-      for (let i = 0; i < 170; i++) {
-        const g = dust[i],
-          d = ((1 + g.size * 6) * u) / 780;
-        c.globalAlpha = reveal * (0.3 + 0.26 * sin(g.r * 80 + t));
-        c.drawImage(
-          lights[0],
-          w * g.r + sin(t + g.speed * 60) * 12,
-          h * ((g.path.brightness + 3 - t * 0.012 * g.speed) % 1),
-          2 * d,
-          2 * d
-        );
-      }
-      c.restore();
-    }
   }
   return { start, stop, advance, compose, diving: () => active, dive: finish, progress: () => 0 };
 }
