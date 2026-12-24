@@ -116,52 +116,35 @@ function discoveryPlanets(container, fact) {
     container.append(button);
     return button;
   });
-  // Keep touch targets clear of moving worlds, labels, the Moon and controls.
-  const offsets = discoveries.map(() => 0);
-  const lastPositions = [];
+  // Pure uninterrupted Keplerian ellipses — zero collision teleporting or rubber-band jumping.
   return (w, h, model, labels, spin, time) => {
     const occupied = [
-      ...model.bodies.map((p, i) => ({ ...p, r: Math.max(23, p.r * (i === 2 ? 2.2 : 1)) })),
-      { ...model.moon, r: 20 }
+      ...model.bodies.map((p, i) => ({ ...p, r: Math.max(20, p.r * (i === 2 ? 1.85 : 1)) })),
+      { ...model.moon, r: 16 }
     ];
     const positions = [];
     buttons.forEach((button, i) => {
       const [, , size, , orbit, phase] = discoveries[i];
-      const hit = Math.max(22, model.u * size * 1.09);
       const theta = phase + spin - (time * 0.012) / orbit;
-      let x, y;
-      for (let k = 0; k < 80; k++) {
-        const a = theta + offsets[i] + (k * TAU) / 80;
-        x = w * (0.5 + orbit * 0.46 * cos(a));
-        y = h * (0.5 + orbit * 0.435 * sin(a));
-        if (x < hit || x > w - hit || y < hit + 52 || y > h - hit - 48) continue;
-        if (occupied.some((p) => Math.hypot(x - p.x, y - p.y) < hit + p.r + 5)) continue;
-        if (labels.some((p) => Math.abs(x - p.x) < p.w / 2 + hit && Math.abs(y - p.y) < hit + 24))
-          continue;
-        offsets[i] = (offsets[i] + (k * TAU) / 80) % TAU;
-        break;
-      }
-      // Ease across a crowded conjunction instead of teleporting to a new slot.
-      const old = lastPositions[i];
-      let opacity = 1;
-      if (old && old.w === w && old.h === h && old.spin === spin && time > old.time) {
-        const distance = Math.hypot(x - old.x, y - old.y);
-        if (distance > 3) {
-          const f = 1 - Math.exp(-(time - old.time) * 6);
-          x = old.x + (x - old.x) * f;
-          y = old.y + (y - old.y) * f;
-        }
-      }
-      lastPositions[i] = { x, y, time, spin, w, h };
+      const x = w * (0.5 + orbit * 0.46 * cos(theta));
+      const y = h * (0.5 + orbit * 0.435 * sin(theta));
       const depth = (y / h - 0.5) * 2.2;
       const r = Math.max(7, model.u * size) * (1 + 0.075 * depth);
-      if (occupied.some((p) => Math.hypot(x - p.x, y - p.y) < r + p.r - 1)) opacity = 0.12;
+      // Softly dim only while passing behind a larger foreground world instead of jumping away.
+      let opacity = 1;
+      for (const p of occupied) {
+        const d = Math.hypot(x - p.x, y - p.y);
+        const edge = r + p.r;
+        if (d < edge + 8) {
+          const clear = clamp((d - p.r * 0.72) / (r + p.r * 0.28 + 8), 0, 1);
+          opacity = Math.min(opacity, 0.22 + 0.78 * clear * clear);
+        }
+      }
       const angle = Math.atan2(y - h / 2, x - w / 2);
       globes[i](time, angle, depth);
       positions.push({ button, x, y, r, depth });
-      occupied.push({ x, y, r: hit });
       button.style.cssText =
-        'left:' + x + 'px;top:' + y + 'px;--d:' + 2 * r + 'px;opacity:' + opacity;
+        'left:' + x.toFixed(2) + 'px;top:' + y.toFixed(2) + 'px;--d:' + (2 * r).toFixed(2) + 'px;opacity:' + opacity.toFixed(3);
     });
     const captions = labels.map((p) => ({ ...p, h: 46 }));
     for (const { button, x, y, r } of positions) {
