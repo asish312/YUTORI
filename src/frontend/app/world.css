@@ -1063,13 +1063,32 @@ main,
 }
 .memory-path {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .memory-path button {
   font-size: 14px;
-  margin: 8px 0;
+  margin: 4px 0;
+}
+.memory-path input[type='date'] {
+  width: auto;
+  min-width: 162px;
+  max-width: 210px;
+  min-height: 40px;
+  padding: 6px 14px;
+  margin: 4px 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(8, 13, 26, 0.56);
+  color: #f4eee2;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.memory-path input[type='date']:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 223, 169, 0.25);
 }
 .memory-path button[aria-pressed='true'] {
   border-color: var(--gold);
@@ -1157,8 +1176,8 @@ main,
 }
 :root[data-route='journal'] .backdrop:after {
   background:
-    linear-gradient(90deg, #010512f0, #010613b5 29%, transparent 54%),
-    linear-gradient(transparent 80%, #0004);
+    linear-gradient(90deg, rgba(2, 5, 16, 0.88) 0%, rgba(2, 5, 16, 0.58) 32%, transparent 58%),
+    linear-gradient(transparent 76%, rgba(2, 4, 10, 0.5));
 }
 :root:is([data-route='journal'], [data-route='life']) main > .page {
   margin-left: 0;
@@ -1185,6 +1204,10 @@ main,
   color: #ffe0ac;
   text-align: left;
   cursor: pointer;
+  list-style: none;
+}
+.tree-guide summary::-webkit-details-marker {
+  display: none;
 }
 .tree-guide summary::before {
   content: '✦';
@@ -1222,16 +1245,15 @@ main,
   :root:is([data-route='journal'], [data-route='life']) main > .page {
     margin-inline: auto;
     width: 100%;
+    max-width: 100%;
     margin-top: 0;
+    padding-inline: clamp(16px, 4vw, 32px);
     padding-top: min(58vw, 355px);
-    background: linear-gradient(transparent min(48vw, 330px), #02040cda min(73vw, 445px));
+    background: none;
   }
   :root[data-route='journal'] main > .page {
-    padding-top: clamp(285px, 69vw, 417px);
-    background: linear-gradient(
-      transparent clamp(236px, 58vw, 338px),
-      #01040bea clamp(320px, 80vw, 482px)
-    );
+    padding-top: clamp(220px, 56vw, 340px);
+    background: none;
   }
   :root[data-route='journal'] .backdrop .canopy-art {
     top: var(--bar);
@@ -1239,14 +1261,28 @@ main,
     background-position: 74% 40%;
   }
   :root[data-route='journal'] .backdrop:after {
-    background: transparent;
+    background: linear-gradient(
+      180deg,
+      rgba(2, 5, 14, 0.22) 0%,
+      rgba(2, 5, 14, 0.54) 36%,
+      rgba(2, 5, 14, 0.88) 64%,
+      rgba(2, 5, 14, 0.96) 100%
+    );
   }
   :root:is([data-route='life'], [data-route='journal']) .page h1 {
     font-size: clamp(33px, 7vw, 48px);
   }
   :root[data-route='life'] main > .page {
     padding-top: calc(min(71vw, 420px) + 47px);
-    background: linear-gradient(transparent min(75vw, 420px), #02040cf5 min(92vw, 550px));
+    background: none;
+  }
+  :root[data-route='life'] .backdrop:after {
+    background: linear-gradient(
+      180deg,
+      rgba(2, 4, 12, 0.14) 0%,
+      rgba(2, 4, 12, 0.72) 48%,
+      rgba(2, 4, 12, 0.94) 100%
+    );
   }
   :root[data-route='rhythm'] .observatory h1 {
     max-width: 75%;
@@ -4206,10 +4242,11 @@ select option {
 @media (max-width: 950px) {
   :root[data-route='life'] main > .page {
     padding-top: clamp(36px, 12vh, 120px);
-    background: linear-gradient(transparent, #040817dc 200px);
+    background: none;
   }
   :root[data-route='journal'] main > .page {
     padding-top: clamp(70px, 20vh, 190px);
+    background: none;
   }
   .sanctuary[data-expanded='true'] .sanctuary-stage {
     padding-top: calc(var(--bar) + 75px);

@@ -387,6 +387,126 @@ function drawLife(c, w, h, line, t, phase, dust) {
   c.restore();
 }
 
+/** Silhouetted wooden sailboat with billowing sail, lone sailor, rippling wake
+ * and soft reflection — gliding serenely from one side of the lake to the other.
+ * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} lakeH
+ * @param {number} t @param {string} phase @param {number} lightX */
+function drawShadowBoat(c, w, h, line, lakeH, t, phase, lightX) {
+  const cycle = (((t * 0.011 + 0.24) % 2) + 2) % 2;
+  const dir = cycle <= 1 ? 1 : -1;
+  const u = cycle <= 1 ? cycle : 2 - cycle;
+  const x = -0.06 * w + u * 1.12 * w;
+  const depth = 0.28 + Math.sin(u * Math.PI) * 0.08;
+  const y = line + lakeH * depth;
+  const scale = Math.max(0.68, Math.min(1.45, Math.min(w, h) / 680)) * (0.86 + depth * 0.55);
+  const bob = Math.sin(t * 1.05) * 1.5 * scale;
+  const rock = Math.sin(t * 0.78 + 0.5) * 0.026;
+  const fromLight = lightX >= x ? 1 : -1;
+  const rim =
+    phase === 'day'
+      ? 'rgba(255,252,240,0.45)'
+      : phase === 'night'
+        ? 'rgba(218,232,255,0.44)'
+        : 'rgba(255,210,162,0.48)';
+  const hullTone = phase === 'day' ? 'rgba(18,28,38,0.82)' : 'rgba(6,10,18,0.92)';
+
+  // Trailing gentle V-shaped wake shimmering across the surface.
+  c.save();
+  for (let i = 0; i < 8; i++) {
+    const f = i / 8;
+    const wx = x - dir * (22 + f * 76) * scale;
+    const spread = (3 + f * 15) * scale;
+    c.strokeStyle =
+      phase === 'night'
+        ? 'rgba(196,216,245,' + (1 - f) * 0.16 + ')'
+        : 'rgba(245,232,216,' + (1 - f) * 0.18 + ')';
+    c.lineWidth = Math.max(0.5, (1.1 - f * 0.6) * scale);
+    c.beginPath();
+    c.moveTo(wx, y + 3.5 * scale + Math.sin(t * 2.1 + i) * 0.8);
+    c.lineTo(wx - dir * 13 * scale, y + 3.5 * scale + spread * 0.36);
+    c.moveTo(wx, y + 3.5 * scale);
+    c.lineTo(wx - dir * 13 * scale, y + 3.5 * scale - spread * 0.15);
+    c.stroke();
+  }
+  c.restore();
+
+  /** @param {boolean} mirror */
+  function paintHull(mirror) {
+    c.save();
+    c.translate(x, y + bob);
+    c.rotate(mirror ? -rock : rock);
+    c.scale(dir * scale, mirror ? -scale * 0.78 : scale);
+    if (mirror) c.globalAlpha = 0.34;
+
+    // Graceful wooden hull silhouette.
+    c.fillStyle = hullTone;
+    c.beginPath();
+    c.moveTo(-29, -3);
+    c.quadraticCurveTo(-8, -0.5, 19, -5.5);
+    c.lineTo(27, -9);
+    c.quadraticCurveTo(23, 1.5, 16, 4.5);
+    c.lineTo(-21, 4.5);
+    c.quadraticCurveTo(-26, 2.5, -29, -3);
+    c.closePath();
+    c.fill();
+
+    // Slender mast & angled wooden boom.
+    c.strokeStyle = hullTone;
+    c.lineWidth = 1.7;
+    c.beginPath();
+    c.moveTo(4, -3);
+    c.lineTo(3, -43);
+    c.moveTo(4, -10);
+    c.lineTo(-17, -14);
+    c.stroke();
+
+    // Softly billowing gaff/triangular sail with subtle light transparency.
+    c.fillStyle =
+      phase === 'day'
+        ? 'rgba(30,44,58,0.68)'
+        : phase === 'night'
+          ? 'rgba(20,28,44,0.78)'
+          : 'rgba(28,24,36,0.78)';
+    c.beginPath();
+    c.moveTo(3, -41);
+    c.quadraticCurveTo(-13, -27, -17, -14);
+    c.quadraticCurveTo(-5, -10, 3, -10);
+    c.closePath();
+    c.fill();
+
+    // Soft rim light along the sail & gunwale facing the Moon/Sun.
+    if (!mirror) {
+      c.strokeStyle = rim;
+      c.lineWidth = 0.8;
+      c.beginPath();
+      if (fromLight * dir >= 0) {
+        c.moveTo(3, -41);
+        c.lineTo(3, -10);
+      } else {
+        c.moveTo(3, -41);
+        c.quadraticCurveTo(-13, -27, -17, -14);
+      }
+      c.moveTo(-27, -3);
+      c.quadraticCurveTo(-6, -0.5, 26, -8.5);
+      c.stroke();
+    }
+
+    // Quiet seated sailor silhouette at the helm.
+    c.fillStyle = hullTone;
+    c.beginPath();
+    c.ellipse(-16, -7.5, 2.8, 4.1, -0.1, 0, TAU);
+    c.fill();
+    c.beginPath();
+    c.arc(-16, -13, 2.2, 0, TAU);
+    c.fill();
+    c.restore();
+  }
+
+  // Soft wavy reflection clipped beneath the waterline.
+  paintHull(true);
+  paintHull(false);
+}
+
 /** Realistic calm lake water with smooth blended specular light (zero barcode fillRects!),
  * drifting activity lanterns and interactive touch ripples.
  * @param {LivingSignals} signals
@@ -401,6 +521,8 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
   c.beginPath();
   c.rect(0, line, w, lakeH);
   c.clip();
+
+  drawShadowBoat(c, w, h, line, lakeH, t, phase, colX);
 
   const colRgb =
     phase === 'night' ? '210,224,242' : phase === 'day' ? '234,244,252' : '242,202,162';

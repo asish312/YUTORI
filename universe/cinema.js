@@ -1,7 +1,7 @@
 // Opt-in storyboard for the public sandbox. Use the map's own scene clock,
 // world coordinates and texture renderer throughout the flight.
 function cinematicEntry(button, dialog, still, finish) {
-  const controls = [...dialog.querySelectorAll('#space, header, footer, #fact')];
+  const controls = [...dialog.querySelectorAll('#space, header, #fact')];
   const layer = buffer(1);
   const bloomMap = buffer(1);
   const soft = bloomMap.getContext('2d');
@@ -71,15 +71,25 @@ function cinematicEntry(button, dialog, still, finish) {
     return tile;
   });
   let age = 0,
+    shownSec = -1,
     active = false;
+  function updateLabel() {
+    const sec = Math.max(0, Math.ceil(30 - age));
+    if (sec !== shownSec) {
+      shownSec = sec;
+      button.textContent = sec > 0 ? 'Enter YUTORI · ' + sec + 's' : 'Enter YUTORI';
+    }
+  }
   function start() {
     if (still() || !c || !soft) return finish();
     active = true;
+    age = 0;
+    shownSec = -1;
     button.before(layer);
     dialog.setAttribute('data-diving', '');
     for (const node of controls) node.inert = true;
     button.hidden = false;
-    button.textContent = 'Skip';
+    updateLabel();
     button.onclick = finish;
     refresh();
   }
@@ -101,6 +111,7 @@ function cinematicEntry(button, dialog, still, finish) {
       finish();
       return true;
     }
+    updateLabel();
     if (age >= 26.7) {
       document.body.style.setProperty('--entry-copy', String(ease((age - 29.48) / 0.52)));
       revealToday();

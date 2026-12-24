@@ -85,14 +85,16 @@ function rotatingWorld(globe, index, colour) {
       if (!data[k + 3]) continue;
       const z = normals[i + 2],
         light = lx * normals[i] + ly * normals[i + 1] + z * (0.44 - 0.2 * depth);
-      const gain = 0.073 + 1.14 * sqrt(Math.max(0, light));
-      const limb = pow(1 - z, 3) * Math.max(0.06, light) * 85;
+      const day = ease((light + 0.14) / 1.12);
+      const gain = 0.065 + 1.08 * pow(day, 0.78);
+      const limb = pow(1 - z, 2.8) * (0.04 + 0.96 * day) * 62;
       const u = normals[i + 3] + shift,
         base = Math.floor(u);
       const a = (normals[i + 4] + (base & 511)) * 4,
         b = (normals[i + 4] + ((base + 1) & 511)) * 4;
       for (let j = 0; j < 3; j++)
         data[k + j] = (map[a + j] + (u - base) * (map[b + j] - map[a + j])) * gain + limb;
+      data[k + 3] = clamp(z * size * 0.45, 0, 1) * 255;
     }
     ctx.putImageData(frame, 0, 0);
   };
@@ -106,7 +108,7 @@ function discoveryPlanets(container, fact) {
     button.setAttribute('aria-label', name + ' · Space fact');
     button.onclick = () =>
       fact(name, note, 'https://science.nasa.gov/' + name.toLowerCase() + '/facts/');
-    const globe = buffer([56, 72, 72, 144, 96, 96][i]);
+    const globe = buffer([96, 128, 128, 192, 144, 144][i]);
     globes.push(rotatingWorld(globe, i, color));
     const caption = document.createElement('span');
     caption.textContent = name;

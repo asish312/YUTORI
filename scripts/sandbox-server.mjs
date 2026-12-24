@@ -42,7 +42,10 @@ const SANDBOX_HUD = `
     font: 500 10.5px/1.1 system-ui, -apple-system, sans-serif; color: #eef4ff;
   }
   body:has(#primary-navigation:not([hidden])) #yt-sb,
-  html:not([data-route="today"]) #yt-sb { bottom: calc(106px + env(safe-area-inset-bottom)); }
+  html:not([data-route="today"]) #yt-sb {
+    left: 50%; transform: translateX(-50%);
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
   #yt-sb[data-folded] button:not(.sb-tag){display:none}
   #yt-sb .sb-tag{position:sticky;left:0;background:#111827;}
   #yt-sb-panel:not([hidden]) {bottom:calc(166px + env(safe-area-inset-bottom));max-height:calc(100dvh - 188px)}

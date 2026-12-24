@@ -96,7 +96,7 @@ const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
 let requested = false;
-const cinema = typeof cinematicEntry === 'function' && new URLSearchParams(location.search).get('view') === 'cinema';
+const cinema = typeof cinematicEntry === 'function' && !['today','classic','atlas'].includes(new URLSearchParams(location.search).get('view') || '');
 const portal = (cinema ? cinematicEntry : entryPortal)(resume, dialog, () => still(), leave);
 function stay() {
   if (resume.hidden) return;

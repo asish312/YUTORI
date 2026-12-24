@@ -144,9 +144,13 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
 #continue{min-height:42px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
 #continue:hover{color:#ffdfaa;text-shadow:0 0 10px #ffcd8399}
 dialog[data-diving]::backdrop{background:transparent}
-dialog[data-diving] :is(header,footer,#fact,#worlds,#planets span,#moon){opacity:0!important;transition:opacity .58s ease}
-dialog[data-diving] #continue{background:transparent;border-color:transparent;opacity:.52}
-dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{opacity:1}
+dialog[data-diving] :is(header,#fact,#worlds,#planets span,#moon){opacity:0!important;transition:opacity .58s ease}
+dialog[data-diving] footer{opacity:.78;transition:opacity .25s ease}
+dialog[data-diving] footer:hover,dialog[data-diving] footer:focus-within{opacity:1}
+@keyframes ytEnterGlow{0%,100%{opacity:.78;text-shadow:0 0 8px rgba(255,214,148,.22)}50%{opacity:1;text-shadow:0 0 16px rgba(255,214,148,.62)}}
+dialog[data-diving] #continue{background:rgba(10,16,32,.42);border:1px solid rgba(255,220,164,.24);border-radius:999px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#e6eefc;opacity:.92;animation:ytEnterGlow 2.8s ease-in-out infinite;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{opacity:1;background:rgba(24,36,64,.62);border-color:rgba(255,220,164,.52);transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){dialog[data-diving] #continue{animation:none}}
 @media(min-width:641px) and (max-width:720px){footer{left:3%;transform:none}}
 #planets button span{position:absolute;top:calc(50% + var(--d)/2 + 6px);left:50%;transform:translateX(-50%);font:500 11px/1.2 system-ui;letter-spacing:.05em;color:#dee7ff;text-shadow:0 1px 4px #000,0 0 6px black;pointer-events:none}
 #planets button[data-above] span{top:auto;bottom:calc(50% + var(--d)/2 + 6px)}
@@ -1617,14 +1621,16 @@ function rotatingWorld(globe, index, colour) {
       if (!data[k + 3]) continue;
       const z = normals[i + 2],
         light = lx * normals[i] + ly * normals[i + 1] + z * (0.44 - 0.2 * depth);
-      const gain = 0.073 + 1.14 * sqrt(Math.max(0, light));
-      const limb = pow(1 - z, 3) * Math.max(0.06, light) * 85;
+      const day = ease((light + 0.14) / 1.12);
+      const gain = 0.065 + 1.08 * pow(day, 0.78);
+      const limb = pow(1 - z, 2.8) * (0.04 + 0.96 * day) * 62;
       const u = normals[i + 3] + shift,
         base = Math.floor(u);
       const a = (normals[i + 4] + (base & 511)) * 4,
         b = (normals[i + 4] + ((base + 1) & 511)) * 4;
       for (let j = 0; j < 3; j++)
         data[k + j] = (map[a + j] + (u - base) * (map[b + j] - map[a + j])) * gain + limb;
+      data[k + 3] = clamp(z * size * 0.45, 0, 1) * 255;
     }
     ctx.putImageData(frame, 0, 0);
   };
@@ -1638,7 +1644,7 @@ function discoveryPlanets(container, fact) {
     button.setAttribute('aria-label', name + ' · Space fact');
     button.onclick = () =>
       fact(name, note, 'https://science.nasa.gov/' + name.toLowerCase() + '/facts/');
-    const globe = buffer([56, 72, 72, 144, 96, 96][i]);
+    const globe = buffer([96, 128, 128, 192, 144, 144][i]);
     globes.push(rotatingWorld(globe, i, color));
     const caption = document.createElement('span');
     caption.textContent = name;
@@ -2645,7 +2651,7 @@ const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
 let requested = false;
-const cinema = typeof cinematicEntry === 'function' && new URLSearchParams(location.search).get('view') === 'cinema';
+const cinema = typeof cinematicEntry === 'function' && !['today','classic','atlas'].includes(new URLSearchParams(location.search).get('view') || '');
 const portal = (cinema ? cinematicEntry : entryPortal)(resume, dialog, () => still(), leave);
 function stay() {
   if (resume.hidden) return;
