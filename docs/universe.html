@@ -2847,9 +2847,16 @@ const demo =
   !!window.GT_DEMO_STORAGE ||
   !!window.FINORA_DEMO_STORAGE;
 const publicDemo = demo && location.origin === 'https://asish312.github.io';
+const demoDefaults = {
+  yutori: 'https://asish312.github.io/YUTORI/?view=today',
+  family: 'https://asish312.github.io/GrowingTogether/',
+  finora: 'https://finora.hello-ishavipanda.workers.dev/'
+};
 const previewRoutes = publicDemo
   ? { yutori: '/YUTORI/?view=today', family: '/GrowingTogether/', finora: '/FINORA-Living-World/' }
-  : { yutori: '/yutori/?view=today', family: '/family/', finora: '/finora/' };
+  : preview
+    ? { yutori: '/yutori/?view=today', family: '/family/', finora: '/finora/' }
+    : demoDefaults;
 const storage = () => (demo ? window.sessionStorage : window.localStorage);
 
 const read = (key, fallback) => {
@@ -3441,14 +3448,11 @@ function updateLinks() {
       const key = keys[i];
       if (key === here && !standalone) item.setAttribute('aria-current', 'page');
       item.href =
-        (preview || publicDemo) && options[key] === defaults[key]
+        (preview || demo) && options[key] === defaults[key]
           ? previewRoutes[key]
           : options[key];
-      if (
-        key === 'yutori' &&
-        (key !== here || standalone)
-      ) {
-        const dest = new URL(item.href);
+      if (key === 'yutori' && (key !== here || standalone)) {
+        const dest = new URL(item.href, location.href);
         if (!dest.searchParams.has('view')) dest.searchParams.set('view', 'today');
         item.href = dest.href;
       }
@@ -3702,7 +3706,7 @@ if (trigger) {
       iterations: Infinity
     });
 }
-if (publicDemo)
+if (demo && !preview)
   get('form small').textContent =
     'Default links open the public demos. Overrides apply to this tab.';
 

@@ -30,9 +30,9 @@ function doGet(e) {
           ? 'This Google account does not have access to this world.'
           : 'This private YUTORI workspace is restricted to its owner.',
       code,
-      fallbackUrl: 'https://yutori.hello-ishavipanda.workers.dev/',
+      fallbackUrl: 'https://asish312.github.io/YUTORI/',
       accent: '#FFE1A4',
-      buttonLabel: 'Continue to YUTORI'
+      buttonLabel: 'Open public YUTORI demo'
     });
   }
   if (props.getProperty('STAGING_ONLY') !== 'TRUE') throw Error('This build is staging-only.');

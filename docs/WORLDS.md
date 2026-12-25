@@ -48,6 +48,90 @@ Use **Settings → World links** or **Universe settings** on the map to override
 
 The Workers currently redirect to Google Apps Script. Share the Worker URLs or point branded domains at those Workers. Google controls the final address during sign-in and after a redirect. Keeping a branded address in the bar throughout would require a separate hosted frontend and an authenticated API. The current UI relies on Apps Script's HTML service and google.script.run.
 
+## Scalable access: private app vs. public demo (no redirect loops)
+
+Because personal `@gmail.com` accounts on Apps Script cannot reliably identify non-owner visitors under **Execute as: Me** (Google returns a blank email) and **Execute as: User accessing** forces an unverified Google Sheets OAuth prompt, keep **two clean layers**:
+
+| App | Private Apps Script entry (owner / allowed) | Public-facing demo (everyone, zero login) |
+| --- | --- | --- |
+| FINORA | `https://finora-living-world.hello-ishavipanda.workers.dev/` → private `/exec` | `https://finora.hello-ishavipanda.workers.dev/` *(and `https://asish312.github.io/FINORA-Living-World/`)* |
+| YUTORI | `https://yutori.hello-ishavipanda.workers.dev/` → private `/exec` | `https://asish312.github.io/YUTORI/` |
+| GrowingTogether | `https://growingtogether.hello-ishavipanda.workers.dev/` → private `/exec` | `https://asish312.github.io/GrowingTogether/` |
+
+> **Loop warning:** Never set `UNAUTH_REDIRECT_URL` in an Apps Script project to the same Cloudflare Worker URL that redirects *into* that Apps Script `/exec` URL. Always point `UNAUTH_REDIRECT_URL` at a **static public demo** URL.
+
+### Recommended Cloudflare Worker + Access router
+
+For a single URL (like `https://finora-living-world.hello-ishavipanda.workers.dev/`) that opens the private app for allowed emails and immediately sends everyone else to the public demo (real HTTP `302`, zero click, zero OAuth Sheet warning):
+
+1. Keep each Apps Script deployment at **Who has access: Only myself** (or Workspace-restricted) for private data safety.
+2. In **Cloudflare Zero Trust → Access → Applications**, create a free Self-Hosted app for `/owner` (e.g. `finora-living-world.hello-ishavipanda.workers.dev/owner`) allowing only your approved email(s) via Google login or Email OTP.
+3. Set Worker env vars (Secrets/Vars): `PRIVATE_EXEC_URL`, `PUBLIC_DEMO_URL`, `ALLOWED_EMAILS` (comma-separated, lowercase), `ACCESS_TEAM_DOMAIN` (e.g. `https://yourteam.cloudflareaccess.com`), and `ACCESS_AUD`.
+4. Verify the Access JWT signature via JWKS (never trust unsigned headers or plain-decoded tokens):
+
+```js
+let jwksCache = { expires: 0, keys: [] };
+
+function getCookie(req, name) {
+  const raw = req.headers.get('Cookie') || '';
+  for (const part of raw.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(v.join('='));
+  }
+  return '';
+}
+
+function b64urlToBytes(s) {
+  const pad = s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=');
+  return Uint8Array.from(atob(pad), (c) => c.charCodeAt(0));
+}
+
+async function getJwks(teamDomain) {
+  if (Date.now() < jwksCache.expires && jwksCache.keys.length) return jwksCache.keys;
+  const res = await fetch(`${teamDomain.replace(/\/+$/, '')}/cdn-cgi/access/certs`);
+  if (!res.ok) return [];
+  const { keys = [] } = await res.json();
+  jwksCache = { expires: Date.now() + 3600_000, keys };
+  return keys;
+}
+
+async function verifiedEmail(req, env) {
+  const token = req.headers.get('Cf-Access-Jwt-Assertion') || getCookie(req, 'CF_Authorization');
+  if (!token) return '';
+  const parts = token.split('.');
+  if (parts.length !== 3) return '';
+  const header = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0])));
+  const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1])));
+  const iss = env.ACCESS_TEAM_DOMAIN.replace(/\/+$/, '');
+  const now = Math.floor(Date.now() / 1000);
+  const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  if (payload.iss !== iss || !aud.includes(env.ACCESS_AUD) || !payload.exp || payload.exp <= now) return '';
+  const jwk = (await getJwks(iss)).find((k) => k.kid === header.kid && k.kty === 'RSA');
+  if (!jwk) return '';
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    b64urlToBytes(parts[2]),
+    new TextEncoder().encode(`${parts[0]}.${parts[1]}`)
+  );
+  return ok ? String(payload.email || '').trim().toLowerCase() : '';
+}
+
+export default {
+  async fetch(req, env) {
+    const allowed = String(env.ALLOWED_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    try {
+      const email = await verifiedEmail(req, env);
+      if (email && allowed.includes(email)) return Response.redirect(env.PRIVATE_EXEC_URL, 302);
+    } catch (_) {}
+    return Response.redirect(env.PUBLIC_DEMO_URL, 302);
+  }
+};
+```
+
+For YUTORI and GrowingTogether, keep public visitors on the static synthetic demos (zero real spreadsheet data can leak) rather than loading a private workbook and hiding fields in the browser. For trusted multi-user access to the live workbook, either use a Google Workspace domain or a future hosted frontend backed by an authenticated API.
+
 ## Optional owner-only date sync
 
 This feature starts disabled. Navigation works independently. The source workbooks stay separate. To share dates across projects, the owner can install the small [Apps Script library](../universe/bridge/Code.gs) in a private, standalone Apps Script project. Do not deploy the library as a web app.

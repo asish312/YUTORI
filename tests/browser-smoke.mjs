@@ -225,7 +225,7 @@ try {
   assert.equal(await links.nth(2).getAttribute('target'), '_self');
   assert.equal(
     await links.nth(2).getAttribute('href'),
-    'https://finora-living-world.hello-ishavipanda.workers.dev/'
+    'https://finora.hello-ishavipanda.workers.dev/'
   );
   await links.first().tap();
   await galaxy.waitFor({ state: 'hidden' });
