@@ -88,44 +88,48 @@ export function todayPage(
       )
     );
   }
+  const openDue = snapshot.tasks.filter((t) => t.status === 'OPEN').length;
   const overview = el('details', '', 'daily-detail panel overview');
-  overview.append(el('summary', 'Your focus'), brief);
+  overview.append(el('summary', 'Your focus · ' + openDue + ' open'), brief);
   if (summary) overview.append(summary);
-  const memories = el('section', '', 'canopy-path');
-  const patterns = el('section', '', 'patterns-path');
-  memories.append(
-    el('h2', formatDay(snapshot.day, { month: 'long', day: 'numeric', year: 'numeric' }))
+  const memories = el('details', '', 'panel daily-detail canopy-path');
+  const textEvents = snapshot.events.filter(
+    (event) => snapshot.activities.find((a) => a.id === event.activity)?.type === 'TEXT'
   );
-  for (const event of snapshot.events) {
-    const a = snapshot.activities.find((a) => a.id === event.activity);
-    if (a?.type === 'TEXT') memories.append(el('p', String(event.value)));
-  }
-  memories.append(button('Browse journal', journal));
-  patterns.append(el('h2', 'Life patterns'), button('Compare recorded days', explore));
-  review.append(intro, memories, patterns);
+  memories.append(
+    el(
+      'summary',
+      formatDay(snapshot.day, { month: 'short', day: 'numeric' }) +
+        ' · Reflections · ' +
+        textEvents.length
+    )
+  );
+  for (const event of textEvents) memories.append(el('p', String(event.value)));
+  memories.append(button('Open Journal', journal));
+  review.append(intro, memories);
   const guide = snapshot.guide;
   if (guide) {
-    const card = el('section', '', 'practice');
-    card.append(
-      el('span', (guide.ai ? '✦ AI Coach · ' : 'Deterministic · ') + guide.why, 'eyebrow')
-    );
+    const card = el('details', '', 'panel daily-detail practice');
+    card.append(el('summary', (guide.ai ? '✦ AI Coach' : 'Daily read') + ' · ' + guide.why));
     if (guide.goal) card.append(el('h2', guide.goal));
     card.append(el('p', guide.action));
-    const rules = el('details');
-    rules.append(el('summary', 'Coaching principles'));
-    for (const rule of guide.principles) rules.append(el('p', rule, 'sub'));
     if (guide.activity && snapshot.writesEnabled)
       card.append(button('Take this challenge', () => capture(guide.activity), 'primary'));
-    card.append(rules);
     review.append(card);
   }
   review.append(overview);
   page.append(opening, review);
 
+  const recordedCount = snapshot.activities.filter(
+    (a) => a.quick && (applicable(a, snapshot.day) || a.count > 0) && a.count > 0
+  ).length;
+  const quickTotal = snapshot.activities.filter(
+    (a) => a.quick && (applicable(a, snapshot.day) || a.count > 0)
+  ).length;
   const section = el('details', '', 'panel daily-detail daily-observations');
 
   section.append(
-    el('summary', 'Daily observations'),
+    el('summary', 'Daily observations · ' + recordedCount + '/' + quickTotal),
     el('p', 'Capture what actually happened.', 'sub')
   );
   const grid = el('div', '', 'metrics');
@@ -155,7 +159,7 @@ export function todayPage(
   review.append(section);
   const history = el('details', '', 'panel history-panel daily-detail');
   history.append(
-    el('summary', 'Recent records', 'detail-title'),
+    el('summary', 'Recent records · ' + snapshot.events.length, 'detail-title'),
     el('p', 'Recorded values only. Daily totals are not a time-of-day timeline.', 'sub')
   );
   const filter = el('select'),

@@ -157,17 +157,33 @@ function mountProceduralField(
          vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.05;
          float t = uTime * 0.024;
 
-         // Sacred sapphire-obsidian cosmic base
-         vec3 abyss = vec3(0.010, 0.022, 0.058);
-         vec3 sapphire = vec3(0.032, 0.088, 0.215);
-         vec3 cyanGlow = vec3(0.14, 0.58, 0.92);
-         vec3 goldDust = vec3(0.96, 0.78, 0.42);
+         // Automatic palette driven by BOTH local sky clock AND real recorded signals
+         vec3 nightAbyss = vec3(0.008, 0.018, 0.052);
+         vec3 nightCore  = vec3(0.028, 0.082, 0.215);
+         vec3 dawnAbyss  = vec3(0.032, 0.024, 0.072);
+         vec3 dawnCore   = vec3(0.245, 0.135, 0.235);
+         vec3 dayAbyss   = vec3(0.018, 0.055, 0.135);
+         vec3 dayCore    = vec3(0.072, 0.210, 0.395);
+         vec3 duskAbyss  = vec3(0.028, 0.020, 0.068);
+         vec3 duskCore   = vec3(0.215, 0.095, 0.215);
 
-         vec2 center = s - vec2(0.0, -0.52 + uScroll * 0.28);
+         vec3 abyss = mix(nightAbyss, dayAbyss, smoothstep(0.15, 0.85, uDaylight));
+         abyss = mix(abyss, dawnAbyss, uDawn * 0.85);
+         abyss = mix(abyss, duskAbyss, uDusk * 0.85);
+
+         vec3 coreCol = mix(nightCore, dayCore, smoothstep(0.15, 0.85, uDaylight));
+         coreCol = mix(coreCol, dawnCore, uDawn * 0.88);
+         coreCol = mix(coreCol, duskCore, uDusk * 0.88);
+
+         // Accent glow shifts with both sky phase and real daily rhythm intensity
+         vec3 cyanGlow = mix(vec3(0.12, 0.56, 0.92), vec3(0.26, 0.72, 0.98), uDaylight * 0.65);
+         vec3 goldDust = mix(vec3(0.96, 0.76, 0.40), vec3(1.0, 0.68, 0.52), max(uDawn, uDusk) * 0.72);
+
+         vec2 center = s - vec2(0.0, -0.22 + uScroll * 0.22);
          float coreR = length(center);
          float upperR = length(s - vec2(0.0, 0.25));
 
-         vec3 col = mix(sapphire, abyss, smoothstep(0.0, 1.45, coreR));
+         vec3 col = mix(coreCol, abyss, smoothstep(0.0, 1.5, coreR));
 
          // Domain-warped cosmic stardust nebula currents
          float w1 = fbm(s * 1.35 + vec2(t * 0.75, -t * 0.42));
@@ -175,14 +191,14 @@ function mountProceduralField(
          float wisps = pow(smoothstep(0.32, 0.88, w2), 1.65);
          float goldRibbon = pow(smoothstep(0.46, 0.92, w1 * 0.6 + w2 * 0.5), 2.1);
 
-         col += cyanGlow * wisps * (0.24 + 0.08 * uHydration) * (1.0 - smoothstep(0.2, 1.8, upperR) * 0.45);
-         col += goldDust * goldRibbon * (0.20 + 0.06 * uNourish) * exp(-coreR * coreR * 0.62);
+         col += cyanGlow * wisps * (0.20 + 0.14 * uHydration) * (1.0 - smoothstep(0.2, 1.8, upperR) * 0.45);
+         col += goldDust * goldRibbon * (0.16 + 0.14 * uNourish) * exp(-coreR * coreR * 0.62);
 
-         // Warm breathing bioluminescent heart beneath the Living Lotus
-         float heart = exp(-coreR * coreR * 2.4);
-         float haloBloom = exp(-coreR * coreR * 0.75);
-         col += mix(cyanGlow, goldDust, 0.48) * heart * (0.36 + uSleep * 0.08);
-         col += vec3(0.08, 0.26, 0.56) * haloBloom * 0.42;
+         // Warm breathing bioluminescent heart behind the Living Lotus
+         float heart = exp(-coreR * coreR * 2.1);
+         float haloBloom = exp(-coreR * coreR * 0.72);
+         col += mix(cyanGlow, goldDust, 0.48) * heart * (0.32 + uSleep * 0.16);
+         col += coreCol * haloBloom * 0.65;
 
          // Ripple shockwave on capture / lotus interaction
          float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.8) * 5.2, 2.0)) * uPulse * 0.30;
