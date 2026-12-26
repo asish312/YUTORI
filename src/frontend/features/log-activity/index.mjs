@@ -194,9 +194,11 @@ export function captureForm(activity, date, today, onSave, initial) {
     }
     save.disabled = true;
   }
+  const header = el('div', '', 'entry-top-date');
+  header.append(options);
   const footer = el('div', '', 'entry-footer');
-  footer.append(options, save);
-  form.append(controls, footer);
+  footer.append(save);
+  form.append(header, controls, footer);
   const requestId =
     crypto.randomUUID?.() || 'web-' + Date.now() + '-' + Math.random().toString(36).slice(2);
   /** @type {CaptureDraft|null} */ let submitted = null;

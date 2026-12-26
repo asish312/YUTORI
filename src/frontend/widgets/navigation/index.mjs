@@ -1,22 +1,22 @@
 import { el, button, glyph } from '../../shared/ui/index.mjs';
 import { shiftDay, formatDay } from '../../shared/presentation/index.mjs';
 export const destinations = [
-  { id: 'today', label: 'Today', icon: 'sun', hint: 'Your living day' },
+  { id: 'today', label: 'Today', icon: 'sun', hint: 'Your living sanctuary' },
+  { id: 'journey', label: 'Journey', icon: 'compass', hint: 'Roadmap & impact' },
   { id: 'life', label: 'Life Desk', icon: 'tasks', hint: 'Commitments' },
-  { id: 'rhythm', label: 'Life Patterns', icon: 'chart', hint: 'Patterns and evidence' },
-  { id: 'journal', label: 'Journal', icon: 'book', hint: 'Space to reflect' },
+  { id: 'rhythm', label: 'Patterns', icon: 'chart', hint: 'Trends & evidence' },
+  { id: 'journal', label: 'Journal', icon: 'book', hint: 'Listening presence' },
   { id: 'settings', label: 'Settings', icon: 'settings', hint: 'Your preferences' }
 ];
 /** @param {HTMLElement} nav @param {string} active @param {boolean} busy @param {(id:string)=>void} navigate */
 export function renderNav(nav, active, busy, navigate) {
-  const visible = destinations.filter((item) => item.id !== 'settings');
   nav.replaceChildren(
-    ...visible.map((item) => {
+    ...destinations.map((item) => {
       const b = button('', () => navigate(item.id), 'nav-link');
       b.append(glyph(item.icon), el('span', item.label));
       b.disabled = busy;
       b.setAttribute('aria-current', item.id === active ? 'page' : 'false');
-      b.title = item.label;
+      b.title = item.hint;
       b.setAttribute('aria-label', item.label);
       return b;
     })

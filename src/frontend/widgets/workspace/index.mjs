@@ -51,6 +51,24 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
     })),
     ...(adding
       ? []
+      : snapshot.events.map((e) => {
+          const def = snapshot.activities.find((a) => a.id === e.activity);
+          const name = def?.name || e.activity;
+          const summary =
+            def?.type === 'TEXT'
+              ? String(e.value).slice(0, 72)
+              : name + ' · ' + formatValue(e.value, e.unit);
+          return {
+            label: summary,
+            kind: 'Recorded · ' + formatDay(snapshot.day, { month: 'short', day: 'numeric' }),
+            aliases: name + ' ' + String(e.value) + ' ' + e.source + ' log record',
+            icon: def?.type === 'TEXT' ? 'book' : 'pulse',
+            action: () =>
+              def?.type === 'TEXT' ? navigate('journal') : navigate('rhythm', e.activity)
+          };
+        })),
+    ...(adding
+      ? []
       : snapshot.activities
           .filter((a) => a.type === 'NUMBER')
           .map((a) => ({
@@ -128,10 +146,15 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
       );
     if (adding) draft.hidden = !snapshot.ai || !eligible || !term;
     draft.replaceChildren(
-      el('strong', term ? 'Draft this with AI' : 'Describe what happened'),
+      el(
+        'strong',
+        term ? '✦ Ask AI about “' + term.slice(0, 48) + '”' : '✦ Ask AI or describe your day'
+      ),
       el(
         'small',
-        term ? 'Review the text before sending it' : 'AI can suggest records for your approval'
+        term
+          ? 'Open-ended questions, patterns, or drafting records when exact search isn’t enough.'
+          : 'Speak naturally — the living presence reviews records before anything is saved.'
       )
     );
   };
@@ -163,11 +186,11 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
   if (adding) root.append(search);
   else
     root.append(
-      field('Search activities, commitments and pages', search),
+      field('Deterministic search (records, habits, commitments, pages)', search),
       el(
         'small',
         formatDay(snapshot.day, { dateStyle: 'medium' }) +
-          ' · Local search. Nothing is saved until you confirm.'
+          ' · Exact matches above · ✦ Ask AI below for deeper questions.'
       )
     );
   root.append(results, draft);

@@ -153,70 +153,44 @@ function mountProceduralField(
          return v;
        }
        void main(){
-         float horizonY = 0.26 + uScroll * 0.05;
-         float alt = clamp((vUv.y - horizonY) / max(0.001, 1.0 - horizonY), 0.0, 1.0);
          vec2 uv = vUv * 2.0 - 1.0;
-         vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.04;
-         float t = uTime * 0.028;
+         vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.05;
+         float t = uTime * 0.024;
 
-         // Four natural sky palettes inspired by Rayleigh/Mie scattering
-         vec3 nightZenith = vec3(0.015, 0.024, 0.052);
-         vec3 nightHorizon = vec3(0.068, 0.118, 0.205);
-         vec3 dawnZenith = vec3(0.11, 0.145, 0.265);
-         vec3 dawnHorizon = vec3(0.82, 0.57, 0.44);
-         vec3 duskZenith = vec3(0.075, 0.095, 0.205);
-         vec3 duskHorizon = vec3(0.66, 0.36, 0.39);
-         vec3 dayZenith = vec3(0.18, 0.35, 0.56);
-         vec3 dayHorizon = vec3(0.76, 0.85, 0.92);
+         // Sacred sapphire-obsidian cosmic base
+         vec3 abyss = vec3(0.010, 0.022, 0.058);
+         vec3 sapphire = vec3(0.032, 0.088, 0.215);
+         vec3 cyanGlow = vec3(0.14, 0.58, 0.92);
+         vec3 goldDust = vec3(0.96, 0.78, 0.42);
 
-         vec3 nightSky = mix(nightHorizon, nightZenith, pow(alt, 0.62));
-         vec3 daySky = mix(dayHorizon, dayZenith, pow(alt, 0.68));
-         vec3 dawnSky = mix(dawnHorizon, dawnZenith, pow(alt, 0.56));
-         vec3 duskSky = mix(duskHorizon, duskZenith, pow(alt, 0.58));
+         vec2 center = s - vec2(0.0, -0.52 + uScroll * 0.28);
+         float coreR = length(center);
+         float upperR = length(s - vec2(0.0, 0.25));
 
-         vec3 sky = mix(nightSky, daySky, smoothstep(0.12, 0.88, uDaylight));
-         sky = mix(sky, dawnSky, uDawn * 0.88);
-         sky = mix(sky, duskSky, uDusk * 0.86);
+         vec3 col = mix(sapphire, abyss, smoothstep(0.0, 1.45, coreR));
 
-         // Soft Mie horizon scatter hugging the sun direction
-         vec2 sunDelta = vec2((vUv.x - uSun.x) * uAspect, vUv.y - uSun.y);
-         float sunDist = length(sunDelta);
-         float scatterBand = exp(-sunDist * sunDist * 2.8) * (0.38 * uDawn + 0.32 * uDusk + 0.16 * uDaylight);
-         vec3 scatterCol = mix(vec3(1.0, 0.72, 0.48), vec3(1.0, 0.93, 0.80), uDaylight);
-         sky += scatterCol * scatterBand;
+         // Domain-warped cosmic stardust nebula currents
+         float w1 = fbm(s * 1.35 + vec2(t * 0.75, -t * 0.42));
+         float w2 = fbm(s * 1.85 - vec2(t * 0.55, t * 0.35) + w1 * 1.15);
+         float wisps = pow(smoothstep(0.32, 0.88, w2), 1.65);
+         float goldRibbon = pow(smoothstep(0.46, 0.92, w1 * 0.6 + w2 * 0.5), 2.1);
 
-         // Domain-warped volumetric cloud wisps layered in perspective above the valley
-         vec2 cloudUv = vec2(s.x / (0.34 + alt * 0.95), alt * 2.4) + vec2(t * 0.95, -t * 0.18);
-         float warp = fbm(cloudUv * 1.15 + vec2(t * 0.4, 0.0));
-         float cloudField = fbm(cloudUv * 1.9 + warp * 0.85 - vec2(t * 0.25, 0.0));
-         float cloudMask = smoothstep(0.46, 0.82, cloudField) * smoothstep(0.02, 0.22, alt) * (1.0 - smoothstep(0.84, 1.0, alt));
-         vec3 cloudTint = mix(vec3(0.16, 0.22, 0.34), vec3(0.95, 0.96, 0.99), smoothstep(0.1, 0.85, uDaylight));
-         cloudTint = mix(cloudTint, vec3(0.98, 0.74, 0.60), max(uDawn, uDusk) * 0.78);
-         float sunRim = exp(-sunDist * sunDist * 5.2) * (0.4 + 0.4 * max(uDawn, uDusk));
-         cloudTint += vec3(1.0, 0.86, 0.68) * sunRim * 0.55;
-         sky = mix(sky, cloudTint, cloudMask * (0.20 + 0.26 * max(uDaylight, max(uDawn, uDusk))));
+         col += cyanGlow * wisps * (0.24 + 0.08 * uHydration) * (1.0 - smoothstep(0.2, 1.8, upperR) * 0.45);
+         col += goldDust * goldRibbon * (0.20 + 0.06 * uNourish) * exp(-coreR * coreR * 0.62);
 
-         // Silky aurora curtains visible during night & soft twilight
-         float nightVis = clamp(1.0 - uDaylight * 1.45 - uDawn * 0.55, 0.0, 1.0);
-         if (nightVis > 0.01) {
-           float ax = vUv.x * 3.1;
-           float wave = 0.56 + 0.10 * sin(ax * 2.1 + uTime * 0.11) + 0.045 * sin(ax * 5.3 - uTime * 0.17);
-           float vertical = exp(-pow((vUv.y - wave) * 5.6, 2.0));
-           float curtain = fbm(vec2(ax * 2.4 + uTime * 0.045, vUv.y * 1.5 - uTime * 0.025));
-           float ribbon = pow(smoothstep(0.32, 0.82, curtain), 1.65) * vertical;
-           vec3 auroraCol = mix(vec3(0.24, 0.88, 0.72), vec3(0.56, 0.48, 0.96), smoothstep(0.25, 0.8, vUv.x));
-           float clarity = 0.78 + uSleep * 0.22;
-           sky += auroraCol * ribbon * nightVis * (0.24 + uHydration * 0.05) * clarity;
-         }
+         // Warm breathing bioluminescent heart beneath the Living Lotus
+         float heart = exp(-coreR * coreR * 2.4);
+         float haloBloom = exp(-coreR * coreR * 0.75);
+         col += mix(cyanGlow, goldDust, 0.48) * heart * (0.36 + uSleep * 0.08);
+         col += vec3(0.08, 0.26, 0.56) * haloBloom * 0.42;
 
-         // Quiet radial obsidian heartbeat on interaction
-         float coreR = length(s - vec2(0.0, -0.02));
-         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.22;
-         sky += vec3(0.95, 0.84, 0.64) * (pulseWave + exp(-coreR * coreR * 2.8) * uNourish * 0.035);
+         // Ripple shockwave on capture / lotus interaction
+         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.8) * 5.2, 2.0)) * uPulse * 0.30;
+         col += mix(cyanGlow, goldDust, 0.55) * pulseWave;
 
-         // Gentle screen-space anti-banding dither (keeps #050914 obsidian silky smooth)
-         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.016;
-         outCol = vec4(max(sky + grain, 0.0), 1.0);
+         // Gentle screen-space anti-banding grain
+         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.014;
+         outCol = vec4(max(col + grain, 0.0), 1.0);
        }`
     );
     ptProg = program(
@@ -901,8 +875,8 @@ export function livingContinuum(
   const lakeKey = el(
     'span',
     signals.coverage.observed
-      ? 'One lantern per recorded activity'
-      : 'Record an activity to light a lantern',
+      ? 'Each glowing lotus petal reflects a recorded moment today'
+      : 'Record a moment to awaken the living lotus',
     'lake-key'
   );
   root.append(lakeKey);

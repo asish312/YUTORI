@@ -20,6 +20,7 @@ import {
 } from '../features/ask-yutori/index.mjs';
 import { workspace } from '../widgets/workspace/index.mjs';
 import { todayPage, week } from '../pages/today/index.mjs';
+import { journeyPage } from '../pages/journey/index.mjs';
 import { lifePage } from '../pages/life/index.mjs';
 import { rhythmPage } from '../pages/rhythm/index.mjs';
 import { journalPage } from '../pages/journal/index.mjs';
@@ -61,12 +62,24 @@ export function mount(transport, launchView = async () => '') {
   const japanese = el('span', ' • ゆとり', 'kana');
   japanese.lang = 'ja';
   title.append(japanese);
-  identity.append(title, el('span', 'Personal Life Intelligence System', 'tagline'));
+  identity.append(title, el('span', 'Make room for life.', 'tagline'));
   const emblem = el('span', '', 'brand-orbit');
   emblem.append(glyph('orbit'));
   identity.append(mode);
   brand.append(emblem, identity);
-  const universe = () => document.dispatchEvent(new Event('universeopen'));
+  const universe = () => {
+    const open = () => document.dispatchEvent(new Event('universeopen'));
+    const quiet =
+      document.documentElement.dataset.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!quiet) {
+      document.documentElement.setAttribute('data-warping', 'out');
+      window.setTimeout(() => {
+        open();
+        window.setTimeout(() => document.documentElement.removeAttribute('data-warping'), 360);
+      }, 240);
+    } else open();
+  };
   brand.tabIndex = 0;
   brand.style.cursor = 'pointer';
   brand.setAttribute('role', 'button');
@@ -154,20 +167,18 @@ export function mount(transport, launchView = async () => '') {
   const sidebar = button(
     '☰',
     () => {
-      if (route === 'today') menu(nav.hidden);
-      else changePrefs({ compactNav: !prefs.compactNav });
+      menu(nav.hidden);
     },
     'nav-toggle'
   );
   document.addEventListener('pointerdown', (e) => {
     if (!(e.target instanceof Node)) return;
-    if (route === 'today' && !nav.hidden && !nav.contains(e.target) && !sidebar.contains(e.target))
-      menu();
+    if (!nav.hidden && !nav.contains(e.target) && !sidebar.contains(e.target)) menu();
     const picker = main.querySelector('.view-picker');
     if (picker instanceof HTMLDetailsElement && !picker.contains(e.target)) picker.open = false;
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && route === 'today' && !sheet.dialog.open) {
+    if (e.key === 'Escape' && !sheet.dialog.open) {
       if (!nav.hidden) {
         menu();
         sidebar.focus();
@@ -179,7 +190,7 @@ export function mount(transport, launchView = async () => '') {
       }
     }
   });
-  sidebar.setAttribute('aria-label', 'Toggle navigation');
+  sidebar.setAttribute('aria-label', 'Open menu');
   sidebar.setAttribute('aria-controls', 'primary-navigation');
   nav.id = 'primary-navigation';
   const worlds = el('button', '', 'icon-action');
@@ -188,7 +199,8 @@ export function mount(transport, launchView = async () => '') {
   worlds.setAttribute('aria-label', 'YUTORI universe');
   worlds.setAttribute('aria-haspopup', 'dialog');
   worlds.title = 'Return to the universe';
-  actions.append(clock, find, worlds, refresh, settings, sidebar);
+  worlds.onclick = universe;
+  actions.append(clock, find, worlds, sidebar);
   top.append(brand, actions);
   const scopebar = el('div', '', 'scopebar'),
     dateCaption = el('div', '', 'scope-label'),
@@ -202,12 +214,18 @@ export function mount(transport, launchView = async () => '') {
     scopebar.hidden = !datesExpanded;
     ribbon.hidden = scopebar.hidden;
     dates.setAttribute('aria-expanded', String(datesExpanded));
-    if (datesExpanded) scopebar.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (datesExpanded) {
+      scopebar.classList.remove('is-opening');
+      ribbon.classList.remove('is-opening');
+      void scopebar.offsetWidth;
+      scopebar.classList.add('is-opening');
+      ribbon.classList.add('is-opening');
+    }
   });
   iconButton(dates, 'Date', 'calendar');
   dates.setAttribute('aria-controls', 'date-controls');
   scopebar.id = 'date-controls';
-  actions.insertBefore(dates, refresh);
+  actions.insertBefore(dates, worlds);
   const fab = button('+', quickAdd, 'fab'),
     companion = button('✦', () => openAsk(), 'fab companion');
   fab.title = 'Capture an observation or commitment';
@@ -217,7 +235,6 @@ export function mount(transport, launchView = async () => '') {
   companion.hidden = true;
   const floating = el('div', '', 'floating');
   fab.replaceChildren(glyph('plus'), el('span', 'Capture'));
-  actions.append(fab);
   floating.append(companion);
   root.append(top, nav, scopebar, ribbon, feedback, main, floating);
   // This event stays inside the app. Cross-world links carry only a fixed intent.
@@ -609,19 +626,17 @@ export function mount(transport, launchView = async () => '') {
       !s?.writesEnabled ||
       (!s.tasksEnabled && !(s.day <= s.today && s.activities.length));
     companion.hidden = !ready || !s?.ai || !s.writesEnabled || !prefs.companion;
-    renderNav(nav, route, mutating, navigate);
-    if (route === 'today') {
-      menu();
-      refresh.classList.add('nav-link');
-      refresh.querySelector('span')?.remove();
-      refresh.append(el('span', 'Refresh'));
-      nav.append(refresh);
-    } else {
-      nav.hidden = false;
-      refresh.classList.remove('nav-link');
-      refresh.querySelector('span')?.remove();
-      actions.insertBefore(refresh, settings);
-    }
+    // Keep ONE consistent compact navigation menu across every route (no jarring layout switches)
+    renderNav(nav, route, mutating, (id) => {
+      menu(false);
+      navigate(id);
+    });
+    menu(false);
+    refresh.classList.add('nav-link');
+    refresh.querySelector('span')?.remove();
+    refresh.append(el('span', 'Refresh'));
+    nav.append(refresh);
+    void settings;
     reset.disabled = !ready;
     if (!s) {
       main.inert = false;
@@ -683,44 +698,46 @@ export function mount(transport, launchView = async () => '') {
             prefs.location,
             prefs.particles
           )
-        : route === 'life'
-          ? lifePage(
-              s,
-              () => task(),
-              (id, status, expectedRevision) => {
-                void mutate(() => changeCommitment(client, { id, status, expectedRevision }));
-              }
-            )
-          : route === 'rhythm'
-            ? rhythmPage(
+        : route === 'journey'
+          ? journeyPage(s, navigate, capture, () => openAsk())
+          : route === 'life'
+            ? lifePage(
                 s,
-                client,
-                ready,
-                (day) => follow(day, selectedMetric),
-                task,
-                selectedMetric,
-                (id) => {
-                  selectedMetric = id;
+                () => task(),
+                (id, status, expectedRevision) => {
+                  void mutate(() => changeCommitment(client, { id, status, expectedRevision }));
                 }
               )
-            : route === 'journal'
-              ? journalPage(s, capture, client, () => openAsk())
-              : settingsPage(
+            : route === 'rhythm'
+              ? rhythmPage(
                   s,
-                  prefs,
-                  changePrefs,
-                  () => {
-                    void mutate(() => client.call('inbox.reconcile', {}));
-                  },
-                  () => {
-                    void openGemini();
-                  },
-                  settingsSection,
+                  client,
+                  ready,
+                  (day) => follow(day, selectedMetric),
+                  task,
+                  selectedMetric,
                   (id) => {
-                    settingsSection = id;
-                    render();
+                    selectedMetric = id;
                   }
-                );
+                )
+              : route === 'journal'
+                ? journalPage(s, capture, client, () => openAsk())
+                : settingsPage(
+                    s,
+                    prefs,
+                    changePrefs,
+                    () => {
+                      void mutate(() => client.call('inbox.reconcile', {}));
+                    },
+                    () => {
+                      void openGemini();
+                    },
+                    settingsSection,
+                    (id) => {
+                      settingsSection = id;
+                      render();
+                    }
+                  );
     if (route === 'today' && ready)
       view.append(
         week(

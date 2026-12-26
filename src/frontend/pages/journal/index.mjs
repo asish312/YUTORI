@@ -10,21 +10,29 @@ export function journalPage(snapshot, capture, client, ask) {
     el('h1', 'A quiet space for reflection.'),
     el('p', 'What would you like to remember about this day?', 'hero-copy')
   );
-  const guide = el('details', '', 'tree-guide');
   const grove = groveState(snapshot);
-  guide.append(
-    el('summary', 'Reflection guide'),
-    el('p', grove.message, 'sub'),
-    el('p', grove.prompt)
+  const listener = el('section', '', 'panel living-listener');
+  listener.append(
+    el('span', snapshot.ai ? '✦ THE LOTUS IS LISTENING' : 'DAILY REFLECTION', 'eyebrow'),
+    el(
+      'h2',
+      snapshot.ai
+        ? 'Speak freely — YUTORI turns your day into clarity.'
+        : 'Capture what stayed with you today.'
+    ),
+    el('p', grove.message + ' ' + grove.prompt, 'sub')
   );
-  if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today)
-    guide.append(
-      button('Describe my day with AI', ask),
-      el('small', 'Review your text before sending. Only approved records are saved.')
+  if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
+    listener.append(
+      button('✦ Tell YUTORI about my day', ask, 'primary'),
+      el(
+        'small',
+        'Extracts exact observations for your approval and updates your living lotus.',
+        'sub'
+      )
     );
-  header.append(guide);
-  if (grove.missed) header.append(el('p', grove.missed + ' was marked missed.', 'sub'));
-  page.append(header);
+  }
+  page.append(header, listener);
   const activities = snapshot.activities.filter((a) => a.type === 'TEXT');
   for (const a of activities) {
     const panel = el('section', '', 'panel');

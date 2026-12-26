@@ -4707,3 +4707,227 @@ select option {
   color: #fff1da;
   pointer-events: none;
 }
+
+/* === YUTORI Reimagined: Unified Stardust Sanctuary & Consistent Navigation === */
+
+/* Remove harsh legacy daytime scrim over the sapphire stardust & lotus world */
+:root[data-phase='day'] .sanctuary-stage:before,
+:root:is([data-phase='day'], [data-phase='dawn'], [data-phase='dusk']) .sanctuary-stage:before {
+  background: radial-gradient(ellipse 64% 58% at 50% 42%, rgba(4, 12, 30, 0.28), transparent 72%);
+}
+
+/* Consistent compact floating menu across ALL routes (zero layout jump on Life Desk/Patterns/Journal) */
+:root[data-route] #primary-navigation {
+  position: fixed;
+  top: calc(var(--bar) + 8px);
+  right: clamp(12px, 3vw, 28px);
+  left: auto;
+  bottom: auto;
+  width: min(240px, 84vw);
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(6, 12, 28, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 22px 64px rgba(1, 4, 14, 0.65);
+  z-index: 48;
+  animation: yMenuIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:root[data-route] #primary-navigation[hidden] {
+  display: none !important;
+}
+:root[data-route] #primary-navigation .nav-link {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  border-radius: 12px;
+  gap: 10px;
+}
+@keyframes yMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Remove left sidebar offset since navigation is now one clean unified menu everywhere */
+:root[data-route] #app main,
+:root[data-route] #app .scopebar,
+:root[data-route] #app .date-shell,
+:root[data-route] #app .feedback {
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(14px, 3vw, 28px);
+  padding-right: clamp(14px, 3vw, 28px);
+}
+
+/* Smooth animated Calendar / Date Ribbon */
+.scopebar.is-opening,
+.date-shell.is-opening {
+  animation: yCalendarSlide 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes yCalendarSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Clean top date pill inside Capture sheet (no longer buried at bottom) */
+.entry-top-date {
+  margin-bottom: 12px;
+}
+.entry-top-date .entry-options {
+  display: inline-block;
+  width: 100%;
+}
+.entry-top-date .entry-options > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(142, 212, 255, 0.28);
+  background: rgba(14, 30, 58, 0.56);
+  color: #dcecff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.entry-footer {
+  justify-content: flex-end;
+}
+
+/* Dedicated Journey Roadmap page */
+.journey-page {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.journey-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.journey-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(6, 14, 32, 0.72);
+  backdrop-filter: blur(18px);
+}
+.journey-card.is-now {
+  border-color: rgba(245, 200, 107, 0.42);
+  box-shadow: 0 0 36px rgba(245, 200, 107, 0.08);
+}
+.journey-card.is-done {
+  border-color: rgba(75, 227, 181, 0.34);
+}
+.journey-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.journey-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f5c86b;
+  font-variant-numeric: tabular-nums;
+}
+.journey-card.is-done .journey-num {
+  color: #4be3b5;
+}
+.journey-badge {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(229, 237, 255, 0.88);
+}
+.journey-card h2 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  color: #ffffff;
+}
+.journey-metric {
+  font-size: 12px;
+  color: #8fd6ff;
+  font-variant-numeric: tabular-nums;
+}
+.journey-card button {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+/* Living AI Listening Presence on Journal */
+.living-listener {
+  border: 1px solid rgba(112, 212, 255, 0.32);
+  border-radius: 22px;
+  padding: 24px;
+  background: radial-gradient(
+    ellipse 85% 95% at 15% 10%,
+    rgba(42, 118, 212, 0.22),
+    rgba(6, 13, 28, 0.78) 65%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 18px 46px rgba(2, 8, 24, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.living-listener h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.4vw, 28px);
+  color: #f6f9ff;
+}
+.living-listener button {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-route] #primary-navigation,
+  .scopebar.is-opening,
+  .date-shell.is-opening {
+    animation: none !important;
+  }
+}
+
+/* Smooth cosmic warp dissolve when returning to the Galaxy Hub */
+:root[data-warping='out'] #app {
+  animation: yUniverseWarp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes yUniverseWarp {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  60% {
+    opacity: 0.25;
+    transform: scale(0.92);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: blur(14px);
+  }
+}
