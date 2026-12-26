@@ -129,9 +129,14 @@ function chart(data, openDay, plan, canPlan) {
     map.append(el('span', label, 'calendar-label'));
   const offset = (new Date(data.points[0].date + 'T12:00:00Z').getUTCDay() + 6) % 7;
   for (let i = 0; i < offset; i++) map.append(el('span'));
+  const maxVal = Math.max(1, ...data.points.map((p) => (p.value === null ? 0 : Math.abs(p.value))));
   for (const point of data.points) {
     const day = button(point.date.slice(-2), () => openDay(point.date), 'evidence-day');
     day.dataset.observed = String(point.value !== null);
+    if (point.value !== null) {
+      const intensity = Math.max(0.28, Math.min(1, Math.abs(point.value) / maxVal));
+      day.style.setProperty('--heat', intensity.toFixed(2));
+    }
     day.title =
       point.date +
       ' · ' +
@@ -139,25 +144,17 @@ function chart(data, openDay, plan, canPlan) {
     day.setAttribute('aria-label', day.title);
     map.append(day);
   }
-  wrap.append(
-    el('h2', 'Evidence calendar'),
-    el('p', 'Filled dates contain recorded values. Select a date to inspect its records.', 'sub'),
-    map
-  );
+  wrap.append(el('h2', 'Evidence calendar'), map);
   const week = data.points.slice(-7),
     previous = data.points.slice(-14, -7);
   const recorded = week.flatMap((p) => (p.value === null ? [] : [p.value])),
     prior = previous.flatMap((p) => (p.value === null ? [] : [p.value]));
-  const review = el('section', '', 'panel');
+  const review = el('details', '', 'panel daily-detail');
   review.append(
-    el('span', 'WEEKLY REVIEW · SELECTED ACTIVITY', 'eyebrow'),
-    el('h2', 'Evidence from your last seven days'),
+    el('summary', 'Weekly review · ' + recorded.length + '/' + week.length + ' days'),
     el(
       'p',
-      recorded.length +
-        ' of ' +
-        week.length +
-        ' days recorded. Missing dates are not treated as zero.',
+      recorded.length + ' of ' + week.length + ' days recorded. Missing dates stay absent.',
       'sub'
     )
   );

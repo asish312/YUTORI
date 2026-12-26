@@ -4760,7 +4760,50 @@ select option {
   background: radial-gradient(ellipse 64% 58% at 50% 42%, rgba(4, 12, 30, 0.28), transparent 72%);
 }
 
-/* Persistent 1-tap floating frosted bottom pill dock across ALL routes */
+/* Weightless top chrome — zero solid bar cutting off the living stardust sky */
+:root[data-route] header.top {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+:root[data-route] header.top .brand,
+:root[data-route] header.top .top-actions {
+  pointer-events: auto;
+}
+:root[data-route] header.top .top-actions {
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(6, 14, 34, 0.42);
+  border: 1px solid rgba(162, 214, 255, 0.16);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+/* Visual completion beam in Life Desk */
+.desk-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin: 12px 0 6px;
+}
+.desk-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5ccbff, #f5c86b);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Heat-intensity glow for Evidence Calendar heatmap tiles */
+.evidence-day[data-observed='true'] {
+  background: rgba(245, 200, 107, calc(0.18 + var(--heat, 0.5) * 0.56)) !important;
+  border-color: rgba(245, 200, 107, calc(0.32 + var(--heat, 0.5) * 0.52)) !important;
+  color: #fff8e6 !important;
+}
+/* Consistent compact top bar spacing */
 :root[data-route] .top .top-actions {
   gap: 6px !important;
 }

@@ -54,11 +54,20 @@ export function lifePage(snapshot, add, toggle) {
     { title: 'Completed in scope', rows: completed },
     { title: 'Other statuses', rows: other }
   ];
+  const totalOpen = overdue.length + current.length + later.length + (first ? 1 : 0);
+  const doneRatio = Math.round(
+    (completed.length / Math.max(1, completed.length + totalOpen)) * 100
+  );
+  const bar = el('div', '', 'desk-progress');
+  const fill = el('i');
+  fill.style.width = doneRatio + '%';
+  bar.append(fill);
+  header.append(bar);
   const grid = el('div', '', 'desk-grid');
   for (const group of groups) {
     if (!group.rows.length) continue;
-    const panel = el('section', '', 'panel');
-    panel.append(el('h2', group.title + ' · ' + group.rows.length));
+    const panel = el('details', '', 'panel daily-detail');
+    panel.append(el('summary', group.title + ' · ' + group.rows.length));
     for (const t of group.rows) {
       const row = el('div', '', 'record task'),
         info = el('div', '', 'task-info');
