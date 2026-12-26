@@ -5,8 +5,8 @@ import { coverage } from '../../shared/presentation/index.mjs';
  * @param {import('../../../contracts/api.mjs').Snapshot} snapshot
  * @param {(id:string)=>void} navigate
  * @param {(id:string)=>void} capture
- * @param {()=>void} ask */
-export function journeyPage(snapshot, navigate, capture, ask) {
+ */
+export function journeyPage(snapshot, navigate, capture) {
   const page = el('div', '', 'page journey-page');
   const progress = coverage(snapshot);
   const openTasks = snapshot.tasks.filter((t) => t.status === 'OPEN');
@@ -66,8 +66,8 @@ export function journeyPage(snapshot, navigate, capture, ask) {
       num: '04',
       title: 'Reflect',
       state: reflections.length > 0 ? 'done' : 'next',
-      metric: snapshot.ai ? '✦' : 'Journal',
-      run: () => (snapshot.ai && snapshot.writesEnabled ? ask() : navigate('journal'))
+      metric: reflections.length ? reflections.length + ' reflected' : 'Journal',
+      run: () => navigate('journal')
     }
   ];
 

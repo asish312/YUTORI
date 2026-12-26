@@ -67,48 +67,56 @@ function drawStarfield(c, w, h, t, cam, dust) {
   c.restore();
 }
 
-/** Graceful flowing golden & sapphire stardust ribbons arcing symmetrically behind the Lotus.
- * @param {Brush} c @param {number} cx @param {number} cy @param {number} r @param {number} t @param {number} ratio */
-function drawAuraRibbons(c, cx, cy, r, t, ratio) {
+/** A staggered field of seeds accelerates into the core. Angular drift grows
+ * towards the centre so a stream wraps around the petals before landing.
+ * @param {Brush} c @param {number} w @param {number} h @param {number} cy
+ * @param {number} t @param {number} dust @param {number} ratio */
+function pollen(c, w, h, cy, t, dust, ratio) {
+  const count = Math.round(
+    (w < 620 || document.documentElement.dataset.quality === 'economy' ? 500 : 1120) * dust
+  );
   c.save();
-  c.globalCompositeOperation = 'screen';
-  // Golden crown-halo arcs evoking serene cosmic scale
-  for (let ring = 0; ring < 3; ring++) {
-    const rr = r * (1.28 + ring * 0.34);
-    const drift = t * (0.045 + ring * 0.014) * (ring % 2 ? -1 : 1);
-    const alpha = (0.08 + ratio * 0.06) * (1 - ring * 0.22);
-    c.strokeStyle =
-      ring === 1 ? 'rgba(104, 204, 255, ' + alpha + ')' : 'rgba(245, 200, 107, ' + alpha + ')';
-    c.lineWidth = 0.85;
-    c.setLineDash([4 + ring * 2, 14 + ring * 8]);
-    c.lineDashOffset = -t * (6 + ring * 3);
-    c.beginPath();
-    c.ellipse(cx, cy, rr, rr * 0.72, Math.sin(drift) * 0.08, 0, TAU);
-    c.stroke();
-  }
-  c.setLineDash([]);
-
-  // Orbiting stardust filament particles sweeping gently around the sanctuary
-  const n = 96;
-  for (let i = 0; i < n; i++) {
-    const seed = scatter(i * 11.3);
-    const arm = i % 2 === 0 ? 1 : -1;
-    const baseAngle = seed * TAU + t * (0.08 + seed * 0.06) * arm;
-    const dist = r * (0.72 + scatter(i * 5.9) * 1.68) + Math.sin(t * 0.55 + i) * 14;
-    const px = cx + Math.cos(baseAngle) * dist;
-    const py = cy + Math.sin(baseAngle) * dist * 0.62 - Math.abs(Math.sin(baseAngle)) * 12;
-    const pulse = 0.45 + 0.55 * Math.sin(t * (1.4 + seed * 1.6) + i * 1.9);
-    const gold = i % 3 === 0;
-    const col = gold ? '245, 200, 107' : '112, 212, 255';
-    c.globalAlpha = (0.16 + ratio * 0.24) * pulse;
-    if (i % 6 === 0) halo(c, px, py, 10, 10, 'rgba(' + col + ', 0.42)');
-    disc(c, px, py, gold ? 1.35 : 1.05, gold ? '#ffe7ad' : '#c6ecff');
+  c.globalCompositeOperation = 'lighter';
+  const reach = Math.hypot(w, h) * 0.56;
+  for (let i = 0; i < count; i++) {
+    const seed = scatter(i * 11.7);
+    const u = (scatter(i * 6.7) + t * (0.042 + 0.02 * seed + 0.012 * ratio)) % 1;
+    const arc = i % 7;
+    const theta =
+      (arc * TAU) / 7 +
+      t * 0.038 +
+      u * u * 1.65 +
+      (seed - 0.5) * (i % 3 ? 0.13 : 1.72) +
+      0.045 * Math.sin(i + u * 9);
+    const r = reach * (1 - u ** 1.25);
+    const x = w / 2 + r * Math.cos(theta),
+      y = cy + r * Math.sin(theta) * 0.79;
+    if (x < 0 || x > w || y < 0 || y > h) continue;
+    const warm = arc % 2 === 0;
+    const power = scatter(118 + i * 15.1);
+    c.globalAlpha = Math.min(1, u * 5, (1 - u) * 28) * (0.15 + 0.7 * power * power);
+    const col = warm ? '#ffcf89' : '#7adfff';
+    if (power > 0.92) {
+      halo(c, x, y, 7, 7, warm ? '#ff9e304c' : '#5ddfff52');
+      const v = 0.004 + power * 0.003;
+      const tail = reach * (1 - Math.max(0, u - v) ** 1.25);
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(
+        w / 2 + tail * Math.cos(theta - v * 3.3 * u),
+        cy + tail * Math.sin(theta - v * 3.3 * u) * 0.79
+      );
+      c.strokeStyle = warm ? '#ffc87370' : '#8fddff70';
+      c.lineWidth = 0.85;
+      c.stroke();
+    }
+    disc(c, x, y, 0.55 + power * power, col);
   }
   c.restore();
 }
 
 /** Procedural Bioluminescent Lotus of Light — blooms gently from real recorded observations.
- * Every recorded activity wakes a petal with sapphire-cyan & warm gold bioluminescence.
+ * The proportion of observed activities controls the warm light in the petals.
  * @param {Brush} c @param {number} cx @param {number} cy @param {number} size @param {number} t
  * @param {LivingSignals} signals @param {number} pulse */
 function drawLivingLotus(c, cx, cy, size, t, signals, pulse) {
@@ -141,63 +149,50 @@ function drawLivingLotus(c, cx, cy, size, t, signals, pulse) {
     'rgba(245, 200, 107, ' + (0.24 + ratio * 0.22 + pulse * 0.2) + ')'
   );
 
-  // Helper to paint one translucent bioluminescent petal with luminous rim & spine
-  /** @param {number} angle @param {number} len @param {number} wid @param {number} lit @param {boolean} golden */
-  function petal(angle, len, wid, lit, golden) {
-    c.save();
-    c.rotate(angle);
-    const body = c.createLinearGradient(0, 0, 0, -len);
-    if (golden) {
-      body.addColorStop(0, 'rgba(245, 200, 107, ' + (0.05 + lit * 0.24) + ')');
-      body.addColorStop(0.55, 'rgba(130, 214, 255, ' + (0.06 + lit * 0.28) + ')');
-      body.addColorStop(1, 'rgba(255, 240, 198, ' + (0.1 + lit * 0.42) + ')');
-    } else {
-      body.addColorStop(0, 'rgba(14, 48, 106, ' + (0.08 + lit * 0.18) + ')');
-      body.addColorStop(0.6, 'rgba(56, 168, 245, ' + (0.08 + lit * 0.24) + ')');
-      body.addColorStop(1, 'rgba(182, 238, 255, ' + (0.12 + lit * 0.34) + ')');
+  // Three layers of folded translucent petals. A stippled rim in the WebGL
+  // layer follows the outer tips. Both renderers keep the same face-on centre.
+  for (let layer = 0; layer < 3; layer++) {
+    const length = size * [1, 0.77, 0.5][layer];
+    const warm = layer === 2;
+    const fill = c.createLinearGradient(0, 0, 0, -length);
+    fill.addColorStop(0, '#ffd48e99');
+    fill.addColorStop(0.26, warm ? '#ff9d5766' : '#1b487e50');
+    fill.addColorStop(0.68, warm ? '#ffc47822' : '#3aa5eb27');
+    fill.addColorStop(1, warm ? '#ffdf9899' : '#9beaff99');
+    for (let i = 0; i < 8; i++) {
+      c.save();
+      c.rotate(
+        (i * TAU) / 8 + (layer === 1 ? TAU / 16 : 0) + (layer === 1 ? 0.055 * Math.sin(t * 0.4) : 0)
+      );
+      const width = length * (0.32 + 0.05 * layer);
+      c.globalAlpha = 0.42 + 0.32 * ratio + 0.16 * Math.cos((i * TAU) / 8 - t * 0.45);
+      c.fillStyle = fill;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.bezierCurveTo(-width, -length * 0.44, -width * 0.78, -length * 0.62, 0, -length);
+      c.bezierCurveTo(width * 0.78, -length * 0.62, width, -length * 0.44, 0, 0);
+      c.fill();
+      c.strokeStyle = warm ? '#ffdf97' : '#87e4ff';
+      c.lineWidth = 1;
+      c.stroke();
+      for (let k = -6; k <= 6; k++) {
+        c.beginPath();
+        c.moveTo(0, 0);
+        const fold = k / 6;
+        c.bezierCurveTo(
+          width * fold,
+          -length * 0.44,
+          width * 0.78 * fold,
+          -length * 0.62,
+          0,
+          -length
+        );
+        c.lineWidth = k === 0 ? 1 : 0.55;
+        c.strokeStyle = k === 0 ? '#fff4cbb0' : warm ? '#ffe4a156' : '#96deff58';
+        c.stroke();
+      }
+      c.restore();
     }
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.bezierCurveTo(-wid, -len * 0.34, -wid * 0.68, -len * 0.8, 0, -len);
-    c.bezierCurveTo(wid * 0.68, -len * 0.8, wid, -len * 0.34, 0, 0);
-    c.closePath();
-    c.fillStyle = body;
-    c.fill();
-
-    c.strokeStyle = golden
-      ? 'rgba(255, 224, 150, ' + (0.14 + lit * 0.46) + ')'
-      : 'rgba(142, 224, 255, ' + (0.1 + lit * 0.36) + ')';
-    c.lineWidth = golden ? 1.05 : 0.78;
-    c.stroke();
-
-    // Subtle luminous central vein
-    const vein = c.createLinearGradient(0, -len * 0.12, 0, -len * 0.92);
-    vein.addColorStop(0, 'rgba(255, 244, 210, 0)');
-    vein.addColorStop(0.65, 'rgba(220, 244, 255, ' + (0.1 + lit * 0.32) + ')');
-    vein.addColorStop(1, 'rgba(255, 244, 210, 0)');
-    c.strokeStyle = vein;
-    c.lineWidth = 0.65;
-    c.beginPath();
-    c.moveTo(0, -len * 0.1);
-    c.lineTo(0, -len * 0.92);
-    c.stroke();
-    c.restore();
-  }
-
-  // Outer sacred petal ring (12 petals — softly fanned horizontally like a lotus on cosmic water)
-  const outer = 12;
-  for (let i = 0; i < outer; i++) {
-    const a = (i / outer) * TAU + Math.sin(t * 0.25 + i) * 0.015;
-    const isLit = i < Math.round((observed / total) * outer);
-    petal(a, size * 0.96, size * 0.34, isLit ? 0.95 : 0.25, isLit && i % 3 === 0);
-  }
-
-  // Inner golden-cyan crown (8 petals — rises softly around the living heart)
-  const inner = 8;
-  for (let i = 0; i < inner; i++) {
-    const a = (i / inner) * TAU + TAU / 16 - Math.sin(t * 0.32) * 0.025;
-    const isLit = i < Math.round((observed / total) * inner);
-    petal(a, size * 0.68, size * 0.26, isLit ? 1.0 : 0.34, true);
   }
 
   // Glowing golden heart / living stamen core
@@ -268,7 +263,7 @@ function drawRealDayArc(c, cx, cy, r, healthArc) {
         cy,
         r,
         (h0 / 24) * TAU - Math.PI * 0.5,
-        (Math.max(h0 + 0.3, h1) / 24) * TAU - Math.PI * 0.5
+        ((h1 < h0 ? h1 + 24 : h1) / 24) * TAU - Math.PI * 0.5
       );
       c.stroke();
     }
@@ -394,28 +389,21 @@ export function landscape(
   }
 
   if (Math.abs(cam.zoom - 1) > 0.002) {
-    c.translate(w * 0.5, h * 0.55);
+    c.translate(w * 0.5, h * 0.49);
     c.scale(cam.zoom, cam.zoom);
-    c.translate(-w * 0.5, -h * 0.55);
+    c.translate(-w * 0.5, -h * 0.49);
   }
 
   const lotusX = w * 0.5;
-  const lotusY = h * 0.53 - depth * h * 0.08;
-  const lotusSize = Math.min(w * 0.26, h * 0.26, 210);
-  const ratio = Math.max(
-    0.1,
-    Math.min(1, signals.coverage.observed / Math.max(1, signals.coverage.total))
-  );
-
-  // When WebGL2 renders the 3D Fibonacci Particle Sphere + Lotus core, keep the 2D overlay
-  // crisp and unobstructed (fallback paints the full 2D starfield & lotus when WebGL2 is absent).
-  if (!hasWebGL) {
+  const lotusY = h * 0.49 - depth * h * 0.08;
+  const lotusSize = Math.min(w * 0.3, h * 0.166, 190);
+  if (dust) {
     drawStarfield(c, w, h, flow, cam, dust);
-    drawAuraRibbons(c, lotusX, lotusY, lotusSize, flow, ratio);
-    drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
+    pollen(c, w, h, lotusY, flow, dust, signals.coverage.ratio);
+    drawFireflies(c, w, h, flow, dust * 0.55);
   }
-  drawRealDayArc(c, lotusX, lotusY, lotusSize * 1.48, healthArc);
-  drawFireflies(c, w, h, flow, dust * (hasWebGL ? 0.45 : 1));
+  drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
+  drawRealDayArc(c, lotusX, lotusY, lotusSize * 1.24, healthArc);
 
   // Subtle bioluminescent energy ripples wherever user taps/touches the sanctuary
   for (let i = ripples.length - 1; i >= 0; i--) {
@@ -433,6 +421,7 @@ export function landscape(
 
   c.restore();
 
+  if (!dust) return;
   drawFlights(c, time, flights);
   drawGuideWisp(c, guideTrail, time, guideFocused);
 }

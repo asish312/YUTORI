@@ -35,10 +35,27 @@ try {
   });
   await skyPage.goto(url);
   const intro = skyPage.locator('#living-universe dialog[aria-label="YUTORI universe"]');
+  await intro.locator('#continue').waitFor();
+  await skyPage.locator('#living-universe dialog[data-diving][data-ready]').waitFor();
+  assert.match(await intro.locator('#continue').innerText(), /Enter YUTORI/);
+  assert.equal(await intro.locator('#continue canvas').count(), 0);
+  const sun = intro.locator('#worlds a[data-id="yutori"]');
+  const diameter = await sun.evaluate((a) => a.offsetWidth);
+  assert.ok(diameter > 44);
+  assert.equal(await intro.locator('#scene').evaluate((c) => getComputedStyle(c).opacity), '1');
+  const frame = () => intro.locator('#scene').evaluate((c) => c.toDataURL());
+  const firstFrame = await frame();
+  await skyPage.waitForTimeout(300);
+  assert.notEqual(firstFrame, await frame());
+  await intro.locator('#continue').click();
+  await intro.waitFor({ state: 'hidden' });
+  assert.equal(
+    await skyPage.locator('.sanctuary-hero').evaluate((h) => getComputedStyle(h).opacity),
+    '1'
+  );
+  await skyPage.locator('[data-worlds]').click();
   await intro.locator('#worlds a[data-lit]').first().waitFor();
   assert.equal(await intro.locator('#planets button').count(), 6);
-  assert.equal(await intro.locator('#continue').isVisible(), true);
-  assert.equal(await intro.locator('#continue canvas').count(), 0);
   const surface = intro.locator('[aria-label^="Jupiter"] canvas');
   const firstTurn = await surface.evaluate((c) => c.toDataURL());
   await skyPage.waitForTimeout(320);
@@ -57,58 +74,12 @@ try {
   await atlas.waitFor({ state: 'hidden' });
   await intro.locator('#close').click();
   await skyPage.goto(url);
-  await intro.locator('#continue').click();
-  await skyPage.locator('#living-universe dialog[data-diving]').waitFor();
-  assert.equal(
-    await skyPage.evaluate(
-      () => !document.getElementById('living-universe').shadowRoot.querySelector('#space').inert
-    ),
-    true
-  );
-  assert.equal(await intro.locator('#continue').innerText(), 'Skip');
-  await skyPage.waitForTimeout(1350);
-  const dustLayer = intro.locator('#stardust');
-  const sun = intro.locator('#worlds a[data-id="yutori"]');
-  const diameter = await sun.evaluate((a) => a.offsetWidth);
-  assert.ok(diameter > 44);
-  assert.equal(await intro.locator('#infall').count(), 0);
-  assert.equal(await intro.locator('#scene').evaluate((c) => getComputedStyle(c).opacity), '1');
-  assert.ok(
-    await dustLayer.evaluate((c) => c.clientWidth === innerWidth && c.clientHeight === innerHeight)
-  );
-  const firstDust = await dustLayer.evaluate((c) => c.toDataURL());
-  await skyPage.waitForTimeout(180);
-  assert.notEqual(await dustLayer.evaluate((c) => c.toDataURL()), firstDust);
-  assert.equal(await sun.evaluate((a) => a.offsetWidth), diameter);
-  await skyPage.waitForFunction(
-    () => {
-      const dialog = document.querySelector('#living-universe').shadowRoot.querySelector('dialog');
-      return dialog.open && Number(dialog.style.opacity) < 0.95 && Number(dialog.style.opacity) > 0;
-    },
-    null,
-    { timeout: 5000 }
-  );
-  assert.equal(
-    await intro.evaluate((d) => getComputedStyle(d, '::backdrop').backgroundColor),
-    'rgba(0, 0, 0, 0)'
-  );
-  await intro.waitFor({ state: 'hidden' });
-  assert.equal(
-    await skyPage.locator('.sanctuary-hero').evaluate((h) => getComputedStyle(h).opacity),
-    '1'
-  );
-  await skyPage.goto(url);
-  // The camera drifts continuously. Tap the visible solar centre without
-  // waiting for Playwright to see identical bounds on consecutive frames.
-  await intro.locator('#worlds a[data-lit]').first().waitFor();
-  const target = await sun.boundingBox();
-  assert.ok(target);
-  await skyPage.mouse.click(target.x + target.width / 2, target.y + target.height / 2);
-  await intro.getByRole('button', { name: 'Skip', exact: true }).click();
+  await intro.locator('#continue').waitFor();
+  await skyPage.keyboard.press('Escape');
   await intro.waitFor({ state: 'hidden' });
   await skyPage.emulateMedia({ reducedMotion: 'reduce' });
   await skyPage.goto(url);
-  await intro.locator('#continue').click();
+  await skyPage.locator('.lotus-heart').waitFor();
   assert.equal(await intro.isVisible(), false);
   await skyPage.emulateMedia({ reducedMotion: 'no-preference' });
   await skyPage.goto(url + '?view=today');
@@ -160,6 +131,8 @@ try {
   await skyPage.getByLabel('Particles').selectOption('off');
   await skyPage.getByLabel('Rendering').selectOption('high');
   await skyPage.reload();
+  await skyPage.locator('.settings-category').first().waitFor();
+  await skyPage.locator('.nav-link[aria-label="Today"]').click();
   await field.waitFor();
   await skyPage.waitForTimeout(350);
   assert.equal(await intro.isVisible(), false);
@@ -189,9 +162,15 @@ try {
     await welcome.innerText(),
     /^(Welcome back|Good (morning|afternoon|evening)), Mira$/
   );
-  await home.locator('.nav-toggle').click();
-  for (const label of ['Life Desk', 'Life Patterns', 'Journal', 'Today']) {
+  const visitors = await home.locator('.visitors').elementHandle();
+  assert.ok(visitors);
+  await home.locator('.lotus-heart').click();
+  await home.locator('.practice[open]').waitFor();
+  assert.equal(await home.locator('.practice .ai-ask-btn[aria-label]').count(), 1);
+  for (const label of ['Journey', 'Life Desk', 'Patterns', 'Journal', 'Today']) {
     await home.locator('.nav-link[aria-label="' + label + '"]').click();
+    await home.locator('.nav-link[aria-current=page]').filter({ hasText: label }).waitFor();
+    assert.ok(await visitors.evaluate((node) => node === document.querySelector('.visitors')));
     assert.equal(await home.locator('.warp-portal').count(), 0);
   }
   assert.equal(await home.locator('.welcome-script.is-arriving').count(), 0);
@@ -238,7 +217,7 @@ try {
   await tour.locator('.continuum-canvas').waitFor();
   const expandToday = tour.locator('.sanctuary-explore-btn');
   await expandToday.tap();
-  assert.equal(await tour.locator('.arc-bead').count(), 4);
+  assert.equal(await tour.locator('.arc-bead, .day-log').count(), 0);
   assert.equal(await tour.evaluate(() => document.documentElement.scrollWidth), 390);
   await tour.locator('.continuum-cta').tap();
   await tour.locator('.quick-list').waitFor();
@@ -312,14 +291,15 @@ try {
       for (const chunk of shot.toString('base64').match(/.{1,6000}/g) || []) console.log(chunk);
       console.log('VISUAL_END ' + width);
     }
-    await page.getByText('Daily observations', { exact: true }).click();
-    await page.locator('.overview summary').click();
+    await page.locator('[data-sec=observations]').click();
+    await page.locator('.daily-observations .metric').first().waitFor();
+    await page.locator('[data-sec=focus]').click();
     const lens = page.locator('.next-action');
     await lens.getByRole('button', { name: 'Begin', exact: true }).click();
     await lens.getByText('Do the action away from the screen. Return when ready.').waitFor();
     await lens.getByRole('button', { name: 'Mark completed' }).click();
-    await lens.getByRole('heading', { name: 'Plan a quiet family evening' }).waitFor();
     await page.getByText('Saved.', { exact: true }).waitFor();
+    await lens.getByRole('heading', { name: 'Plan a quiet family evening' }).waitFor();
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     if (width === 390) {
       const query = page.locator('dialog input[type=search]');
@@ -346,11 +326,7 @@ try {
         'Movement'
       );
     } else {
-      await page.locator('.nav-toggle').click();
-      await page
-        .locator('#primary-navigation')
-        .getByRole('button', { name: 'Life Patterns' })
-        .click();
+      await page.locator('#primary-navigation').getByRole('button', { name: 'Patterns' }).click();
     }
     await page.locator('.evidence-map').waitFor();
     const timeline = page.getByLabel('Travel through recorded dates');
@@ -370,6 +346,7 @@ try {
       console.log('VISUAL_END ' + width);
     }
     assert.equal(await noOverflow(), true, 'Life Patterns overflow at ' + width);
+    await page.locator('summary').filter({ hasText: 'Weekly review' }).click();
     await page.getByRole('button', { name: 'Plan one adjustment' }).click();
     await page.locator(':light(dialog)').waitFor();
     await page.keyboard.press('Escape');
@@ -381,23 +358,30 @@ try {
     await trace.getByText('Back to Life Patterns').click();
     await page.locator('.evidence-day').last().click();
     await page.locator('.coverage-orbit').waitFor({ state: 'attached' });
-    await page.locator('.nav-toggle').click();
+
     await page.locator('#primary-navigation').getByRole('button', { name: 'Life Desk' }).click();
     await page.getByRole('heading', { name: 'Your commitments' }).waitFor();
     await page.locator('#primary-navigation').getByRole('button', { name: 'Journal' }).click();
-    await page.getByRole('heading', { name: 'A quiet space for reflection.' }).waitFor();
+    await page.getByRole('heading', { name: 'Reflect', exact: true }).waitFor();
+    await page.locator('.visitors').waitFor({ state: 'hidden' });
+    if (width === 390) {
+      await page.getByRole('button', { name: 'Write reflection' }).click();
+      await page.locator('.entry-controls textarea').fill('Watched the stars.');
+      await page.getByRole('button', { name: 'Save observation' }).click();
+      await page.locator('.tree-guide').filter({ hasText: 'Branches lit' }).waitFor();
+      await page.locator('.reflection').filter({ hasText: 'Watched the stars.' }).waitFor();
+    }
     await page.getByRole('button', { name: 'One week earlier' }).click();
     await page.locator('.memory .eyebrow').waitFor();
     if (width === 390) {
-      await page.locator('.tree-guide summary').click();
-      await page.getByRole('button', { name: 'Describe my day with AI' }).click();
+      await page.getByRole('button', { name: 'Reflect with AI' }).click();
       assert.equal(await page.locator('dialog textarea').inputValue(), '');
       await page.keyboard.press('Escape');
       for (const [choice, prompt] of [
         ['MISSED_CONFIRMED', 'What would make'],
-        ['COMPLETED', 'Which moment']
+        ['COMPLETED', 'What would you add']
       ]) {
-        await page.getByRole('button', { name: 'Quick Add' }).click();
+        await page.keyboard.press('c');
         await page.locator('dialog input[type=search]').fill('Evening walk');
         await page.locator('dialog .result').first().click();
         await page
@@ -423,13 +407,7 @@ try {
     assert.equal(await page.getByLabel('Living background').count(), 0);
     await page.getByRole('button', { name: '← All settings' }).click();
     assert.equal(await page.getByLabel('Living background').count(), 0);
-    if (width >= 1024) {
-      const toggle = page.getByRole('button', { name: 'Toggle navigation' });
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-      await toggle.click();
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-      await toggle.click();
-    }
+    assert.equal(await page.locator('#primary-navigation .nav-link').count(), 5);
     assert.equal(await noOverflow(), true, 'Settings overflow at ' + width);
     assert.deepEqual(errors, [], 'Browser errors at ' + width);
     await page.close();
@@ -437,14 +415,14 @@ try {
   }
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await phone.goto(url + '?view=today&world=Orbit');
-  await phone.locator('.nav-toggle').tap();
+  await phone.locator('.lotus-heart').waitFor();
   await phone.locator('.nav-link[aria-label="Life Desk"]').tap();
   await phone
     .getByText(/25 min planned/)
     .first()
     .waitFor();
-  await phone.locator('.nav-link[aria-label="Life Patterns"]').tap();
-  await phone.getByText('Life signals', { exact: true }).waitFor();
+  await phone.locator('.nav-link[aria-label="Patterns"]').tap();
+  await phone.getByText(/Life signals ·/).waitFor();
   assert.equal(await phone.locator('.warp-portal').count(), 0);
   await phone.close();
   // Data controls must work even before the browser reports canvas visibility.
@@ -531,9 +509,9 @@ try {
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 640 });
-  const focusTab = page.getByRole('tab', { name: /Focus/i });
+  const focusTab = page.getByRole('tab', { name: /Insight/i });
   await focusTab.click();
-  const focusPanel = page.locator('.overview');
+  const focusPanel = page.locator('.practice');
   await focusPanel.waitFor();
   assert.match(await focusPanel.innerText(), /Choose a book/);
   assert.ok(
@@ -605,7 +583,10 @@ try {
     assert.equal(
       await page
         .locator('#living-universe')
-        .evaluate((host) => host.worldDestination('family', fresh ? 'care' : 'threads')),
+        .evaluate(
+          (host, isFresh) => host.worldDestination('family', isFresh ? 'care' : 'threads'),
+          fresh
+        ),
       'https://family.test/exec?launch=1&intent=' + (fresh ? 'care' : 'threads') + '#app'
     );
   }

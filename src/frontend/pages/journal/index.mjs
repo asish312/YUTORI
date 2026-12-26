@@ -30,16 +30,20 @@ export function journalPage(snapshot, capture, client, ask) {
   halo.append(svg, el('span', '✦'));
   listener.append(
     halo,
-    el('h1', snapshot.ai ? 'Listening.' : 'Reflect.'),
+    el('h1', 'Reflect'),
     el('span', formatDay(snapshot.day, { month: 'short', day: 'numeric' }), 'eyebrow')
   );
-  if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
-    listener.append(button('Speak your day', ask, 'primary'));
-  } else {
-    listener.append(el('p', grove.message, 'sub'));
-  }
-  page.append(listener);
   const activities = snapshot.activities.filter((a) => a.type === 'TEXT');
+  const actions = el('div', '', 'journal-actions');
+  if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
+    actions.append(button('Reflect with AI', ask));
+  }
+  const guide = el('div', '', 'tree-guide');
+  guide.append(el('p', grove.prompt));
+  if (activities.length) guide.append(el('small', grove.message, 'sub'));
+  if (grove.missed) guide.append(el('small', grove.missed + ' was marked missed.', 'sub'));
+  listener.append(guide, actions);
+  page.append(listener);
   for (const a of activities) {
     const panel = el('section', '', 'panel');
     panel.append(
@@ -56,10 +60,10 @@ export function journalPage(snapshot, capture, client, ask) {
       'primary'
     );
     action.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
-    panel.append(
-      action,
-      el('p', 'Latest accepted entry for this date. Earlier observations remain in Today.', 'sub')
-    );
+    if (activities.length === 1) {
+      actions.prepend(action);
+      if (!a.count) continue;
+    } else panel.append(action);
     const entries = snapshot.events.filter((e) => e.activity === a.id);
     if (entries.length > 1) {
       const memories = el('details', '', 'memories');

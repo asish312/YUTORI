@@ -20,7 +20,7 @@ const server = createServer((req, res) => {
   } else res.end('pilot');
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
   const page = await browser.newPage();
   const client = createClient(previewTransport('2026-12-13'));

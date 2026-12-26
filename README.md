@@ -16,10 +16,10 @@ Imagine traveling through your recorded days in a field of light. Configured lif
 
 ## What you can do today
 
-- Open the solar system and choose the Sun to enter YUTORI. [Open Today](https://asish312.github.io/YUTORI/?view=today) skips the map.
-- Click **+ Capture** (or press **C**) to record an activity. If a save loses its connection, Retry resends the same request safely.
-- Navigate via the floating bottom celestial pill dock (**Today · Life Desk · Life Patterns · Journal**) or click **Galaxy** to zoom out to Earth (**GrowingTogether**), ringed **FINORA**, and the Moon (**Rewind** timeline).
-- Open **Settings** for device coordinates, sky clock, motion, particle density, and **World links**.
+- [Open Today](https://asish312.github.io/YUTORI/?view=today) to skip the opening flight. Dust gathers around the lotus. Tap its centre to see what led to the suggestion, or review observations when no guide is available.
+- Use **Explore today** to choose a domain or capture an activity. Press **C** for quick capture. An accepted entry sends a spark to the lotus. Retry reuses the original request if the connection drops.
+- **Journey** connects capture, **Patterns**, **Life Desk** and **Journal**. Pick a recorded date in Patterns to inspect the source entries. A saved reflection lights a branch in Journal even while the flowers disperse.
+- Use the orbit icon for the Solar Atlas and Rewind. Settings controls motion, particle density and world links. The demo uses local rules for suggestions. Gemini remains optional in the private app.
 
 The preview uses fictional, session-only records. Real-device and private workbook checks remain open.
 
@@ -29,7 +29,7 @@ One life, three focused apps — linked via the Galaxy Hub (`?intent=`), redacte
 
 | Repo | Role | Canonical Owner | Status Today (2026-12-21) |
 | --- | --- | --- | --- |
-| **[YUTORI](https://github.com/asish312/YUTORI)** | **HOW** — daily evidence, habits, patterns, reflection | Activity records, `universe/` Galaxy Hub & `tokens.css` | **Active (`main`)** · First Light on Today, floating pill dock, Rewind multi-world timeline, unused deity assets removed |
+| **[YUTORI](https://github.com/asish312/YUTORI)** | **HOW** — daily evidence, habits, patterns, reflection | Activity records, `universe/` Galaxy Hub & `tokens.css` | **Active (`main`)** · Interactive lotus on Today, floating pill dock, Rewind multi-world timeline, unused deity assets removed |
 | **[GrowingTogether](https://github.com/asish312/GrowingTogether)** | **WHY** — relationships, family care, memories | **`Life Threads`**, `FAMILY_MEMBERS`, `Shared_Moments`, `Ask Lumi` | **Active (`main`)** · Box-free Living Observatory, cell-to-tree growth story (`How we grow`), linked cards, proactive section `Ask Lumi` |
 | **[FINORA](https://github.com/asish312/FINORA-Living-World)** | **FUEL** — ledger, budgets, transactions, integrity | Canonical financial ledger & ingestion API (`v1.0.0`) | **Frozen behind Gate 0** · Source finalized; live staging acceptance open |
 

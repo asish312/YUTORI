@@ -18,7 +18,18 @@ function greetingName_(props) {
 
 function doGet(e) {
   const requested = e && e.parameter && e.parameter.view;
-  const view = ['today', 'quick-add', 'universe', 'atlas', 'observatory'].includes(requested)
+  const view = [
+    'today',
+    'journey',
+    'life',
+    'rhythm',
+    'journal',
+    'settings',
+    'quick-add',
+    'universe',
+    'atlas',
+    'observatory'
+  ].includes(requested)
     ? requested
     : '';
   let props;

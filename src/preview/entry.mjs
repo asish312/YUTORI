@@ -265,103 +265,67 @@ export function previewTransport(today = localDay()) {
     const underTarget = stats
       .filter((s) => s.targetRatio < 1)
       .sort((a, b) => a.targetRatio - b.targetRatio)[0];
-    const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
-
-    let focusId = 'FOCUS';
-    let goal = 'Protect what matters';
-    let action = '';
-    let why = '';
-
-    if (windowName === 'night' && reflAgg.count === 0) {
+    const steps = stats.find((s) => s.def.id === 'STEPS');
+    let focusId = '',
+      goal = '',
+      action = '',
+      why = '';
+    if (windowName === 'night' && !reflAgg.count) {
       focusId = 'REFLECTION';
-      goal = 'Close the day · Reflection';
-      why = loggedToday + '/' + definitions.length + ' lit · Reflection still open tonight';
-      action =
-        'You logged ' +
-        loggedToday +
-        ' rhythms today. Take 60 quiet seconds in Journal to name one pattern worth keeping tomorrow.';
-    } else if ((windowName === 'evening' || windowName === 'afternoon') && walkAgg.count === 0) {
-      const stepsStat = stats.find((s) => s.def.id === 'STEPS');
-      const curSteps = stepsStat?.todayVal ?? 5700;
-      focusId = curSteps < 7000 ? 'WALK' : underTarget ? underTarget.def.id : 'FOCUS';
-      if (focusId === 'WALK') {
-        goal = 'Evening walk · reset';
-        why = curSteps.toLocaleString() + ' steps today · 94m screen (2 Worth: No)';
-        action =
-          'Steps sit at ' +
-          curSteps.toLocaleString() +
-          ' with 2 low-worth screen drifts today — a 15-min walk restores focus faster than another desk block.';
-      } else if (underTarget) {
-        const curVal = underTarget.todayVal ?? 0;
-        const target = Math.round(underTarget.def.target || underTarget.avg + 10);
-        const rem = Math.max(5, target - curVal);
-        goal = underTarget.def.name + ' · +' + rem + (underTarget.def.unit === 'STEPS' ? '' : 'm');
-        why =
-          curVal +
-          '/' +
-          target +
-          ' ' +
-          underTarget.def.name.toLowerCase() +
-          ' · ' +
-          openTasks.length +
-          ' open';
-        action =
-          best && best.deltaPct > 0
-            ? best.def.name +
-              ' is up ' +
-              best.deltaPct +
-              '% this week, yet ' +
-              underTarget.def.name.toLowerCase() +
-              ' is at ' +
-              curVal +
-              '/' +
-              target +
-              '. Clear ' +
-              rem +
-              (underTarget.def.unit === 'STEPS' ? ' steps' : ' min') +
-              ' while daylight remains.'
-            : 'Bring ' +
-              underTarget.def.name.toLowerCase() +
-              ' across its ' +
-              target +
-              ' baseline today.';
-      }
+      goal = 'Evening reflection';
+      why = loggedToday + ' activities recorded today. Your journal is still open.';
+      action = 'Which moment from today would you like to remember?';
+    } else if (
+      (windowName === 'evening' || windowName === 'afternoon') &&
+      !walkAgg.count &&
+      steps &&
+      steps.todayVal !== null &&
+      steps.targetRatio < 1
+    ) {
+      focusId = 'WALK';
+      goal = 'Evening walk';
+      why = steps.todayVal.toLocaleString() + ' steps recorded. No evening walk logged yet.';
+      action = 'Is there room for a short walk this ' + windowName + '?';
     } else if (underTarget) {
-      const curVal = underTarget.todayVal ?? 0;
-      const target = Math.round(underTarget.def.target || underTarget.avg + 10);
-      const rem = Math.max(5, target - curVal);
-      focusId = underTarget.def.id;
-      goal = underTarget.def.name + ' · ' + curVal + '/' + target;
+      const { def, todayVal, days7, deltaPct } = underTarget;
+      focusId = def.id;
+      const target = def.target ?? underTarget.avg;
+      const units = def.unit === 'STEPS' ? 'steps' : 'min';
+      goal = def.name;
       why =
-        loggedToday +
-        '/' +
-        definitions.length +
-        ' lit · ' +
-        underTarget.def.name +
-        ' ' +
-        underTarget.days7 +
-        '/7d';
+        def.name +
+        ' recorded on ' +
+        days7 +
+        ' of the last 7 days.' +
+        (underTarget.pAvg
+          ? ' Weekly average ' +
+            (deltaPct > 0 ? '+' : '') +
+            deltaPct +
+            '% versus the previous week.'
+          : '');
       action =
-        'Solid ' +
-        windowName +
-        ' start (' +
-        loggedToday +
-        ' lit). Closing +' +
-        rem +
-        (underTarget.def.unit === 'STEPS' ? ' steps' : ' min') +
-        ' in ' +
-        underTarget.def.name.toLowerCase() +
-        ' flips today ahead of your 7-day curve.';
+        todayVal === null
+          ? 'Where could ' + goal.toLowerCase() + ' fit today?'
+          : todayVal +
+            ' of ' +
+            target +
+            ' ' +
+            units +
+            ' recorded. ' +
+            (units === 'min'
+              ? 'Try ' +
+                Math.min(5, target - todayVal) +
+                ' more minutes of ' +
+                goal.toLowerCase() +
+                '.'
+              : 'A short walk could fit here.');
     } else {
-      focusId = reflAgg.count === 0 ? 'REFLECTION' : 'READING';
-      goal = 'All core targets cleared · level up';
-      why = loggedToday + '/' + definitions.length + ' lit · Targets met';
-      action =
-        'Every primary baseline is cleared today (' +
-        loggedToday +
-        '/' +
-        definitions.length +
-        ' lit). Protect your sleep window or capture one crisp insight in Journal.';
+      focusId = reflAgg.count ? '' : 'REFLECTION';
+      goal = focusId ? 'Reflection' : 'A little space';
+      why = loggedToday + ' activities recorded · ' + openTasks.length + ' commitments open';
+      action = focusId
+        ? 'What helped you make time today?'
+        : 'What would you like to leave open tomorrow?';
     }
 
     return {
@@ -369,10 +333,10 @@ export function previewTransport(today = localDay()) {
       activity: focusId,
       why,
       action,
-      ai: true,
+      ai: false,
       principles: [
         'Every read adapts immediately to the hour of day, live targets, and recent logs.',
-        'One sharp bottleneck beat beats ten static tips.',
+        'Choose one small action that fits the day.',
         'Review weekly trends against your own baseline — never guilt.'
       ]
     };
@@ -395,11 +359,11 @@ export function previewTransport(today = localDay()) {
                   postLunchWalk: '',
                   eveningWalk: '',
                   hourlySteps: [
-                    { hour: 7, steps: 640 },
-                    { hour: 8, steps: 1420 },
+                    { hour: 7, steps: 440 },
+                    { hour: 8, steps: 820 },
                     { hour: 12, steps: 510 },
-                    { hour: 14, steps: 980 },
-                    { hour: 18, steps: 2150 }
+                    { hour: 14, steps: 480 },
+                    { hour: 18, steps: 750 }
                   ]
                 }
               : null,

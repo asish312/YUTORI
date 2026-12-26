@@ -5,7 +5,7 @@ import { formatDay, formatValue } from '../../shared/presentation/index.mjs';
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
  * Minimalistic hidden world: open living sky on arrival, every detail tucked
- * cleanly inside collapsible glass orbs and a horizon nexus arc.
+ * inside the domain orbs and the daily review.
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
@@ -147,7 +147,7 @@ function mountProceduralField(
          vec3 abyss = mix(vec3(0.012, 0.016, 0.032), vec3(0.016, 0.032, 0.068), smoothstep(0.15, 0.85, uDaylight));
          abyss = mix(abyss, vec3(0.028, 0.016, 0.044), max(uDawn, uDusk) * 0.72);
 
-         vec2 center = s - vec2(0.0, -0.06 + uScroll * 0.16);
+         vec2 center = s - vec2(0.0, 0.02 + uScroll * 0.16);
          float r = length(center);
          // Quiet upper-left atmospheric sheen behind the lit limb of the 3D particle sphere
          vec3 rimTint = mix(vec3(0.10, 0.14, 0.24), vec3(0.18, 0.14, 0.10), max(uDawn, uDusk));
@@ -162,7 +162,7 @@ function mountProceduralField(
        }`
     );
     ptProg = program(
-      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll, uTotal;
+      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll, uTotal, uRadius;
        out vec3 vCol;
        out float vAlpha;
        float hash(float n){ return fract(sin(n) * 43758.5453123); }
@@ -200,26 +200,18 @@ function mountProceduralField(
            baseAlpha = (0.14 + 0.82 * lit) * (0.64 + 0.36 * rim);
            ptSize = (1.05 + 0.75 * lit) * uPixel;
          } else if (frac < 0.92) {
-           // Crisp Sculpted Inner 3D Lotus (particles tightly traced along 8 sacred petal edges + core)
+           // Pinpricks along both sides of the same cubic used by the canvas.
            float k = id - floor(total * 0.64);
-           float n = max(1.0, floor(total * 0.28));
-           float pIdx = mod(k, 8.0);
-           float u = floor(k / 8.0) / max(1.0, floor(n / 8.0));
-           float petalAng = (pIdx / 8.0) * TAU;
-           // Trace luminous double-sided lotus petal outline + inner spine stippling
-           float edge = (mod(floor(k / 16.0), 2.0) < 0.5) ? 1.0 : -1.0;
-           float spread = sin(u * 3.14159265) * 0.20 * edge + (hash(id * 2.1) - 0.5) * 0.04;
-           float rad = 0.08 + u * 0.66;
-           float a = petalAng + spread;
-           float depth = sin(u * 3.14159265) * 0.16 * (pIdx < 4.0 ? 1.0 : -1.0) + (hash(id * 3.7) - 0.5) * 0.04;
-           vec3 local = vec3(cos(a) * rad, sin(a) * rad, depth);
-           pos3 = R * local;
-           float ndl = dot(normalize(pos3 + vec3(0.0, 0.0, 0.35)), lightDir);
-           float lit = 0.52 + 0.48 * smoothstep(-0.4, 0.9, ndl);
-           float tip = smoothstep(0.22, 0.74, rad);
-           baseCol = mix(vec3(1.0, 0.90, 0.56), vec3(0.54, 0.88, 1.0), tip * 0.48);
-           baseAlpha = (0.48 + 0.48 * lit) * (0.78 + 0.22 * tip);
-           ptSize = (1.2 + 0.95 * tip) * uPixel;
+           float u = hash(k + 311.5);
+           float v = 1.0 - u;
+           float edge = mod(floor(k / 8.0),2.0)<1.0 ? 1.0 : -1.0;
+           float a = mod(k,8.0)*TAU/8.0;
+           float x = edge*0.96*u*v*(v+0.78*u)+(hash(id*2.1)-0.5)*0.035;
+           float y = 3.0*u*v*(0.44*v+0.62*u)+u*u*u;
+           pos3=vec3(x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),0.0)*0.86*(1.0+0.028*sin(uTime*0.85));
+           baseCol=mix(vec3(1.0,0.68,0.23),vec3(0.43,0.90,1.0),smoothstep(0.1,0.85,u));
+           baseAlpha=0.37+0.52*hash(id);
+           ptSize=(1.0+hash(k))*uPixel;
          } else {
            // Sparse outer mist halo drifting gently beyond the sphere limb
            float u = hash(id * 1.93);
@@ -234,10 +226,10 @@ function mountProceduralField(
            ptSize = (0.9 + 0.8 * hash(id * 8.3)) * uPixel;
          }
 
-         float radiusScreen = min(0.68, 0.56 + uHydration * 0.03);
+         float radiusScreen = uRadius;
          float persp = 1.0 / (1.0 - pos3.z * 0.22);
-         vec2 p = vec2(pos3.x * radiusScreen * persp / max(0.5, uAspect), pos3.y * radiusScreen * persp);
-         p += vec2(0.0, -0.05 + uScroll * 0.16);
+         vec2 p = vec2(pos3.x * radiusScreen * persp / uAspect, pos3.y * radiusScreen * persp);
+         p += vec2(0.0, 0.02 + uScroll * 0.16);
 
          gl_Position = vec4(p, 0.0, 1.0);
          float twinkle = 0.84 + 0.16 * sin(uTime * (0.9 + hash(id * 4.3) * 1.4) + id);
@@ -250,7 +242,7 @@ function mountProceduralField(
          vec2 q = gl_PointCoord * 2.0 - 1.0;
          float r2 = dot(q, q);
          if (r2 > 1.0) discard;
-         float a = vAlpha * smoothstep(1.0, 0.15, r2);
+         float a = vAlpha * (1.0 - smoothstep(0.15, 1.0, r2));
          outCol = vec4(vCol * a, a);
        }`
     );
@@ -408,13 +400,17 @@ function mountProceduralField(
             : width < 700
               ? 3600
               : 8500;
-      gl.uniform1f(ptProg.u.uTime, elapsed);
+      gl.uniform1f(ptProg.u.uTime, prefs.organic === 'false' ? 0 : elapsed);
+      gl.uniform1f(
+        ptProg.u.uRadius,
+        (2 * Math.min(width * 0.3, height * 0.166, 190)) / height / 0.86
+      );
       gl.uniform1f(ptProg.u.uPixel, dpr);
       gl.uniform1f(ptProg.u.uAspect, width / Math.max(1, height));
       gl.uniform1f(ptProg.u.uMovement, clamp01(signals.movement.intensity));
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
-      gl.uniform1f(ptProg.u.uScroll, scrollDepth);
+      gl.uniform1f(ptProg.u.uScroll, quiet ? 0 : scrollDepth);
       gl.uniform1f(ptProg.u.uTotal, Math.max(1, count));
       if (count > 0) gl.drawArrays(gl.POINTS, 0, count);
     } else if (ctx) {
@@ -591,23 +587,24 @@ function mountProceduralField(
     { signal: lifetime.signal }
   );
 
-  // Confirmed backend write launches a real evidence comet into the central Present water nexus
+  // Only confirmed writes reach this path. The quick strip is usually collapsed
+  // after a save, so launch from the perimeter if the source orb has no box.
   function fireEvidenceFlight() {
-    const observedIdx = signals.domains.findIndex((d) => d.observed > 0);
-    const orb = observedIdx >= 0 ? orbs[observedIdx] : null;
-    const dom = observedIdx >= 0 ? signals.domains[observedIdx] : null;
-    const box = orb?.getBoundingClientRect();
-    const sx = box ? box.left + box.width * 0.5 : width * 0.5;
-    const sy = box ? box.top + box.height * 0.5 : height * 0.35;
+    const dimension = prefs.bloomDomain || 'Observations';
+    const index = signals.domains.findIndex(
+      (d) => d.label.toLowerCase() === dimension.toLowerCase()
+    );
+    const box = orbs[index]?.getBoundingClientRect();
+    const ty = height * (0.49 - scrollDepth * 0.08);
     flights.push({
-      sx,
-      sy,
-      tx: width * 0.5,
-      ty: height * 0.83,
-      hue: dom ? dom.hue : 42,
+      sx: box?.width ? box.left + box.width / 2 : width * 0.9,
+      sy: box?.height ? box.top + box.height / 2 : height * 0.74,
+      tx: width / 2,
+      ty,
+      hue: signals.domains[index]?.hue ?? 42,
       born: elapsed
     });
-    ripples.push({ x: width * 0.5, y: height * 0.83, born: elapsed + 0.9 });
+    ripples.push({ x: width / 2, y: ty, born: elapsed + 0.7 });
   }
 
   document.addEventListener(
@@ -631,8 +628,9 @@ function mountProceduralField(
     const next = document.documentElement.dataset.bloom || '';
     if (next && next !== lastBloom) {
       lastBloom = next;
+      if (still()) return;
       pulse = 1;
-      fireEvidenceFlight();
+      if (dust) fireEvidenceFlight();
       if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(render);
     }
   });
@@ -704,7 +702,6 @@ function readEcosystemData() {
  * @param {(id:string)=>void} capture
  * @param {()=>void} desk
  * @param {()=>void} patterns
- * @param {()=>void} journal
  * @param {'off'|'soft'|'full'} [particles]
  */
 export function livingContinuum(
@@ -714,7 +711,6 @@ export function livingContinuum(
   capture,
   desk,
   patterns,
-  journal,
   particles = 'full'
 ) {
   document.documentElement.setAttribute('data-revealed', '');
@@ -785,6 +781,7 @@ export function livingContinuum(
   bindGuide(exploreToggle, 'Choose an activity or add a moment.');
   function setExpanded(/** @type {boolean} */ open) {
     expanded = open;
+    storyWhisper.hidden = !open && Boolean(pulseCard);
     storyWhisper.textContent = defaultStory;
     root.dataset.expanded = String(open);
     collapsible.hidden = !open;
@@ -858,11 +855,6 @@ export function livingContinuum(
     const g = snapshot.guide;
     const pill = el('aside', '', 'sanctuary-pulse is-minimal');
     pill.setAttribute('aria-label', g.ai ? 'YUTORI AI' : 'Daily read');
-    const dots = el('span', '', 'pulse-dots');
-    dots.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < Math.min(6, signals.coverage.total); i++) {
-      dots.append(el('i', '', i < signals.coverage.observed ? 'is-lit' : ''));
-    }
     const label = el(
       'span',
       signals.coverage.observed +
@@ -873,9 +865,9 @@ export function livingContinuum(
         (g.goal || 'Next step'),
       'pulse-label'
     );
-    pill.append(infinitySvg, dots, label);
-    if (g.activity && snapshot.writesEnabled) {
-      const actBtn = button('Go', () => capture(g.activity), 'sanctuary-pulse-cta');
+    pill.append(infinitySvg, label);
+    if (g.activity && canWrite) {
+      const actBtn = button('Log', () => capture(g.activity), 'sanctuary-pulse-cta');
       actBtn.title = g.action;
       bindGuide(actBtn, g.action);
       pill.append(actBtn);
@@ -897,7 +889,12 @@ export function livingContinuum(
       document.documentElement.dataset.motion === 'false' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches;
     const initialMotto = headline.textContent || 'Make room for life.';
-    const aiLine = g.action.replace(/Stretch:\s*/i, '');
+    const action = g.action.replace(/Stretch:\s*/i, '');
+    const aiLine =
+      action.length > 105
+        ? action.match(/^.{1,100}?[.!?](?=\s)/)?.[0] ||
+          action.slice(0, 100).replace(/\s+\S*$/, '') + '…'
+        : action;
     let alreadyTyped = false;
     try {
       alreadyTyped = sessionStorage.getItem('yt-hero-typed') === '1';
@@ -963,13 +960,26 @@ export function livingContinuum(
 
   // Keep hero open and unobstructed so the 3D Fibonacci Sphere & Lotus core lead cleanly.
   storyWhisper.hidden = Boolean(pulseCard);
+  const heart = button(
+    '',
+    () => root.dispatchEvent(new CustomEvent('open-insight', { bubbles: true })),
+    'lotus-heart'
+  );
+  heart.setAttribute(
+    'aria-label',
+    pulseCard ? 'Why this suggestion?' : 'Review today’s observations'
+  );
+  heart.title = heart.getAttribute('aria-label') || '';
+  const controls = el('div', '', 'lotus-actions');
+  controls.append(exploreToggle);
   hero.append(
     meta,
     greeting,
     headline,
     storyWhisper,
+    heart,
     ...(pulseCard ? [pulseCard] : [infinitySvg]),
-    exploreToggle
+    controls
   );
 
   const lakeKey = el('span', '', 'lake-key');
@@ -978,7 +988,7 @@ export function livingContinuum(
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
   const orbField = el('div', '', 'sanctuary-orbs');
-  orbField.setAttribute('role', 'list');
+  orbField.setAttribute('role', 'group');
   orbField.setAttribute('aria-label', 'Configured life domains');
 
   // Shared floating popover that expands seamlessly when any Domain Orb is tapped
@@ -1006,7 +1016,7 @@ export function livingContinuum(
       () => openDomainPopover(idx),
       'sanctuary-orb' + (dom.observed === 0 ? ' is-unknown' : '')
     );
-    orb.setAttribute('role', 'listitem');
+
     orb.setAttribute('aria-expanded', 'false');
     orb.style.setProperty('--dom-hue', String(dom.hue));
     orb.style.setProperty('--float-delay', String(-(idx * 1.15)) + 's');
@@ -1161,42 +1171,6 @@ export function livingContinuum(
     edgeHandles.append(tiltBtn);
   }
 
-  // Horizon Journey Arc (minimal bottom timeline beads leading through the living world)
-  const nexusArc = el('div', '', 'sanctuary-arc');
-  nexusArc.setAttribute('role', 'navigation');
-  nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
-  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {string} story @param {boolean} [isPresent] */
-  const bead = (label, hint, onClick, story, isPresent = false) => {
-    const b = button('', onClick, 'arc-bead' + (isPresent ? ' is-present' : ''));
-    b.append(el('span', '', 'arc-node'), el('strong', label), el('small', hint));
-    bindGuide(b, story);
-    nexusArc.append(b);
-  };
-  bead(
-    'Life Desk',
-    openTasks.length + ' open',
-    () => desk(),
-    'Life Desk — ' + openTasks.length + ' open commitment(s). Choose one next step.'
-  );
-  bead(
-    'Patterns',
-    'Time flight',
-    () => patterns(),
-    'Life Patterns — travel forward and back through your real recorded days.'
-  );
-  bead(
-    'Present',
-    signals.coverage.observed + '/' + signals.coverage.total + ' lit',
-    () => capture(''),
-    'Present — record what actually happened right now in 10 seconds.',
-    true
-  );
-  bead(
-    'Journal',
-    'Reflect',
-    () => journal(),
-    'Journal — quiet water for honest reflection and looking back.'
-  );
   // Mirror any fresh owner-only ecosystem pulse onto the single top-bar Solar Atlas trigger
   const { family, finora } = readEcosystemData();
   const worldsBtn = document.querySelector('[data-worlds]');
@@ -1251,7 +1225,7 @@ export function livingContinuum(
     { signal: lifetime.signal }
   );
 
-  collapsible.append(orbField, nexusArc, quick);
+  collapsible.append(orbField, quick);
   stage.append(hero, collapsible, popover);
   if (edgeHandles.childElementCount) root.append(edgeHandles, stage);
   else root.append(stage);

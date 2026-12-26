@@ -420,8 +420,10 @@ export function mount(transport, launchView = async () => '') {
             if (
               draft.date === s.day &&
               snapshot()?.events.some((e) => e.id === savedId && e.activity === a.id)
-            )
+            ) {
+              document.documentElement.dataset.bloomDomain = a.dimension.trim();
               document.documentElement.dataset.bloom = String(performance.now());
+            }
             if (a.type === 'CHECK') {
               const undo = button('Undo', () => {
                 if (snapshot()?.day === s.day)
@@ -630,7 +632,13 @@ export function mount(transport, launchView = async () => '') {
       !ready ||
       !s?.writesEnabled ||
       (!s.tasksEnabled && !(s.day <= s.today && s.activities.length));
-    companion.hidden = !ready || !s?.ai || !s.writesEnabled || !prefs.companion;
+    companion.hidden =
+      route === 'today' ||
+      route === 'journal' ||
+      !ready ||
+      !s?.ai ||
+      !s.writesEnabled ||
+      !prefs.companion;
     // Persistent 1-tap floating bottom dock across EVERY route (zero hamburger hunting)
     renderNav(nav, route, mutating, navigate);
     nav.hidden = false;
@@ -699,7 +707,7 @@ export function mount(transport, launchView = async () => '') {
             (initial) => openAsk(initial)
           )
         : route === 'journey'
-          ? journeyPage(s, navigate, capture, () => openAsk())
+          ? journeyPage(s, navigate, capture)
           : route === 'life'
             ? lifePage(
                 s,
@@ -750,6 +758,14 @@ export function mount(transport, launchView = async () => '') {
       if (slot) slot.append(wView);
       else view.append(wView);
     }
+    // Keep the active review tab through loading, acknowledgement and refresh.
+    // A historical trace selects Records explicitly after the new DOM mounts.
+    if (route === 'today' && main.dataset.day === s.day && !trace) {
+      const active = main
+        .querySelector('.review-tray [aria-selected=true]')
+        ?.getAttribute('data-sec');
+      if (active) view.dispatchEvent(new CustomEvent('restore-review', { detail: active }));
+    }
     if (!ready) {
       for (const b of Array.from(view.querySelectorAll('button,input,select,textarea')))
         if (
@@ -759,12 +775,6 @@ export function mount(transport, launchView = async () => '') {
           b instanceof HTMLTextAreaElement
         )
           b.disabled = true;
-    }
-    if (route === 'today' && main.dataset.day === s.day) {
-      const existing = main.querySelectorAll('.review details');
-      view.querySelectorAll('.review details').forEach((item, i) => {
-        if (existing[i]?.hasAttribute('open')) item.setAttribute('open', '');
-      });
     }
     main.dataset.day = s.day;
     main.replaceChildren(
@@ -808,6 +818,8 @@ export function mount(transport, launchView = async () => '') {
       if (ready && !sheet.dialog.open && !mutating) {
         if (view === 'quick-add') quickAdd();
         else if (view === 'observatory') navigate('rhythm');
+        else if (routes.some((r) => r.id === view) && view !== route)
+          navigate(view, undefined, true);
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));

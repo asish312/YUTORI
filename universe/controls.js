@@ -103,7 +103,10 @@ const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
 let requested = false;
-const cinema = typeof cinematicEntry === 'function' && !['today','classic','atlas'].includes(new URLSearchParams(location.search).get('view') || '');
+const query = new URLSearchParams(location.search);
+// Apps Script passes the launch route through the template, not the iframe URL.
+const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view || '';
+const cinema = typeof cinematicEntry === 'function' && ['', 'cinema', 'cinematic'].includes(entry);
 const portal = (cinema ? cinematicEntry : entryPortal)(resume, dialog, () => still(), leave);
 function stay() {
   if (resume.hidden) return;
@@ -905,9 +908,6 @@ document.addEventListener('click', (e) => {
     show(form);
   }
 });
-
-const query = new URLSearchParams(location.search);
-const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view;
 
 if (here==='yutori' && entry==='atlas') {enter();get('#explore').click();}
 else if (standalone || (here === 'yutori' && entry === 'universe')) enter();

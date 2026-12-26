@@ -1,3 +1,4 @@
+import { flight } from '../shared/flight/index.mjs';
 import { skyDome } from './firmament.mjs';
 import { heavens, random } from './celestial.mjs';
 import { habitat } from './habitat.mjs';
@@ -44,7 +45,12 @@ export function space() {
     canopy = habitat(grove);
   /** @type {ReturnType<typeof groveState>|undefined} */
   let data;
+  const visitors = el('canvas', '', 'visitors');
+  visitors.setAttribute('aria-hidden', 'true');
+  const wildlife = visitors.getContext('2d');
   document.body.prepend(layers, sky);
+  // Keep the travelling layer above the opaque Today field, below page controls.
+  document.getElementById('app')?.prepend(visitors);
   // A tab gets one entrance. Date changes, mutations and reloads are immediate.
   const navigation = performance.getEntriesByType('navigation')[0];
   let entering =
@@ -115,6 +121,7 @@ export function space() {
     frame = 0,
     depth = 0;
   const start = performance.now();
+  let journalStart = 0;
   function refresh() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
@@ -125,7 +132,7 @@ export function space() {
       return;
     const still = media.matches || document.documentElement.dataset.motion === 'false';
     const prefs = document.documentElement.dataset;
-    if (prefs.route === 'today' && prefs.world === 'Continuum') return;
+
     const economy = prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
     const particles = prefs.particles === 'off' ? 0 : prefs.particles === 'soft' ? 0.36 : 1;
     if (!still && time - last < (economy ? 48 : 32)) {
@@ -135,6 +142,20 @@ export function space() {
     last = time;
     const w = innerWidth,
       h = innerHeight;
+    const show = !!particles && !still && prefs.organic !== 'false';
+    visitors.hidden = !show;
+    if (show && wildlife) {
+      if (visitors.width !== w || visitors.height !== h) {
+        visitors.width = w;
+        visitors.height = h;
+      }
+      wildlife.clearRect(0, 0, w, h);
+      flight(wildlife, w, h, time / 1000);
+    }
+    if (prefs.route === 'today' && prefs.world === 'Continuum') {
+      if (show) refresh();
+      return;
+    }
     if (sky.width !== w || sky.height !== h) {
       sky.width = w;
       sky.height = h;
@@ -186,7 +207,8 @@ export function space() {
       return;
     }
     if (route === 'journal') {
-      canopy.paint(timeSec, data, clock);
+      if (!journalStart) journalStart = time;
+      canopy.paint(still ? 0 : (time - journalStart) / 1000, data, clock);
       ctx.clearRect(0, 0, w, h);
       if (!still) refresh();
       return;
@@ -320,7 +342,10 @@ export function space() {
   observer.observe(lake);
   observer.observe(grove);
 
-  new MutationObserver(resize).observe(document.documentElement, {
+  new MutationObserver(() => {
+    journalStart = 0;
+    resize();
+  }).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-route']
   });

@@ -1,4 +1,4 @@
-import { flight } from '../shared/flight/index.mjs';
+import { blossom } from '../shared/flight/index.mjs';
 import { landscape } from './landscape.mjs';
 import { random, glow } from './celestial.mjs';
 /** @typedef {CanvasRenderingContext2D} Brush */
@@ -76,7 +76,7 @@ const tips = [
   [572, 61],
   [396, 120]
 ];
-let orchard = /** @type {HTMLCanvasElement|undefined} */ (undefined);
+let orchard = /** @type {ReturnType<typeof blossomTree>|undefined} */ (undefined);
 /** Draw an organic tapered curved limb segment for the ancient cherry tree.
  * @param {Brush} c @param {number} x0 @param {number} y0 @param {number} cx @param {number} cy
  * @param {number} x1 @param {number} y1 @param {number} w0 @param {number} w1 @param {string|CanvasGradient} fill */
@@ -114,7 +114,7 @@ function limb(c, x0, y0, cx, cy, x1, y1, w0, w1, fill) {
 function blossomCluster(c, bx, by, spread, seed) {
   const moonDist = Math.hypot(bx - 520, by - 165);
   const lit = Math.max(0, Math.min(1, 1 - moonDist / 260));
-  const count = 96;
+  const count = 58;
   for (let k = 0; k < count; k++) {
     const s = seed * 131 + k * 37;
     const angle = random(s) * tau;
@@ -126,7 +126,7 @@ function blossomCluster(c, bx, by, spread, seed) {
     c.fillStyle = gold
       ? 'rgba(255, 228, 168, ' + alpha.toFixed(2) + ')'
       : 'rgba(136, 214, 255, ' + (alpha * 0.85).toFixed(2) + ')';
-    const sz = 0.55 + random(s + 53) * 0.9;
+    const sz = 0.34 + random(s + 53) * 0.85;
     c.beginPath();
     c.arc(px, py, sz, 0, tau);
     c.fill();
@@ -229,8 +229,12 @@ function blossomTree() {
   const art = document.createElement('canvas');
   art.width = 1600;
   art.height = 900;
-  const c = art.getContext('2d');
-  if (!c) return art;
+  const crown = document.createElement('canvas');
+  crown.width = 1600;
+  crown.height = 900;
+  const layers = { art, crown };
+  let c = art.getContext('2d');
+  if (!c) return layers;
   c.scale(2, 2);
 
   // Deep sapphire-obsidian cosmic backdrop matching Today's stardust world (zero flat pink lake)
@@ -306,6 +310,19 @@ function blossomTree() {
     c.stroke();
   }
 
+  // Many fine strands converge at the same knot, then fork at the crown.
+  for (let i = 0; i < 85; i++) {
+    const u = random(i + 39);
+    const a = (u - 0.5) * 38;
+    c.beginPath();
+    c.moveTo(541 + a * 4.5, 323 + 7 * random(i + 8));
+    c.bezierCurveTo(542 + a * 1.5, 307, 548 + a, 313, 548 + a, 279);
+    c.bezierCurveTo(548 + a, 247, 508 + a * 0.55, 222, 516 + a * 0.45, 201);
+    c.lineWidth = 0.32 + random(i + 77) * 0.46;
+    c.strokeStyle = i % 4 ? '#74caff36' : '#ffb4766e';
+    c.stroke();
+  }
+
   // Recursive multi-tier branching structure ending cleanly at the 8 glowing tips.
   c.lineCap = 'round';
   for (let i = 0; i < tips.length; i++) {
@@ -313,7 +330,7 @@ function blossomTree() {
     const originX = 518 + (tx - 528) * 0.08;
     const originY = 204 + (i % 2) * 12;
     const mx = originX + (tx - originX) * 0.48 + (random(i * 19 + 5) - 0.5) * 28;
-    const my = originY + (ty - originY) * 0.6 + 18;
+    const my = originY + (ty - originY) * 0.52 + 30 * Math.sin(i * 4.6 + 0.7);
     // Primary curved bough.
     limb(c, originX, originY, mx, my, tx, ty, 17 - (i % 3) * 2.5, 4.5, '#091228');
     // Subtle moonlit bark rim along the right-facing branch contour.
@@ -324,6 +341,15 @@ function blossomTree() {
     c.quadraticCurveTo(mx + 4, my - 2, tx + 1, ty);
     c.stroke();
 
+    for (let k = 0; k < 16; k++) {
+      const shift = (random(i * 32 + k) - 0.5) * 15;
+      c.beginPath();
+      c.moveTo(originX + shift, originY);
+      c.quadraticCurveTo(mx + shift * 2, my + shift * 1.3, tx + shift, ty - 4);
+      c.lineWidth = 0.52;
+      c.strokeStyle = k % 4 ? '#9ccfff47' : '#ffcd7d8a';
+      c.stroke();
+    }
     // Secondary twisting limbs & fine nocturnal twigs.
     for (let j = 0; j < 7; j++) {
       const n = i * 31 + j;
@@ -346,6 +372,10 @@ function blossomTree() {
     }
   }
 
+  // Separate reusable crown from the permanent trunk and roots.
+  c = crown.getContext('2d');
+  if (!c) return layers;
+  c.scale(2, 2);
   // Paint blossom canopy AFTER branches so foliage naturally weaves over limbs.
   // First pass: deep shadow underside tufts.
   for (let i = 0; i < tips.length; i++) {
@@ -367,7 +397,61 @@ function blossomTree() {
       blossomCluster(c, bx, by, 18 + random(n + 7) * 15, n + 500);
     }
   }
-  return art;
+  // Groups of flowers are cached alongside the starlight, never repainted
+  // individually at rest.
+  for (let i = 0; i < 420; i++) {
+    const [tx, ty] = tips[i % tips.length];
+    const a = random(i + 400) * tau,
+      radius = 64 * Math.sqrt(random(i + 231));
+    const x = tx + radius * Math.cos(a),
+      y = ty + radius * 0.65 * Math.sin(a);
+    c.globalAlpha = 0.35 + 0.6 * random(i + 87);
+    if (i % 6 === 0) glow(c, x, y, 14, '#ff918140');
+    blossom(c, x, y, 1.5 + random(i + 9) ** 3 * 5, a);
+  }
+  return layers;
+}
+
+/** Disperse and reassemble in branch order. Saved light is drawn on top,
+ * so seasonal movement never erases an entry.
+ * @param {Brush} c @param {HTMLCanvasElement} crown @param {number} time @param {boolean} still */
+function flowering(c, crown, time, still) {
+  const phase = (time + 0.65) % 28;
+  const progress = still ? 1 : Math.min(1, phase / 3.8, (28 - phase) / 3.8);
+  const amount = progress * progress * (3 - 2 * progress);
+  c.save();
+  c.globalAlpha = amount;
+  c.drawImage(crown, 0, 0, 800, 450);
+  c.restore();
+  if (still) return;
+  const economy =
+    document.documentElement.dataset.quality === 'economy' ||
+    document.documentElement.dataset.particles === 'soft';
+  const count = amount === 1 ? 72 : economy ? 390 : 880;
+  c.save();
+  for (let i = 0; i < count; i++) {
+    const [tx, ty] = tips[i % tips.length];
+    const seed = random(i + 612);
+    const a = random(i + 130) * tau;
+    const spread = 64 * Math.sqrt(seed);
+    const drift = 1 - Math.max(0, Math.min(1, (amount - 0.28 * seed) / 0.72));
+    const x =
+      tx +
+      spread * Math.cos(a) +
+      drift * (Math.sin(a + drift * 3) * 128 + 48) +
+      3 * Math.cos(time + i);
+    const y =
+      ty + spread * 0.63 * Math.sin(a) + drift * (60 + seed * 190) + 3 * Math.sin(time * 1.2 + i);
+    c.globalAlpha = i < 72 ? 0.7 + 0.24 * Math.sin(time + i) : Math.sin(Math.PI * drift) * 0.84;
+    if (i % 11 === 0) {
+      glow(c, x, y, 10, '#ffa66d66');
+      blossom(c, x, y, 4 + 3 * seed, a + drift * 4 + 0.22 * time);
+    } else {
+      c.fillStyle = i % 2 ? '#ffd391' : '#a2edff';
+      c.fillRect(x, y, 1.8, 1.8);
+    }
+  }
+  c.restore();
 }
 /** @param {Brush} c @param {number} t @param {Grove} state */
 function tree(c, t, state) {
@@ -377,6 +461,7 @@ function tree(c, t, state) {
     const [x, y] = tips[i];
     glow(c, x, y, 47, '#ffad5c91');
     glow(c, x, y, 8, '#fff2bf');
+    blossom(c, x, y, 12, 0.35 * i);
     c.strokeStyle = '#ffbd75b5';
     c.lineWidth = 1.6;
     c.setLineDash([2, 4]);
@@ -452,6 +537,7 @@ export function habitat(layer) {
     const style = getComputedStyle(layer);
     scale = Math.max(w / 800, h / 450);
     x = ((w - scale * 800) * parseFloat(style.backgroundPositionX)) / 100;
+    if (layer.classList.contains('canopy-art') && innerWidth <= 950) x = w / 2 - 525 * scale;
     y = ((h - scale * 450) * parseFloat(style.backgroundPositionY)) / 100;
     canvas.width = w;
     canvas.height = h;
@@ -475,10 +561,15 @@ export function habitat(layer) {
     }
     c.setTransform(scale, 0, 0, scale, x, y);
     orchard ??= blossomTree();
-    c.drawImage(orchard, 0, 0, 800, 450);
+    c.drawImage(orchard.art, 0, 0, 800, 450);
+    const still =
+      prefs.organic === 'false' ||
+      prefs.particles === 'off' ||
+      prefs.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion:reduce)').matches;
+    flowering(c, orchard.crown, time, still);
     if (prefs.organic !== 'false') petals(c, time, 800, 450, true);
-    if (state) tree(c, time, state);
-    if (prefs.organic !== 'false') flight(c, 800, 450, time);
+    if (state) tree(c, still ? 0 : time, state);
   }
   return { resize, paint };
 }

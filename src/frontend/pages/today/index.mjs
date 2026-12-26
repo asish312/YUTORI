@@ -31,9 +31,7 @@ export function todayPage(
   );
   const title = intro.querySelector('h1');
   if (title) title.tabIndex = -1;
-  const log = button('Log activity', () => capture(''), 'primary day-log');
-  log.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
-
+  const readOnly = !snapshot.writesEnabled || snapshot.day > snapshot.today;
   const brief = dayBrief(snapshot, desk, capture, priority, explore, complete);
   const domains = el('details', '', 'realm-map panel');
   domains.append(el('summary', 'Life domains'));
@@ -44,7 +42,7 @@ export function todayPage(
         (activity.value === null ? 'Log' : formatValue(activity.value, activity.unit)),
       () => capture(activity.id)
     );
-    item.disabled = log.disabled;
+    item.disabled = readOnly;
     domains.append(item);
   }
   const tray = el('div', '', 'review-tray');
@@ -72,6 +70,10 @@ export function todayPage(
     }
   }
 
+  page.addEventListener('restore-review', (event) => {
+    if (event instanceof CustomEvent && sections.some((s) => s.id === event.detail))
+      selectSection(event.detail);
+  });
   page.addEventListener('goal-map', () => {
     selectSection('domains');
     domains.scrollIntoView({ block: 'start' });
@@ -88,14 +90,13 @@ export function todayPage(
       capture,
       desk,
       explore,
-      journal,
       particles
     )
   );
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');
   review.tabIndex = -1;
-  const stage = opening.querySelector('.continuum-stage');
+  const stage = opening.querySelector('.lotus-actions');
   if (stage) {
     if (title) title.textContent = 'Daily review';
     review.setAttribute('role', 'region');
@@ -115,6 +116,12 @@ export function todayPage(
     );
   }
   const guide = snapshot.guide;
+  page.addEventListener('open-insight', () => {
+    const id = guide ? 'brief' : 'observations';
+    if (activeId !== id) selectSection(id);
+    review.focus({ preventScroll: true });
+    review.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
   const openDue = snapshot.tasks.filter((t) => t.status === 'OPEN').length;
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus · ' + openDue + ' open'), brief);
@@ -176,17 +183,16 @@ export function todayPage(
     }
     if (signalsStrip.childElementCount) card.append(signalsStrip);
     const aiActions = el('div', '', 'ai-brief-actions');
-    if (guide.activity && snapshot.writesEnabled)
-      aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
-    if (snapshot.ai && snapshot.writesEnabled) {
-      const askBtn = button('✦', () => ask(''), 'ai-ask-btn');
+    if (snapshot.ai && !readOnly) {
+      const askBtn = button('Ask AI', () => ask(''), 'ai-ask-btn');
       askBtn.setAttribute('aria-label', 'Ask AI');
       askBtn.title = 'Ask';
-      aiActions.append(askBtn, button('Compare days', explore, 'ai-ask-btn'));
+      aiActions.append(askBtn);
     }
+    aiActions.append(button('Compare days', explore, 'ai-ask-btn'));
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: '✦', accent: true, panel: card });
+    sections.push({ id: 'brief', label: 'Insight', accent: true, panel: card });
   }
   // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
   if (snapshot.healthArc || snapshot.digitalSummary) {
@@ -279,9 +285,6 @@ export function todayPage(
   }
   if (!grid.childElementCount) grid.append(el('p', 'No configured quick activities.'));
   section.append(grid);
-  const all = log;
-  all.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
-  section.append(all);
   stageHost.append(section);
   sections.push({
     id: 'observations',

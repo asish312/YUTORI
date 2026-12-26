@@ -6651,92 +6651,6 @@ select option {
   border-color: rgba(116, 240, 198, 0.65);
   color: #d6fff0;
 }
-/* Bottom horizon journey arc — strictly transparent, single clean horizontal row */
-.sanctuary-arc {
-  position: relative !important;
-  inset: auto !important;
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  justify-content: center !important;
-  align-items: center !important;
-  gap: clamp(10px, 3vw, 34px);
-  width: min(680px, 100%) !important;
-  height: auto !important;
-  padding: 6px 10px 2px !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  overflow-x: visible;
-}
-.sanctuary-arc::before {
-  content: '';
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 24px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(242, 203, 130, 0.28) 22%,
-    rgba(255, 232, 168, 0.72) 50%,
-    rgba(130, 212, 255, 0.28) 78%,
-    transparent
-  );
-  pointer-events: none;
-}
-.arc-bead {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  border: 0;
-  background: transparent;
-  color: rgba(232, 240, 255, 0.9);
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 2px 4px;
-  min-height: 0;
-  cursor: pointer;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
-  transition:
-    transform 200ms ease,
-    color 200ms ease;
-}
-.arc-bead:hover,
-.arc-bead:focus-visible {
-  transform: translateY(-3px);
-  color: #fff6dc;
-  outline: none;
-}
-.arc-node,
-.arc-bead svg {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  background: radial-gradient(circle, rgba(255, 232, 178, 0.22), rgba(8, 14, 28, 0.62));
-  backdrop-filter: blur(10px);
-  padding: 5px;
-}
-.arc-bead.is-present .arc-node {
-  width: 44px;
-  height: 44px;
-  border-color: rgba(245, 208, 132, 0.88);
-  background: radial-gradient(circle, rgba(255, 232, 168, 0.52), rgba(245, 190, 96, 0.16) 70%);
-  box-shadow: 0 0 28px rgba(245, 200, 107, 0.55);
-}
-.arc-bead strong {
-  font-size: 11px;
-  font-weight: 500;
-}
-.arc-bead small {
-  font-size: 9.5px;
-  color: rgba(206, 224, 248, 0.66);
-}
 .sanctuary-quick {
   margin-top: 0;
 }
@@ -7260,10 +7174,6 @@ select option {
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 10ch;
-}
-.sanctuary .arc-bead {
-  color: #f0f4ff;
-  text-shadow: 0 1px 5px #000;
 }
 .sanctuary[data-expanded='true'] .sanctuary-stage {
   background: radial-gradient(ellipse at center, #020a1f66, transparent 72%);
@@ -8084,22 +7994,6 @@ select option {
   border: 1px solid rgba(162, 214, 255, 0.22);
   box-shadow: 0 12px 32px rgba(2, 6, 18, 0.34);
 }
-.pulse-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.pulse-dots i {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-}
-.pulse-dots i.is-lit {
-  background: #f5c86b;
-  box-shadow: 0 0 8px rgba(245, 200, 107, 0.85);
-}
 .pulse-label {
   font-size: 13px;
   font-weight: 500;
@@ -8298,6 +8192,230 @@ select option {
     opacity: 0;
     transform: scale(0.86);
     filter: blur(14px);
+  }
+}
+
+/* Reserve the middle of the scene for the interactive flower. Keep text in
+   normal flow so longer workbook suggestions and zoom can extend the page. */
+:root[data-route='today'] .sanctuary[data-expanded='false'] .sanctuary-stage {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 14px max(94px, env(safe-area-inset-bottom)) !important;
+}
+.sanctuary[data-expanded='false'] .sanctuary-hero {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  width: min(920px, 100%);
+  gap: 8px;
+  align-items: start;
+  padding-top: max(calc(var(--bar) + 10px), 10.5svh);
+}
+.sanctuary[data-expanded='false'] .continuum-meta {
+  gap: 5px 12px;
+  max-width: 100%;
+  font-size: clamp(9px, 1vw, 11px);
+  letter-spacing: 0.11em;
+}
+.sanctuary[data-expanded='false'] .welcome-script {
+  font-size: clamp(30px, min(10.5vw, 7.2svh), 72px);
+  text-align: center;
+  line-height: 1;
+}
+:root[data-route='today'] .sanctuary[data-expanded='false'] .sanctuary-hero h1 {
+  max-width: min(94%, 50ch);
+  font-size: clamp(17px, min(4.8vw, 2.7svh), 26px) !important;
+  line-height: 1.23;
+  min-height: 2.46em;
+  text-wrap: balance;
+  color: #eaf4ff !important;
+}
+.lotus-heart {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 50%;
+  width: min(56vw, 32svh, 380px);
+  height: min(56vw, 32svh, 380px);
+  padding: 0;
+  cursor: pointer;
+  align-self: center;
+}
+.lotus-heart:is(:hover, :focus-visible) {
+  background: radial-gradient(circle, #ffe3a738, transparent 65%);
+  box-shadow: none;
+}
+.sanctuary[data-expanded='false'] .sanctuary-hero {
+  grid-template-rows: auto auto auto minmax(min(36svh, 65vw), 1fr) auto auto;
+  min-height: calc(71svh + 106px);
+}
+.sanctuary[data-expanded='false'] .lotus-heart {
+  grid-row: 4;
+}
+.sanctuary[data-expanded='true'] .lotus-heart {
+  display: none;
+}
+.sanctuary[data-expanded='true'] .sanctuary-stage {
+  padding-bottom: 110px;
+}
+.sanctuary[data-expanded='true'] .sanctuary-hero {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sanctuary[data-expanded='true'] .sanctuary-hero h1 {
+  display: none;
+}
+.sanctuary .sanctuary-pulse.is-minimal {
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 8px 6px 16px;
+  gap: 10px;
+}
+.sanctuary-pulse.is-minimal button,
+.sanctuary-pulse.is-minimal svg {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.sanctuary-pulse.is-minimal .sanctuary-pulse-cta {
+  min-height: 34px;
+  min-width: 50px;
+}
+.lotus-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.lotus-actions button {
+  white-space: nowrap;
+  margin: 0;
+  font-size: 12px;
+}
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn::before {
+  background: #f8d696;
+}
+.sanctuary .sanctuary-quick {
+  max-width: 100%;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  overflow-x: auto;
+  padding: 6px 2px;
+}
+.sanctuary .sanctuary-quick button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-height: 720px) {
+  .sanctuary[data-expanded='false'] .sanctuary-hero {
+    gap: 4px;
+    padding-top: calc(var(--bar) + 4px);
+    min-height: calc(68svh + 100px);
+  }
+  .sanctuary[data-expanded='false'] .welcome-script {
+    font-size: clamp(26px, 5svh, 36px);
+  }
+  .sanctuary[data-expanded='false'] .continuum-meta {
+    display: none;
+  }
+  .sanctuary[data-expanded='false'] .lotus-heart {
+    grid-row: 3;
+  }
+  .sanctuary[data-expanded='false'] .sanctuary-hero {
+    grid-template-rows: auto auto minmax(33svh, 1fr) auto auto;
+  }
+}
+@media (max-width: 360px) {
+  .sanctuary-pulse.is-minimal svg {
+    display: none;
+  }
+  .sanctuary .sanctuary-pulse.is-minimal {
+    gap: 5px;
+  }
+  .lotus-actions {
+    gap: 0;
+  }
+}
+:root[data-route='today'] #app main {
+  padding-inline: 0 !important;
+}
+:root[data-route='today'] .page.today-grid {
+  animation: none;
+}
+.visitors {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+:root[data-universe-open] .visitors,
+body:has(dialog[open]) .visitors {
+  display: none;
+}
+:root[data-route='today'][data-travelling='true'] .visitors {
+  opacity: 0.25;
+}
+.sanctuary[data-expanded='true'] .continuum-light {
+  opacity: 0.42;
+}
+.sanctuary[data-expanded='true'] .continuum-canvas {
+  opacity: 0.6;
+}
+.sanctuary[data-expanded='true'] .sanctuary-quick button {
+  background-color: #0a1429;
+}
+.tree-guide {
+  display: grid;
+  gap: 5px;
+  margin-top: 3px;
+  text-wrap: balance;
+}
+.tree-guide p {
+  margin: 0;
+  color: #ffe7ba;
+}
+:root[data-route='journal'] .journal-min .living-listener {
+  gap: 10px;
+}
+@media (max-width: 950px) {
+  :root[data-route='journal'] .backdrop:after {
+    background: linear-gradient(transparent 23%, #02061244 36%, #020612 55%);
+  }
+  :root[data-route='journal'] .journal-min .listener-halo {
+    display: none;
+  }
+  :root[data-route='journal'] #app main > .journal-min {
+    padding-top: clamp(206px, 56vw, 335px);
+  }
+  :root[data-route='journal'] .journal-min .living-listener {
+    padding-bottom: 18px;
+  }
+}
+
+.journal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.journal-actions button {
+  font-size: 13px;
+  padding: 10px 14px;
+}
+:root[data-route='journal'] .journal-min .living-listener h1 {
+  margin: 0;
+  font:
+    normal clamp(34px, 4vw, 60px) / 1.1 Georgia,
+    serif;
+}
+:root[data-route='journal'] .journal-min .living-listener {
+  padding-inline: 0;
+}
+@media (max-width: 600px) {
+  :root[data-route='journal'] #app main > .journal-min {
+    padding-inline: 4px;
   }
 }
 </style></head><body><style>html[data-universe-open]{overflow:hidden!important}</style><div id="living-universe" data-current="yutori" data-links=""></div>
@@ -11235,7 +11353,10 @@ const placePlanets = discoveryPlanets(get('#planets'), showFact);
 const daily = discoveries[Math.floor(Date.now()/86400000) % discoveries.length];
 showFact(daily[0], daily[1], 'https://science.nasa.gov/' + daily[0].toLowerCase() + '/facts/');
 let requested = false;
-const cinema = typeof cinematicEntry === 'function' && !['today','classic','atlas'].includes(new URLSearchParams(location.search).get('view') || '');
+const query = new URLSearchParams(location.search);
+// Apps Script passes the launch route through the template, not the iframe URL.
+const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view || '';
+const cinema = typeof cinematicEntry === 'function' && ['', 'cinema', 'cinematic'].includes(entry);
 const portal = (cinema ? cinematicEntry : entryPortal)(resume, dialog, () => still(), leave);
 function stay() {
   if (resume.hidden) return;
@@ -12037,9 +12158,6 @@ document.addEventListener('click', (e) => {
     show(form);
   }
 });
-
-const query = new URLSearchParams(location.search);
-const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view;
 
 if (here==='yutori' && entry==='atlas') {enter();get('#explore').click();}
 else if (standalone || (here === 'yutori' && entry === 'universe')) enter();
@@ -13095,22 +13213,96 @@ const wings = [
 ];
 /** @type {Path2D[]} */
 let outlines;
+let cx = 0.5,
+  cy = 0.49,
+  last = 0;
+/** @param {CanvasRenderingContext2D} c @param {number} x @param {number} y @param {number} r @param {number} angle */
+function blossom(c, x, y, r, angle) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(r, r * (0.7 + 0.25 * sin(angle)));
+  c.fillStyle = '#ffcbaf';
+  for (let k = 0; k < 5; k++) {
+    c.rotate((2 * Math.PI) / 5);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-0.52, -0.42, -0.29, -1.17, 0, -0.91);
+    c.bezierCurveTo(0.29, -1.17, 0.52, -0.42, 0, 0);
+    c.fill();
+  }
+  c.beginPath();
+  c.arc(0, 0, 0.23, 0, 2 * Math.PI);
+  c.fillStyle = '#fff4b3';
+  c.fill();
+  c.restore();
+}
 /** @param {CanvasRenderingContext2D} c @param {number} w @param {number} h @param {number} time */
 function flight(c, w, h, time) {
+  // The same wingbeats, blossoms and fireflies survive route changes.
+  // Interpolate the destination, retaining the current position on rapid turns.
+  const prefs = document.documentElement.dataset;
+  const route = prefs.route || 'today';
+  const narrow = w < 950;
+  const target =
+    route === 'journal'
+      ? narrow
+        ? [0.5, 0.24]
+        : [0.69, 0.33]
+      : route === 'today'
+        ? [0.5, 0.49]
+        : route === 'life'
+          ? [0.78, 0.4]
+          : route === 'rhythm'
+            ? [0.19, 0.32]
+            : route === 'journey'
+              ? [0.65, 0.27]
+              : [0.84, 0.22];
+  const dt = Math.max(0, Math.min(0.12, time - last));
+  last = time;
+  const ease = 1 - Math.exp(-dt * 1.9);
+  cx += (target[0] - cx) * ease;
+  cy += (target[1] - cy) * ease;
+  const home = route === 'today',
+    garden = route === 'journal';
+  const radius = Math.min(w * 0.37, h * 0.28);
+  const intensity = home || garden ? 1 : 0.54;
+  const count = prefs.particles === 'soft' || prefs.quality === 'economy' ? 8 : 17;
+  c.save();
+  for (let i = 0; i < count; i++) {
+    const u = (i * 0.618 + time * (0.055 + (i % 4) * 0.006)) % 1;
+    const angle = i * 2.4 + time * 0.24;
+    const r = radius * (0.9 + 0.64 * u);
+    const x = cx * w + r * cos(angle) + 9 * sin(time + i);
+    const y = cy * h + 0.68 * r * sin(angle) + 14 * cos(time * 1.3 + i);
+    c.globalAlpha = intensity * sin(u * Math.PI) * (0.56 + 0.35 * sin(time * 2.1 + i * 5));
+    if (i % 4 === 0) {
+      blossom(c, x, y, 4 + 2 * u, angle);
+    } else {
+      const light = c.createRadialGradient(x, y, 0, x, y, 11);
+      light.addColorStop(0, '#fffbea');
+      light.addColorStop(0.12, '#ffe694');
+      light.addColorStop(0.3, '#ffbf434a');
+      light.addColorStop(1, '#ffac2300');
+      c.fillStyle = light;
+      c.fillRect(x - 11, y - 11, 22, 22);
+    }
+  }
+  c.restore();
   outlines ??= wings.map((d) => new Path2D(d));
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (narrow ? 1 : 2); i++) {
     const t = time * (1 + i * 0.13) + i * 3.74;
     const a = 0.32 * t,
       depth = 0.5 + 0.5 * cos(a + 0.6);
-    const x = w * (0.485 + 0.226 * sin(a) + 0.039 * cos(t * 1.57) + 0.015 * sin(t * 2.76));
-    const y = h * (0.565 + 0.207 * cos(a - 0.5) + 0.045 * sin(t * 1.64) + 0.013 * sin(t * 3.4));
-    const size = Math.min(w * 0.0021, h * 0.00145) * (0.34 + 0.67 * depth * depth) * (1 - 0.17 * i);
+    const x = w * cx + radius * (1.14 * sin(a) + 0.09 * cos(t * 1.57) + 0.035 * sin(t * 2.76));
+    const y = h * cy + radius * (0.68 * cos(a) + 0.11 * sin(t * 1.64) + 0.032 * sin(t * 3.4));
+    const size = (narrow ? 0.82 : 1.03) * (0.72 + 0.5 * depth) * (1 - 0.21 * i);
     const turn = 0.99 * cos(a) + 0.48 * sin(t * 0.93);
     const bank = 0.37 * sin(t * 1.37);
-    const beat = t * 25 + 1.8 * sin(t * 2.8);
+    const beat = t * 15 + 1.8 * sin(t * 2.8);
     const amplitude = 0.68 + 0.32 * sin(t * 1.79);
     const pitch = 0.83 + 0.31 * cos(t * 1.21);
-    const light = 0.18 + 0.66 * depth;
+    const light = intensity * (0.48 + 0.5 * depth);
     c.save();
     c.globalAlpha = light;
     c.globalCompositeOperation = 'source-over';
@@ -13161,7 +13353,7 @@ function flight(c, w, h, time) {
   }
 }
 
-return Object.freeze({flight});
+return Object.freeze({blossom,flight});
 });
 define("src/frontend/shared/preferences/index.mjs",function(load){
 /** @typedef {{sky:'natural'|'cinematic', water:boolean,organic:boolean,particles:'off'|'soft'|'full',quality:'auto'|'economy'|'high',location:{latitude:number,longitude:number}|null,theme:'auto'|'obsidian'|'moonstone',warp:boolean,motion:boolean,companion:boolean,compactNav:boolean,priority:'balanced'|'commitments'|'rhythm'|'off'}} Preferences */
@@ -14073,7 +14265,7 @@ function skyDome(c, clock, w, h, t) {
 return Object.freeze({clamp,skyDome});
 });
 define("src/frontend/app/habitat.mjs",function(load){
-const { flight } = load("src/frontend/shared/flight/index.mjs");
+const { blossom } = load("src/frontend/shared/flight/index.mjs");
 const { landscape } = load("src/frontend/app/landscape.mjs");
 const { random, glow } = load("src/frontend/app/celestial.mjs");
 /** @typedef {CanvasRenderingContext2D} Brush */
@@ -14151,7 +14343,7 @@ const tips = [
   [572, 61],
   [396, 120]
 ];
-let orchard = /** @type {HTMLCanvasElement|undefined} */ (undefined);
+let orchard = /** @type {ReturnType<typeof blossomTree>|undefined} */ (undefined);
 /** Draw an organic tapered curved limb segment for the ancient cherry tree.
  * @param {Brush} c @param {number} x0 @param {number} y0 @param {number} cx @param {number} cy
  * @param {number} x1 @param {number} y1 @param {number} w0 @param {number} w1 @param {string|CanvasGradient} fill */
@@ -14189,7 +14381,7 @@ function limb(c, x0, y0, cx, cy, x1, y1, w0, w1, fill) {
 function blossomCluster(c, bx, by, spread, seed) {
   const moonDist = Math.hypot(bx - 520, by - 165);
   const lit = Math.max(0, Math.min(1, 1 - moonDist / 260));
-  const count = 96;
+  const count = 58;
   for (let k = 0; k < count; k++) {
     const s = seed * 131 + k * 37;
     const angle = random(s) * tau;
@@ -14201,7 +14393,7 @@ function blossomCluster(c, bx, by, spread, seed) {
     c.fillStyle = gold
       ? 'rgba(255, 228, 168, ' + alpha.toFixed(2) + ')'
       : 'rgba(136, 214, 255, ' + (alpha * 0.85).toFixed(2) + ')';
-    const sz = 0.55 + random(s + 53) * 0.9;
+    const sz = 0.34 + random(s + 53) * 0.85;
     c.beginPath();
     c.arc(px, py, sz, 0, tau);
     c.fill();
@@ -14304,8 +14496,12 @@ function blossomTree() {
   const art = document.createElement('canvas');
   art.width = 1600;
   art.height = 900;
-  const c = art.getContext('2d');
-  if (!c) return art;
+  const crown = document.createElement('canvas');
+  crown.width = 1600;
+  crown.height = 900;
+  const layers = { art, crown };
+  let c = art.getContext('2d');
+  if (!c) return layers;
   c.scale(2, 2);
 
   // Deep sapphire-obsidian cosmic backdrop matching Today's stardust world (zero flat pink lake)
@@ -14381,6 +14577,19 @@ function blossomTree() {
     c.stroke();
   }
 
+  // Many fine strands converge at the same knot, then fork at the crown.
+  for (let i = 0; i < 85; i++) {
+    const u = random(i + 39);
+    const a = (u - 0.5) * 38;
+    c.beginPath();
+    c.moveTo(541 + a * 4.5, 323 + 7 * random(i + 8));
+    c.bezierCurveTo(542 + a * 1.5, 307, 548 + a, 313, 548 + a, 279);
+    c.bezierCurveTo(548 + a, 247, 508 + a * 0.55, 222, 516 + a * 0.45, 201);
+    c.lineWidth = 0.32 + random(i + 77) * 0.46;
+    c.strokeStyle = i % 4 ? '#74caff36' : '#ffb4766e';
+    c.stroke();
+  }
+
   // Recursive multi-tier branching structure ending cleanly at the 8 glowing tips.
   c.lineCap = 'round';
   for (let i = 0; i < tips.length; i++) {
@@ -14388,7 +14597,7 @@ function blossomTree() {
     const originX = 518 + (tx - 528) * 0.08;
     const originY = 204 + (i % 2) * 12;
     const mx = originX + (tx - originX) * 0.48 + (random(i * 19 + 5) - 0.5) * 28;
-    const my = originY + (ty - originY) * 0.6 + 18;
+    const my = originY + (ty - originY) * 0.52 + 30 * Math.sin(i * 4.6 + 0.7);
     // Primary curved bough.
     limb(c, originX, originY, mx, my, tx, ty, 17 - (i % 3) * 2.5, 4.5, '#091228');
     // Subtle moonlit bark rim along the right-facing branch contour.
@@ -14399,6 +14608,15 @@ function blossomTree() {
     c.quadraticCurveTo(mx + 4, my - 2, tx + 1, ty);
     c.stroke();
 
+    for (let k = 0; k < 16; k++) {
+      const shift = (random(i * 32 + k) - 0.5) * 15;
+      c.beginPath();
+      c.moveTo(originX + shift, originY);
+      c.quadraticCurveTo(mx + shift * 2, my + shift * 1.3, tx + shift, ty - 4);
+      c.lineWidth = 0.52;
+      c.strokeStyle = k % 4 ? '#9ccfff47' : '#ffcd7d8a';
+      c.stroke();
+    }
     // Secondary twisting limbs & fine nocturnal twigs.
     for (let j = 0; j < 7; j++) {
       const n = i * 31 + j;
@@ -14421,6 +14639,10 @@ function blossomTree() {
     }
   }
 
+  // Separate reusable crown from the permanent trunk and roots.
+  c = crown.getContext('2d');
+  if (!c) return layers;
+  c.scale(2, 2);
   // Paint blossom canopy AFTER branches so foliage naturally weaves over limbs.
   // First pass: deep shadow underside tufts.
   for (let i = 0; i < tips.length; i++) {
@@ -14442,7 +14664,61 @@ function blossomTree() {
       blossomCluster(c, bx, by, 18 + random(n + 7) * 15, n + 500);
     }
   }
-  return art;
+  // Groups of flowers are cached alongside the starlight, never repainted
+  // individually at rest.
+  for (let i = 0; i < 420; i++) {
+    const [tx, ty] = tips[i % tips.length];
+    const a = random(i + 400) * tau,
+      radius = 64 * Math.sqrt(random(i + 231));
+    const x = tx + radius * Math.cos(a),
+      y = ty + radius * 0.65 * Math.sin(a);
+    c.globalAlpha = 0.35 + 0.6 * random(i + 87);
+    if (i % 6 === 0) glow(c, x, y, 14, '#ff918140');
+    blossom(c, x, y, 1.5 + random(i + 9) ** 3 * 5, a);
+  }
+  return layers;
+}
+
+/** Disperse and reassemble in branch order. Saved light is drawn on top,
+ * so seasonal movement never erases an entry.
+ * @param {Brush} c @param {HTMLCanvasElement} crown @param {number} time @param {boolean} still */
+function flowering(c, crown, time, still) {
+  const phase = (time + 0.65) % 28;
+  const progress = still ? 1 : Math.min(1, phase / 3.8, (28 - phase) / 3.8);
+  const amount = progress * progress * (3 - 2 * progress);
+  c.save();
+  c.globalAlpha = amount;
+  c.drawImage(crown, 0, 0, 800, 450);
+  c.restore();
+  if (still) return;
+  const economy =
+    document.documentElement.dataset.quality === 'economy' ||
+    document.documentElement.dataset.particles === 'soft';
+  const count = amount === 1 ? 72 : economy ? 390 : 880;
+  c.save();
+  for (let i = 0; i < count; i++) {
+    const [tx, ty] = tips[i % tips.length];
+    const seed = random(i + 612);
+    const a = random(i + 130) * tau;
+    const spread = 64 * Math.sqrt(seed);
+    const drift = 1 - Math.max(0, Math.min(1, (amount - 0.28 * seed) / 0.72));
+    const x =
+      tx +
+      spread * Math.cos(a) +
+      drift * (Math.sin(a + drift * 3) * 128 + 48) +
+      3 * Math.cos(time + i);
+    const y =
+      ty + spread * 0.63 * Math.sin(a) + drift * (60 + seed * 190) + 3 * Math.sin(time * 1.2 + i);
+    c.globalAlpha = i < 72 ? 0.7 + 0.24 * Math.sin(time + i) : Math.sin(Math.PI * drift) * 0.84;
+    if (i % 11 === 0) {
+      glow(c, x, y, 10, '#ffa66d66');
+      blossom(c, x, y, 4 + 3 * seed, a + drift * 4 + 0.22 * time);
+    } else {
+      c.fillStyle = i % 2 ? '#ffd391' : '#a2edff';
+      c.fillRect(x, y, 1.8, 1.8);
+    }
+  }
+  c.restore();
 }
 /** @param {Brush} c @param {number} t @param {Grove} state */
 function tree(c, t, state) {
@@ -14452,6 +14728,7 @@ function tree(c, t, state) {
     const [x, y] = tips[i];
     glow(c, x, y, 47, '#ffad5c91');
     glow(c, x, y, 8, '#fff2bf');
+    blossom(c, x, y, 12, 0.35 * i);
     c.strokeStyle = '#ffbd75b5';
     c.lineWidth = 1.6;
     c.setLineDash([2, 4]);
@@ -14527,6 +14804,7 @@ function habitat(layer) {
     const style = getComputedStyle(layer);
     scale = Math.max(w / 800, h / 450);
     x = ((w - scale * 800) * parseFloat(style.backgroundPositionX)) / 100;
+    if (layer.classList.contains('canopy-art') && innerWidth <= 950) x = w / 2 - 525 * scale;
     y = ((h - scale * 450) * parseFloat(style.backgroundPositionY)) / 100;
     canvas.width = w;
     canvas.height = h;
@@ -14550,10 +14828,15 @@ function habitat(layer) {
     }
     c.setTransform(scale, 0, 0, scale, x, y);
     orchard ??= blossomTree();
-    c.drawImage(orchard, 0, 0, 800, 450);
+    c.drawImage(orchard.art, 0, 0, 800, 450);
+    const still =
+      prefs.organic === 'false' ||
+      prefs.particles === 'off' ||
+      prefs.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion:reduce)').matches;
+    flowering(c, orchard.crown, time, still);
     if (prefs.organic !== 'false') petals(c, time, 800, 450, true);
-    if (state) tree(c, time, state);
-    if (prefs.organic !== 'false') flight(c, 800, 450, time);
+    if (state) tree(c, still ? 0 : time, state);
   }
   return { resize, paint };
 }
@@ -15079,8 +15362,10 @@ function mount(transport, launchView = async () => '') {
             if (
               draft.date === s.day &&
               snapshot()?.events.some((e) => e.id === savedId && e.activity === a.id)
-            )
+            ) {
+              document.documentElement.dataset.bloomDomain = a.dimension.trim();
               document.documentElement.dataset.bloom = String(performance.now());
+            }
             if (a.type === 'CHECK') {
               const undo = button('Undo', () => {
                 if (snapshot()?.day === s.day)
@@ -15289,7 +15574,13 @@ function mount(transport, launchView = async () => '') {
       !ready ||
       !s?.writesEnabled ||
       (!s.tasksEnabled && !(s.day <= s.today && s.activities.length));
-    companion.hidden = !ready || !s?.ai || !s.writesEnabled || !prefs.companion;
+    companion.hidden =
+      route === 'today' ||
+      route === 'journal' ||
+      !ready ||
+      !s?.ai ||
+      !s.writesEnabled ||
+      !prefs.companion;
     // Persistent 1-tap floating bottom dock across EVERY route (zero hamburger hunting)
     renderNav(nav, route, mutating, navigate);
     nav.hidden = false;
@@ -15358,7 +15649,7 @@ function mount(transport, launchView = async () => '') {
             (initial) => openAsk(initial)
           )
         : route === 'journey'
-          ? journeyPage(s, navigate, capture, () => openAsk())
+          ? journeyPage(s, navigate, capture)
           : route === 'life'
             ? lifePage(
                 s,
@@ -15409,6 +15700,14 @@ function mount(transport, launchView = async () => '') {
       if (slot) slot.append(wView);
       else view.append(wView);
     }
+    // Keep the active review tab through loading, acknowledgement and refresh.
+    // A historical trace selects Records explicitly after the new DOM mounts.
+    if (route === 'today' && main.dataset.day === s.day && !trace) {
+      const active = main
+        .querySelector('.review-tray [aria-selected=true]')
+        ?.getAttribute('data-sec');
+      if (active) view.dispatchEvent(new CustomEvent('restore-review', { detail: active }));
+    }
     if (!ready) {
       for (const b of Array.from(view.querySelectorAll('button,input,select,textarea')))
         if (
@@ -15418,12 +15717,6 @@ function mount(transport, launchView = async () => '') {
           b instanceof HTMLTextAreaElement
         )
           b.disabled = true;
-    }
-    if (route === 'today' && main.dataset.day === s.day) {
-      const existing = main.querySelectorAll('.review details');
-      view.querySelectorAll('.review details').forEach((item, i) => {
-        if (existing[i]?.hasAttribute('open')) item.setAttribute('open', '');
-      });
     }
     main.dataset.day = s.day;
     main.replaceChildren(
@@ -15467,6 +15760,8 @@ function mount(transport, launchView = async () => '') {
       if (ready && !sheet.dialog.open && !mutating) {
         if (view === 'quick-add') quickAdd();
         else if (view === 'observatory') navigate('rhythm');
+        else if (routes.some((r) => r.id === view) && view !== route)
+          navigate(view, undefined, true);
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));
@@ -15757,6 +16052,7 @@ mount(privateTransport(), launchView);
 return Object.freeze({});
 });
 define("src/frontend/app/space.mjs",function(load){
+const { flight } = load("src/frontend/shared/flight/index.mjs");
 const { skyDome } = load("src/frontend/app/firmament.mjs");
 const { heavens, random } = load("src/frontend/app/celestial.mjs");
 const { habitat } = load("src/frontend/app/habitat.mjs");
@@ -15802,7 +16098,12 @@ function space() {
     canopy = habitat(grove);
   /** @type {ReturnType<typeof groveState>|undefined} */
   let data;
+  const visitors = el('canvas', '', 'visitors');
+  visitors.setAttribute('aria-hidden', 'true');
+  const wildlife = visitors.getContext('2d');
   document.body.prepend(layers, sky);
+  // Keep the travelling layer above the opaque Today field, below page controls.
+  document.getElementById('app')?.prepend(visitors);
   // A tab gets one entrance. Date changes, mutations and reloads are immediate.
   const navigation = performance.getEntriesByType('navigation')[0];
   let entering =
@@ -15873,6 +16174,7 @@ function space() {
     frame = 0,
     depth = 0;
   const start = performance.now();
+  let journalStart = 0;
   function refresh() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
@@ -15883,7 +16185,7 @@ function space() {
       return;
     const still = media.matches || document.documentElement.dataset.motion === 'false';
     const prefs = document.documentElement.dataset;
-    if (prefs.route === 'today' && prefs.world === 'Continuum') return;
+
     const economy = prefs.quality === 'economy' || (prefs.quality === 'auto' && innerWidth < 600);
     const particles = prefs.particles === 'off' ? 0 : prefs.particles === 'soft' ? 0.36 : 1;
     if (!still && time - last < (economy ? 48 : 32)) {
@@ -15893,6 +16195,20 @@ function space() {
     last = time;
     const w = innerWidth,
       h = innerHeight;
+    const show = !!particles && !still && prefs.organic !== 'false';
+    visitors.hidden = !show;
+    if (show && wildlife) {
+      if (visitors.width !== w || visitors.height !== h) {
+        visitors.width = w;
+        visitors.height = h;
+      }
+      wildlife.clearRect(0, 0, w, h);
+      flight(wildlife, w, h, time / 1000);
+    }
+    if (prefs.route === 'today' && prefs.world === 'Continuum') {
+      if (show) refresh();
+      return;
+    }
     if (sky.width !== w || sky.height !== h) {
       sky.width = w;
       sky.height = h;
@@ -15944,7 +16260,8 @@ function space() {
       return;
     }
     if (route === 'journal') {
-      canopy.paint(timeSec, data, clock);
+      if (!journalStart) journalStart = time;
+      canopy.paint(still ? 0 : (time - journalStart) / 1000, data, clock);
       ctx.clearRect(0, 0, w, h);
       if (!still) refresh();
       return;
@@ -16078,7 +16395,10 @@ function space() {
   observer.observe(lake);
   observer.observe(grove);
 
-  new MutationObserver(resize).observe(document.documentElement, {
+  new MutationObserver(() => {
+    journalStart = 0;
+    resize();
+  }).observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-route']
   });
@@ -16139,16 +16459,20 @@ function journalPage(snapshot, capture, client, ask) {
   halo.append(svg, el('span', '✦'));
   listener.append(
     halo,
-    el('h1', snapshot.ai ? 'Listening.' : 'Reflect.'),
+    el('h1', 'Reflect'),
     el('span', formatDay(snapshot.day, { month: 'short', day: 'numeric' }), 'eyebrow')
   );
-  if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
-    listener.append(button('Speak your day', ask, 'primary'));
-  } else {
-    listener.append(el('p', grove.message, 'sub'));
-  }
-  page.append(listener);
   const activities = snapshot.activities.filter((a) => a.type === 'TEXT');
+  const actions = el('div', '', 'journal-actions');
+  if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
+    actions.append(button('Reflect with AI', ask));
+  }
+  const guide = el('div', '', 'tree-guide');
+  guide.append(el('p', grove.prompt));
+  if (activities.length) guide.append(el('small', grove.message, 'sub'));
+  if (grove.missed) guide.append(el('small', grove.missed + ' was marked missed.', 'sub'));
+  listener.append(guide, actions);
+  page.append(listener);
   for (const a of activities) {
     const panel = el('section', '', 'panel');
     panel.append(
@@ -16165,10 +16489,10 @@ function journalPage(snapshot, capture, client, ask) {
       'primary'
     );
     action.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
-    panel.append(
-      action,
-      el('p', 'Latest accepted entry for this date. Earlier observations remain in Today.', 'sub')
-    );
+    if (activities.length === 1) {
+      actions.prepend(action);
+      if (!a.count) continue;
+    } else panel.append(action);
     const entries = snapshot.events.filter((e) => e.activity === a.id);
     if (entries.length > 1) {
       const memories = el('details', '', 'memories');
@@ -16284,8 +16608,8 @@ const { coverage } = load("src/frontend/shared/presentation/index.mjs");
  * @param {import('../../../contracts/api.mjs').Snapshot} snapshot
  * @param {(id:string)=>void} navigate
  * @param {(id:string)=>void} capture
- * @param {()=>void} ask */
-function journeyPage(snapshot, navigate, capture, ask) {
+ */
+function journeyPage(snapshot, navigate, capture) {
   const page = el('div', '', 'page journey-page');
   const progress = coverage(snapshot);
   const openTasks = snapshot.tasks.filter((t) => t.status === 'OPEN');
@@ -16345,8 +16669,8 @@ function journeyPage(snapshot, navigate, capture, ask) {
       num: '04',
       title: 'Reflect',
       state: reflections.length > 0 ? 'done' : 'next',
-      metric: snapshot.ai ? '✦' : 'Journal',
-      run: () => (snapshot.ai && snapshot.writesEnabled ? ask() : navigate('journal'))
+      metric: reflections.length ? reflections.length + ' reflected' : 'Journal',
+      run: () => navigate('journal')
     }
   ];
 
@@ -17342,9 +17666,7 @@ function todayPage(
   );
   const title = intro.querySelector('h1');
   if (title) title.tabIndex = -1;
-  const log = button('Log activity', () => capture(''), 'primary day-log');
-  log.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
-
+  const readOnly = !snapshot.writesEnabled || snapshot.day > snapshot.today;
   const brief = dayBrief(snapshot, desk, capture, priority, explore, complete);
   const domains = el('details', '', 'realm-map panel');
   domains.append(el('summary', 'Life domains'));
@@ -17355,7 +17677,7 @@ function todayPage(
         (activity.value === null ? 'Log' : formatValue(activity.value, activity.unit)),
       () => capture(activity.id)
     );
-    item.disabled = log.disabled;
+    item.disabled = readOnly;
     domains.append(item);
   }
   const tray = el('div', '', 'review-tray');
@@ -17383,6 +17705,10 @@ function todayPage(
     }
   }
 
+  page.addEventListener('restore-review', (event) => {
+    if (event instanceof CustomEvent && sections.some((s) => s.id === event.detail))
+      selectSection(event.detail);
+  });
   page.addEventListener('goal-map', () => {
     selectSection('domains');
     domains.scrollIntoView({ block: 'start' });
@@ -17399,14 +17725,13 @@ function todayPage(
       capture,
       desk,
       explore,
-      journal,
       particles
     )
   );
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');
   review.tabIndex = -1;
-  const stage = opening.querySelector('.continuum-stage');
+  const stage = opening.querySelector('.lotus-actions');
   if (stage) {
     if (title) title.textContent = 'Daily review';
     review.setAttribute('role', 'region');
@@ -17426,6 +17751,12 @@ function todayPage(
     );
   }
   const guide = snapshot.guide;
+  page.addEventListener('open-insight', () => {
+    const id = guide ? 'brief' : 'observations';
+    if (activeId !== id) selectSection(id);
+    review.focus({ preventScroll: true });
+    review.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
   const openDue = snapshot.tasks.filter((t) => t.status === 'OPEN').length;
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus · ' + openDue + ' open'), brief);
@@ -17487,17 +17818,16 @@ function todayPage(
     }
     if (signalsStrip.childElementCount) card.append(signalsStrip);
     const aiActions = el('div', '', 'ai-brief-actions');
-    if (guide.activity && snapshot.writesEnabled)
-      aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
-    if (snapshot.ai && snapshot.writesEnabled) {
-      const askBtn = button('✦', () => ask(''), 'ai-ask-btn');
+    if (snapshot.ai && !readOnly) {
+      const askBtn = button('Ask AI', () => ask(''), 'ai-ask-btn');
       askBtn.setAttribute('aria-label', 'Ask AI');
       askBtn.title = 'Ask';
-      aiActions.append(askBtn, button('Compare days', explore, 'ai-ask-btn'));
+      aiActions.append(askBtn);
     }
+    aiActions.append(button('Compare days', explore, 'ai-ask-btn'));
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: '✦', accent: true, panel: card });
+    sections.push({ id: 'brief', label: 'Insight', accent: true, panel: card });
   }
   // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
   if (snapshot.healthArc || snapshot.digitalSummary) {
@@ -17590,9 +17920,6 @@ function todayPage(
   }
   if (!grid.childElementCount) grid.append(el('p', 'No configured quick activities.'));
   section.append(grid);
-  const all = log;
-  all.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
-  section.append(all);
   stageHost.append(section);
   sections.push({
     id: 'observations',
@@ -18508,7 +18835,7 @@ const { formatDay, formatValue } = load("src/frontend/shared/presentation/index.
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
  * Minimalistic hidden world: open living sky on arrival, every detail tucked
- * cleanly inside collapsible glass orbs and a horizon nexus arc.
+ * inside the domain orbs and the daily review.
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
@@ -18650,7 +18977,7 @@ function mountProceduralField(
          vec3 abyss = mix(vec3(0.012, 0.016, 0.032), vec3(0.016, 0.032, 0.068), smoothstep(0.15, 0.85, uDaylight));
          abyss = mix(abyss, vec3(0.028, 0.016, 0.044), max(uDawn, uDusk) * 0.72);
 
-         vec2 center = s - vec2(0.0, -0.06 + uScroll * 0.16);
+         vec2 center = s - vec2(0.0, 0.02 + uScroll * 0.16);
          float r = length(center);
          // Quiet upper-left atmospheric sheen behind the lit limb of the 3D particle sphere
          vec3 rimTint = mix(vec3(0.10, 0.14, 0.24), vec3(0.18, 0.14, 0.10), max(uDawn, uDusk));
@@ -18665,7 +18992,7 @@ function mountProceduralField(
        }`
     );
     ptProg = program(
-      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll, uTotal;
+      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll, uTotal, uRadius;
        out vec3 vCol;
        out float vAlpha;
        float hash(float n){ return fract(sin(n) * 43758.5453123); }
@@ -18703,26 +19030,18 @@ function mountProceduralField(
            baseAlpha = (0.14 + 0.82 * lit) * (0.64 + 0.36 * rim);
            ptSize = (1.05 + 0.75 * lit) * uPixel;
          } else if (frac < 0.92) {
-           // Crisp Sculpted Inner 3D Lotus (particles tightly traced along 8 sacred petal edges + core)
+           // Pinpricks along both sides of the same cubic used by the canvas.
            float k = id - floor(total * 0.64);
-           float n = max(1.0, floor(total * 0.28));
-           float pIdx = mod(k, 8.0);
-           float u = floor(k / 8.0) / max(1.0, floor(n / 8.0));
-           float petalAng = (pIdx / 8.0) * TAU;
-           // Trace luminous double-sided lotus petal outline + inner spine stippling
-           float edge = (mod(floor(k / 16.0), 2.0) < 0.5) ? 1.0 : -1.0;
-           float spread = sin(u * 3.14159265) * 0.20 * edge + (hash(id * 2.1) - 0.5) * 0.04;
-           float rad = 0.08 + u * 0.66;
-           float a = petalAng + spread;
-           float depth = sin(u * 3.14159265) * 0.16 * (pIdx < 4.0 ? 1.0 : -1.0) + (hash(id * 3.7) - 0.5) * 0.04;
-           vec3 local = vec3(cos(a) * rad, sin(a) * rad, depth);
-           pos3 = R * local;
-           float ndl = dot(normalize(pos3 + vec3(0.0, 0.0, 0.35)), lightDir);
-           float lit = 0.52 + 0.48 * smoothstep(-0.4, 0.9, ndl);
-           float tip = smoothstep(0.22, 0.74, rad);
-           baseCol = mix(vec3(1.0, 0.90, 0.56), vec3(0.54, 0.88, 1.0), tip * 0.48);
-           baseAlpha = (0.48 + 0.48 * lit) * (0.78 + 0.22 * tip);
-           ptSize = (1.2 + 0.95 * tip) * uPixel;
+           float u = hash(k + 311.5);
+           float v = 1.0 - u;
+           float edge = mod(floor(k / 8.0),2.0)<1.0 ? 1.0 : -1.0;
+           float a = mod(k,8.0)*TAU/8.0;
+           float x = edge*0.96*u*v*(v+0.78*u)+(hash(id*2.1)-0.5)*0.035;
+           float y = 3.0*u*v*(0.44*v+0.62*u)+u*u*u;
+           pos3=vec3(x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),0.0)*0.86*(1.0+0.028*sin(uTime*0.85));
+           baseCol=mix(vec3(1.0,0.68,0.23),vec3(0.43,0.90,1.0),smoothstep(0.1,0.85,u));
+           baseAlpha=0.37+0.52*hash(id);
+           ptSize=(1.0+hash(k))*uPixel;
          } else {
            // Sparse outer mist halo drifting gently beyond the sphere limb
            float u = hash(id * 1.93);
@@ -18737,10 +19056,10 @@ function mountProceduralField(
            ptSize = (0.9 + 0.8 * hash(id * 8.3)) * uPixel;
          }
 
-         float radiusScreen = min(0.68, 0.56 + uHydration * 0.03);
+         float radiusScreen = uRadius;
          float persp = 1.0 / (1.0 - pos3.z * 0.22);
-         vec2 p = vec2(pos3.x * radiusScreen * persp / max(0.5, uAspect), pos3.y * radiusScreen * persp);
-         p += vec2(0.0, -0.05 + uScroll * 0.16);
+         vec2 p = vec2(pos3.x * radiusScreen * persp / uAspect, pos3.y * radiusScreen * persp);
+         p += vec2(0.0, 0.02 + uScroll * 0.16);
 
          gl_Position = vec4(p, 0.0, 1.0);
          float twinkle = 0.84 + 0.16 * sin(uTime * (0.9 + hash(id * 4.3) * 1.4) + id);
@@ -18753,7 +19072,7 @@ function mountProceduralField(
          vec2 q = gl_PointCoord * 2.0 - 1.0;
          float r2 = dot(q, q);
          if (r2 > 1.0) discard;
-         float a = vAlpha * smoothstep(1.0, 0.15, r2);
+         float a = vAlpha * (1.0 - smoothstep(0.15, 1.0, r2));
          outCol = vec4(vCol * a, a);
        }`
     );
@@ -18911,13 +19230,17 @@ function mountProceduralField(
             : width < 700
               ? 3600
               : 8500;
-      gl.uniform1f(ptProg.u.uTime, elapsed);
+      gl.uniform1f(ptProg.u.uTime, prefs.organic === 'false' ? 0 : elapsed);
+      gl.uniform1f(
+        ptProg.u.uRadius,
+        (2 * Math.min(width * 0.3, height * 0.166, 190)) / height / 0.86
+      );
       gl.uniform1f(ptProg.u.uPixel, dpr);
       gl.uniform1f(ptProg.u.uAspect, width / Math.max(1, height));
       gl.uniform1f(ptProg.u.uMovement, clamp01(signals.movement.intensity));
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
-      gl.uniform1f(ptProg.u.uScroll, scrollDepth);
+      gl.uniform1f(ptProg.u.uScroll, quiet ? 0 : scrollDepth);
       gl.uniform1f(ptProg.u.uTotal, Math.max(1, count));
       if (count > 0) gl.drawArrays(gl.POINTS, 0, count);
     } else if (ctx) {
@@ -19094,23 +19417,24 @@ function mountProceduralField(
     { signal: lifetime.signal }
   );
 
-  // Confirmed backend write launches a real evidence comet into the central Present water nexus
+  // Only confirmed writes reach this path. The quick strip is usually collapsed
+  // after a save, so launch from the perimeter if the source orb has no box.
   function fireEvidenceFlight() {
-    const observedIdx = signals.domains.findIndex((d) => d.observed > 0);
-    const orb = observedIdx >= 0 ? orbs[observedIdx] : null;
-    const dom = observedIdx >= 0 ? signals.domains[observedIdx] : null;
-    const box = orb?.getBoundingClientRect();
-    const sx = box ? box.left + box.width * 0.5 : width * 0.5;
-    const sy = box ? box.top + box.height * 0.5 : height * 0.35;
+    const dimension = prefs.bloomDomain || 'Observations';
+    const index = signals.domains.findIndex(
+      (d) => d.label.toLowerCase() === dimension.toLowerCase()
+    );
+    const box = orbs[index]?.getBoundingClientRect();
+    const ty = height * (0.49 - scrollDepth * 0.08);
     flights.push({
-      sx,
-      sy,
-      tx: width * 0.5,
-      ty: height * 0.83,
-      hue: dom ? dom.hue : 42,
+      sx: box?.width ? box.left + box.width / 2 : width * 0.9,
+      sy: box?.height ? box.top + box.height / 2 : height * 0.74,
+      tx: width / 2,
+      ty,
+      hue: signals.domains[index]?.hue ?? 42,
       born: elapsed
     });
-    ripples.push({ x: width * 0.5, y: height * 0.83, born: elapsed + 0.9 });
+    ripples.push({ x: width / 2, y: ty, born: elapsed + 0.7 });
   }
 
   document.addEventListener(
@@ -19134,8 +19458,9 @@ function mountProceduralField(
     const next = document.documentElement.dataset.bloom || '';
     if (next && next !== lastBloom) {
       lastBloom = next;
+      if (still()) return;
       pulse = 1;
-      fireEvidenceFlight();
+      if (dust) fireEvidenceFlight();
       if (!raf && !disposed && !document.hidden) raf = requestAnimationFrame(render);
     }
   });
@@ -19207,7 +19532,6 @@ function readEcosystemData() {
  * @param {(id:string)=>void} capture
  * @param {()=>void} desk
  * @param {()=>void} patterns
- * @param {()=>void} journal
  * @param {'off'|'soft'|'full'} [particles]
  */
 function livingContinuum(
@@ -19217,7 +19541,6 @@ function livingContinuum(
   capture,
   desk,
   patterns,
-  journal,
   particles = 'full'
 ) {
   document.documentElement.setAttribute('data-revealed', '');
@@ -19288,6 +19611,7 @@ function livingContinuum(
   bindGuide(exploreToggle, 'Choose an activity or add a moment.');
   function setExpanded(/** @type {boolean} */ open) {
     expanded = open;
+    storyWhisper.hidden = !open && Boolean(pulseCard);
     storyWhisper.textContent = defaultStory;
     root.dataset.expanded = String(open);
     collapsible.hidden = !open;
@@ -19361,11 +19685,6 @@ function livingContinuum(
     const g = snapshot.guide;
     const pill = el('aside', '', 'sanctuary-pulse is-minimal');
     pill.setAttribute('aria-label', g.ai ? 'YUTORI AI' : 'Daily read');
-    const dots = el('span', '', 'pulse-dots');
-    dots.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < Math.min(6, signals.coverage.total); i++) {
-      dots.append(el('i', '', i < signals.coverage.observed ? 'is-lit' : ''));
-    }
     const label = el(
       'span',
       signals.coverage.observed +
@@ -19376,9 +19695,9 @@ function livingContinuum(
         (g.goal || 'Next step'),
       'pulse-label'
     );
-    pill.append(infinitySvg, dots, label);
-    if (g.activity && snapshot.writesEnabled) {
-      const actBtn = button('Go', () => capture(g.activity), 'sanctuary-pulse-cta');
+    pill.append(infinitySvg, label);
+    if (g.activity && canWrite) {
+      const actBtn = button('Log', () => capture(g.activity), 'sanctuary-pulse-cta');
       actBtn.title = g.action;
       bindGuide(actBtn, g.action);
       pill.append(actBtn);
@@ -19400,7 +19719,12 @@ function livingContinuum(
       document.documentElement.dataset.motion === 'false' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches;
     const initialMotto = headline.textContent || 'Make room for life.';
-    const aiLine = g.action.replace(/Stretch:\s*/i, '');
+    const action = g.action.replace(/Stretch:\s*/i, '');
+    const aiLine =
+      action.length > 105
+        ? action.match(/^.{1,100}?[.!?](?=\s)/)?.[0] ||
+          action.slice(0, 100).replace(/\s+\S*$/, '') + '…'
+        : action;
     let alreadyTyped = false;
     try {
       alreadyTyped = sessionStorage.getItem('yt-hero-typed') === '1';
@@ -19466,13 +19790,26 @@ function livingContinuum(
 
   // Keep hero open and unobstructed so the 3D Fibonacci Sphere & Lotus core lead cleanly.
   storyWhisper.hidden = Boolean(pulseCard);
+  const heart = button(
+    '',
+    () => root.dispatchEvent(new CustomEvent('open-insight', { bubbles: true })),
+    'lotus-heart'
+  );
+  heart.setAttribute(
+    'aria-label',
+    pulseCard ? 'Why this suggestion?' : 'Review today’s observations'
+  );
+  heart.title = heart.getAttribute('aria-label') || '';
+  const controls = el('div', '', 'lotus-actions');
+  controls.append(exploreToggle);
   hero.append(
     meta,
     greeting,
     headline,
     storyWhisper,
+    heart,
     ...(pulseCard ? [pulseCard] : [infinitySvg]),
-    exploreToggle
+    controls
   );
 
   const lakeKey = el('span', '', 'lake-key');
@@ -19481,7 +19818,7 @@ function livingContinuum(
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
   const orbField = el('div', '', 'sanctuary-orbs');
-  orbField.setAttribute('role', 'list');
+  orbField.setAttribute('role', 'group');
   orbField.setAttribute('aria-label', 'Configured life domains');
 
   // Shared floating popover that expands seamlessly when any Domain Orb is tapped
@@ -19509,7 +19846,7 @@ function livingContinuum(
       () => openDomainPopover(idx),
       'sanctuary-orb' + (dom.observed === 0 ? ' is-unknown' : '')
     );
-    orb.setAttribute('role', 'listitem');
+
     orb.setAttribute('aria-expanded', 'false');
     orb.style.setProperty('--dom-hue', String(dom.hue));
     orb.style.setProperty('--float-delay', String(-(idx * 1.15)) + 's');
@@ -19664,42 +20001,6 @@ function livingContinuum(
     edgeHandles.append(tiltBtn);
   }
 
-  // Horizon Journey Arc (minimal bottom timeline beads leading through the living world)
-  const nexusArc = el('div', '', 'sanctuary-arc');
-  nexusArc.setAttribute('role', 'navigation');
-  nexusArc.setAttribute('aria-label', 'Explore YUTORI worlds');
-  /** @param {string} label @param {string} hint @param {()=>void} onClick @param {string} story @param {boolean} [isPresent] */
-  const bead = (label, hint, onClick, story, isPresent = false) => {
-    const b = button('', onClick, 'arc-bead' + (isPresent ? ' is-present' : ''));
-    b.append(el('span', '', 'arc-node'), el('strong', label), el('small', hint));
-    bindGuide(b, story);
-    nexusArc.append(b);
-  };
-  bead(
-    'Life Desk',
-    openTasks.length + ' open',
-    () => desk(),
-    'Life Desk — ' + openTasks.length + ' open commitment(s). Choose one next step.'
-  );
-  bead(
-    'Patterns',
-    'Time flight',
-    () => patterns(),
-    'Life Patterns — travel forward and back through your real recorded days.'
-  );
-  bead(
-    'Present',
-    signals.coverage.observed + '/' + signals.coverage.total + ' lit',
-    () => capture(''),
-    'Present — record what actually happened right now in 10 seconds.',
-    true
-  );
-  bead(
-    'Journal',
-    'Reflect',
-    () => journal(),
-    'Journal — quiet water for honest reflection and looking back.'
-  );
   // Mirror any fresh owner-only ecosystem pulse onto the single top-bar Solar Atlas trigger
   const { family, finora } = readEcosystemData();
   const worldsBtn = document.querySelector('[data-worlds]');
@@ -19754,7 +20055,7 @@ function livingContinuum(
     { signal: lifetime.signal }
   );
 
-  collapsible.append(orbField, nexusArc, quick);
+  collapsible.append(orbField, quick);
   stage.append(hero, collapsible, popover);
   if (edgeHandles.childElementCount) root.append(edgeHandles, stage);
   else root.append(stage);
@@ -20024,48 +20325,56 @@ function drawStarfield(c, w, h, t, cam, dust) {
   c.restore();
 }
 
-/** Graceful flowing golden & sapphire stardust ribbons arcing symmetrically behind the Lotus.
- * @param {Brush} c @param {number} cx @param {number} cy @param {number} r @param {number} t @param {number} ratio */
-function drawAuraRibbons(c, cx, cy, r, t, ratio) {
+/** A staggered field of seeds accelerates into the core. Angular drift grows
+ * towards the centre so a stream wraps around the petals before landing.
+ * @param {Brush} c @param {number} w @param {number} h @param {number} cy
+ * @param {number} t @param {number} dust @param {number} ratio */
+function pollen(c, w, h, cy, t, dust, ratio) {
+  const count = Math.round(
+    (w < 620 || document.documentElement.dataset.quality === 'economy' ? 500 : 1120) * dust
+  );
   c.save();
-  c.globalCompositeOperation = 'screen';
-  // Golden crown-halo arcs evoking serene cosmic scale
-  for (let ring = 0; ring < 3; ring++) {
-    const rr = r * (1.28 + ring * 0.34);
-    const drift = t * (0.045 + ring * 0.014) * (ring % 2 ? -1 : 1);
-    const alpha = (0.08 + ratio * 0.06) * (1 - ring * 0.22);
-    c.strokeStyle =
-      ring === 1 ? 'rgba(104, 204, 255, ' + alpha + ')' : 'rgba(245, 200, 107, ' + alpha + ')';
-    c.lineWidth = 0.85;
-    c.setLineDash([4 + ring * 2, 14 + ring * 8]);
-    c.lineDashOffset = -t * (6 + ring * 3);
-    c.beginPath();
-    c.ellipse(cx, cy, rr, rr * 0.72, Math.sin(drift) * 0.08, 0, TAU);
-    c.stroke();
-  }
-  c.setLineDash([]);
-
-  // Orbiting stardust filament particles sweeping gently around the sanctuary
-  const n = 96;
-  for (let i = 0; i < n; i++) {
-    const seed = scatter(i * 11.3);
-    const arm = i % 2 === 0 ? 1 : -1;
-    const baseAngle = seed * TAU + t * (0.08 + seed * 0.06) * arm;
-    const dist = r * (0.72 + scatter(i * 5.9) * 1.68) + Math.sin(t * 0.55 + i) * 14;
-    const px = cx + Math.cos(baseAngle) * dist;
-    const py = cy + Math.sin(baseAngle) * dist * 0.62 - Math.abs(Math.sin(baseAngle)) * 12;
-    const pulse = 0.45 + 0.55 * Math.sin(t * (1.4 + seed * 1.6) + i * 1.9);
-    const gold = i % 3 === 0;
-    const col = gold ? '245, 200, 107' : '112, 212, 255';
-    c.globalAlpha = (0.16 + ratio * 0.24) * pulse;
-    if (i % 6 === 0) halo(c, px, py, 10, 10, 'rgba(' + col + ', 0.42)');
-    disc(c, px, py, gold ? 1.35 : 1.05, gold ? '#ffe7ad' : '#c6ecff');
+  c.globalCompositeOperation = 'lighter';
+  const reach = Math.hypot(w, h) * 0.56;
+  for (let i = 0; i < count; i++) {
+    const seed = scatter(i * 11.7);
+    const u = (scatter(i * 6.7) + t * (0.042 + 0.02 * seed + 0.012 * ratio)) % 1;
+    const arc = i % 7;
+    const theta =
+      (arc * TAU) / 7 +
+      t * 0.038 +
+      u * u * 1.65 +
+      (seed - 0.5) * (i % 3 ? 0.13 : 1.72) +
+      0.045 * Math.sin(i + u * 9);
+    const r = reach * (1 - u ** 1.25);
+    const x = w / 2 + r * Math.cos(theta),
+      y = cy + r * Math.sin(theta) * 0.79;
+    if (x < 0 || x > w || y < 0 || y > h) continue;
+    const warm = arc % 2 === 0;
+    const power = scatter(118 + i * 15.1);
+    c.globalAlpha = Math.min(1, u * 5, (1 - u) * 28) * (0.15 + 0.7 * power * power);
+    const col = warm ? '#ffcf89' : '#7adfff';
+    if (power > 0.92) {
+      halo(c, x, y, 7, 7, warm ? '#ff9e304c' : '#5ddfff52');
+      const v = 0.004 + power * 0.003;
+      const tail = reach * (1 - Math.max(0, u - v) ** 1.25);
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(
+        w / 2 + tail * Math.cos(theta - v * 3.3 * u),
+        cy + tail * Math.sin(theta - v * 3.3 * u) * 0.79
+      );
+      c.strokeStyle = warm ? '#ffc87370' : '#8fddff70';
+      c.lineWidth = 0.85;
+      c.stroke();
+    }
+    disc(c, x, y, 0.55 + power * power, col);
   }
   c.restore();
 }
 
 /** Procedural Bioluminescent Lotus of Light — blooms gently from real recorded observations.
- * Every recorded activity wakes a petal with sapphire-cyan & warm gold bioluminescence.
+ * The proportion of observed activities controls the warm light in the petals.
  * @param {Brush} c @param {number} cx @param {number} cy @param {number} size @param {number} t
  * @param {LivingSignals} signals @param {number} pulse */
 function drawLivingLotus(c, cx, cy, size, t, signals, pulse) {
@@ -20098,63 +20407,50 @@ function drawLivingLotus(c, cx, cy, size, t, signals, pulse) {
     'rgba(245, 200, 107, ' + (0.24 + ratio * 0.22 + pulse * 0.2) + ')'
   );
 
-  // Helper to paint one translucent bioluminescent petal with luminous rim & spine
-  /** @param {number} angle @param {number} len @param {number} wid @param {number} lit @param {boolean} golden */
-  function petal(angle, len, wid, lit, golden) {
-    c.save();
-    c.rotate(angle);
-    const body = c.createLinearGradient(0, 0, 0, -len);
-    if (golden) {
-      body.addColorStop(0, 'rgba(245, 200, 107, ' + (0.05 + lit * 0.24) + ')');
-      body.addColorStop(0.55, 'rgba(130, 214, 255, ' + (0.06 + lit * 0.28) + ')');
-      body.addColorStop(1, 'rgba(255, 240, 198, ' + (0.1 + lit * 0.42) + ')');
-    } else {
-      body.addColorStop(0, 'rgba(14, 48, 106, ' + (0.08 + lit * 0.18) + ')');
-      body.addColorStop(0.6, 'rgba(56, 168, 245, ' + (0.08 + lit * 0.24) + ')');
-      body.addColorStop(1, 'rgba(182, 238, 255, ' + (0.12 + lit * 0.34) + ')');
+  // Three layers of folded translucent petals. A stippled rim in the WebGL
+  // layer follows the outer tips. Both renderers keep the same face-on centre.
+  for (let layer = 0; layer < 3; layer++) {
+    const length = size * [1, 0.77, 0.5][layer];
+    const warm = layer === 2;
+    const fill = c.createLinearGradient(0, 0, 0, -length);
+    fill.addColorStop(0, '#ffd48e99');
+    fill.addColorStop(0.26, warm ? '#ff9d5766' : '#1b487e50');
+    fill.addColorStop(0.68, warm ? '#ffc47822' : '#3aa5eb27');
+    fill.addColorStop(1, warm ? '#ffdf9899' : '#9beaff99');
+    for (let i = 0; i < 8; i++) {
+      c.save();
+      c.rotate(
+        (i * TAU) / 8 + (layer === 1 ? TAU / 16 : 0) + (layer === 1 ? 0.055 * Math.sin(t * 0.4) : 0)
+      );
+      const width = length * (0.32 + 0.05 * layer);
+      c.globalAlpha = 0.42 + 0.32 * ratio + 0.16 * Math.cos((i * TAU) / 8 - t * 0.45);
+      c.fillStyle = fill;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.bezierCurveTo(-width, -length * 0.44, -width * 0.78, -length * 0.62, 0, -length);
+      c.bezierCurveTo(width * 0.78, -length * 0.62, width, -length * 0.44, 0, 0);
+      c.fill();
+      c.strokeStyle = warm ? '#ffdf97' : '#87e4ff';
+      c.lineWidth = 1;
+      c.stroke();
+      for (let k = -6; k <= 6; k++) {
+        c.beginPath();
+        c.moveTo(0, 0);
+        const fold = k / 6;
+        c.bezierCurveTo(
+          width * fold,
+          -length * 0.44,
+          width * 0.78 * fold,
+          -length * 0.62,
+          0,
+          -length
+        );
+        c.lineWidth = k === 0 ? 1 : 0.55;
+        c.strokeStyle = k === 0 ? '#fff4cbb0' : warm ? '#ffe4a156' : '#96deff58';
+        c.stroke();
+      }
+      c.restore();
     }
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.bezierCurveTo(-wid, -len * 0.34, -wid * 0.68, -len * 0.8, 0, -len);
-    c.bezierCurveTo(wid * 0.68, -len * 0.8, wid, -len * 0.34, 0, 0);
-    c.closePath();
-    c.fillStyle = body;
-    c.fill();
-
-    c.strokeStyle = golden
-      ? 'rgba(255, 224, 150, ' + (0.14 + lit * 0.46) + ')'
-      : 'rgba(142, 224, 255, ' + (0.1 + lit * 0.36) + ')';
-    c.lineWidth = golden ? 1.05 : 0.78;
-    c.stroke();
-
-    // Subtle luminous central vein
-    const vein = c.createLinearGradient(0, -len * 0.12, 0, -len * 0.92);
-    vein.addColorStop(0, 'rgba(255, 244, 210, 0)');
-    vein.addColorStop(0.65, 'rgba(220, 244, 255, ' + (0.1 + lit * 0.32) + ')');
-    vein.addColorStop(1, 'rgba(255, 244, 210, 0)');
-    c.strokeStyle = vein;
-    c.lineWidth = 0.65;
-    c.beginPath();
-    c.moveTo(0, -len * 0.1);
-    c.lineTo(0, -len * 0.92);
-    c.stroke();
-    c.restore();
-  }
-
-  // Outer sacred petal ring (12 petals — softly fanned horizontally like a lotus on cosmic water)
-  const outer = 12;
-  for (let i = 0; i < outer; i++) {
-    const a = (i / outer) * TAU + Math.sin(t * 0.25 + i) * 0.015;
-    const isLit = i < Math.round((observed / total) * outer);
-    petal(a, size * 0.96, size * 0.34, isLit ? 0.95 : 0.25, isLit && i % 3 === 0);
-  }
-
-  // Inner golden-cyan crown (8 petals — rises softly around the living heart)
-  const inner = 8;
-  for (let i = 0; i < inner; i++) {
-    const a = (i / inner) * TAU + TAU / 16 - Math.sin(t * 0.32) * 0.025;
-    const isLit = i < Math.round((observed / total) * inner);
-    petal(a, size * 0.68, size * 0.26, isLit ? 1.0 : 0.34, true);
   }
 
   // Glowing golden heart / living stamen core
@@ -20225,7 +20521,7 @@ function drawRealDayArc(c, cx, cy, r, healthArc) {
         cy,
         r,
         (h0 / 24) * TAU - Math.PI * 0.5,
-        (Math.max(h0 + 0.3, h1) / 24) * TAU - Math.PI * 0.5
+        ((h1 < h0 ? h1 + 24 : h1) / 24) * TAU - Math.PI * 0.5
       );
       c.stroke();
     }
@@ -20351,28 +20647,21 @@ function landscape(
   }
 
   if (Math.abs(cam.zoom - 1) > 0.002) {
-    c.translate(w * 0.5, h * 0.55);
+    c.translate(w * 0.5, h * 0.49);
     c.scale(cam.zoom, cam.zoom);
-    c.translate(-w * 0.5, -h * 0.55);
+    c.translate(-w * 0.5, -h * 0.49);
   }
 
   const lotusX = w * 0.5;
-  const lotusY = h * 0.53 - depth * h * 0.08;
-  const lotusSize = Math.min(w * 0.26, h * 0.26, 210);
-  const ratio = Math.max(
-    0.1,
-    Math.min(1, signals.coverage.observed / Math.max(1, signals.coverage.total))
-  );
-
-  // When WebGL2 renders the 3D Fibonacci Particle Sphere + Lotus core, keep the 2D overlay
-  // crisp and unobstructed (fallback paints the full 2D starfield & lotus when WebGL2 is absent).
-  if (!hasWebGL) {
+  const lotusY = h * 0.49 - depth * h * 0.08;
+  const lotusSize = Math.min(w * 0.3, h * 0.166, 190);
+  if (dust) {
     drawStarfield(c, w, h, flow, cam, dust);
-    drawAuraRibbons(c, lotusX, lotusY, lotusSize, flow, ratio);
-    drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
+    pollen(c, w, h, lotusY, flow, dust, signals.coverage.ratio);
+    drawFireflies(c, w, h, flow, dust * 0.55);
   }
-  drawRealDayArc(c, lotusX, lotusY, lotusSize * 1.48, healthArc);
-  drawFireflies(c, w, h, flow, dust * (hasWebGL ? 0.45 : 1));
+  drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
+  drawRealDayArc(c, lotusX, lotusY, lotusSize * 1.24, healthArc);
 
   // Subtle bioluminescent energy ripples wherever user taps/touches the sanctuary
   for (let i = ripples.length - 1; i >= 0; i--) {
@@ -20390,6 +20679,7 @@ function landscape(
 
   c.restore();
 
+  if (!dust) return;
   drawFlights(c, time, flights);
   drawGuideWisp(c, guideTrail, time, guideFocused);
 }
@@ -21776,103 +22066,67 @@ function previewTransport(today = localDay()) {
     const underTarget = stats
       .filter((s) => s.targetRatio < 1)
       .sort((a, b) => a.targetRatio - b.targetRatio)[0];
-    const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
-
-    let focusId = 'FOCUS';
-    let goal = 'Protect what matters';
-    let action = '';
-    let why = '';
-
-    if (windowName === 'night' && reflAgg.count === 0) {
+    const steps = stats.find((s) => s.def.id === 'STEPS');
+    let focusId = '',
+      goal = '',
+      action = '',
+      why = '';
+    if (windowName === 'night' && !reflAgg.count) {
       focusId = 'REFLECTION';
-      goal = 'Close the day · Reflection';
-      why = loggedToday + '/' + definitions.length + ' lit · Reflection still open tonight';
-      action =
-        'You logged ' +
-        loggedToday +
-        ' rhythms today. Take 60 quiet seconds in Journal to name one pattern worth keeping tomorrow.';
-    } else if ((windowName === 'evening' || windowName === 'afternoon') && walkAgg.count === 0) {
-      const stepsStat = stats.find((s) => s.def.id === 'STEPS');
-      const curSteps = stepsStat?.todayVal ?? 5700;
-      focusId = curSteps < 7000 ? 'WALK' : underTarget ? underTarget.def.id : 'FOCUS';
-      if (focusId === 'WALK') {
-        goal = 'Evening walk · reset';
-        why = curSteps.toLocaleString() + ' steps today · 94m screen (2 Worth: No)';
-        action =
-          'Steps sit at ' +
-          curSteps.toLocaleString() +
-          ' with 2 low-worth screen drifts today — a 15-min walk restores focus faster than another desk block.';
-      } else if (underTarget) {
-        const curVal = underTarget.todayVal ?? 0;
-        const target = Math.round(underTarget.def.target || underTarget.avg + 10);
-        const rem = Math.max(5, target - curVal);
-        goal = underTarget.def.name + ' · +' + rem + (underTarget.def.unit === 'STEPS' ? '' : 'm');
-        why =
-          curVal +
-          '/' +
-          target +
-          ' ' +
-          underTarget.def.name.toLowerCase() +
-          ' · ' +
-          openTasks.length +
-          ' open';
-        action =
-          best && best.deltaPct > 0
-            ? best.def.name +
-              ' is up ' +
-              best.deltaPct +
-              '% this week, yet ' +
-              underTarget.def.name.toLowerCase() +
-              ' is at ' +
-              curVal +
-              '/' +
-              target +
-              '. Clear ' +
-              rem +
-              (underTarget.def.unit === 'STEPS' ? ' steps' : ' min') +
-              ' while daylight remains.'
-            : 'Bring ' +
-              underTarget.def.name.toLowerCase() +
-              ' across its ' +
-              target +
-              ' baseline today.';
-      }
+      goal = 'Evening reflection';
+      why = loggedToday + ' activities recorded today. Your journal is still open.';
+      action = 'Which moment from today would you like to remember?';
+    } else if (
+      (windowName === 'evening' || windowName === 'afternoon') &&
+      !walkAgg.count &&
+      steps &&
+      steps.todayVal !== null &&
+      steps.targetRatio < 1
+    ) {
+      focusId = 'WALK';
+      goal = 'Evening walk';
+      why = steps.todayVal.toLocaleString() + ' steps recorded. No evening walk logged yet.';
+      action = 'Is there room for a short walk this ' + windowName + '?';
     } else if (underTarget) {
-      const curVal = underTarget.todayVal ?? 0;
-      const target = Math.round(underTarget.def.target || underTarget.avg + 10);
-      const rem = Math.max(5, target - curVal);
-      focusId = underTarget.def.id;
-      goal = underTarget.def.name + ' · ' + curVal + '/' + target;
+      const { def, todayVal, days7, deltaPct } = underTarget;
+      focusId = def.id;
+      const target = def.target ?? underTarget.avg;
+      const units = def.unit === 'STEPS' ? 'steps' : 'min';
+      goal = def.name;
       why =
-        loggedToday +
-        '/' +
-        definitions.length +
-        ' lit · ' +
-        underTarget.def.name +
-        ' ' +
-        underTarget.days7 +
-        '/7d';
+        def.name +
+        ' recorded on ' +
+        days7 +
+        ' of the last 7 days.' +
+        (underTarget.pAvg
+          ? ' Weekly average ' +
+            (deltaPct > 0 ? '+' : '') +
+            deltaPct +
+            '% versus the previous week.'
+          : '');
       action =
-        'Solid ' +
-        windowName +
-        ' start (' +
-        loggedToday +
-        ' lit). Closing +' +
-        rem +
-        (underTarget.def.unit === 'STEPS' ? ' steps' : ' min') +
-        ' in ' +
-        underTarget.def.name.toLowerCase() +
-        ' flips today ahead of your 7-day curve.';
+        todayVal === null
+          ? 'Where could ' + goal.toLowerCase() + ' fit today?'
+          : todayVal +
+            ' of ' +
+            target +
+            ' ' +
+            units +
+            ' recorded. ' +
+            (units === 'min'
+              ? 'Try ' +
+                Math.min(5, target - todayVal) +
+                ' more minutes of ' +
+                goal.toLowerCase() +
+                '.'
+              : 'A short walk could fit here.');
     } else {
-      focusId = reflAgg.count === 0 ? 'REFLECTION' : 'READING';
-      goal = 'All core targets cleared · level up';
-      why = loggedToday + '/' + definitions.length + ' lit · Targets met';
-      action =
-        'Every primary baseline is cleared today (' +
-        loggedToday +
-        '/' +
-        definitions.length +
-        ' lit). Protect your sleep window or capture one crisp insight in Journal.';
+      focusId = reflAgg.count ? '' : 'REFLECTION';
+      goal = focusId ? 'Reflection' : 'A little space';
+      why = loggedToday + ' activities recorded · ' + openTasks.length + ' commitments open';
+      action = focusId
+        ? 'What helped you make time today?'
+        : 'What would you like to leave open tomorrow?';
     }
 
     return {
@@ -21880,10 +22134,10 @@ function previewTransport(today = localDay()) {
       activity: focusId,
       why,
       action,
-      ai: true,
+      ai: false,
       principles: [
         'Every read adapts immediately to the hour of day, live targets, and recent logs.',
-        'One sharp bottleneck beat beats ten static tips.',
+        'Choose one small action that fits the day.',
         'Review weekly trends against your own baseline — never guilt.'
       ]
     };
@@ -21906,11 +22160,11 @@ function previewTransport(today = localDay()) {
                   postLunchWalk: '',
                   eveningWalk: '',
                   hourlySteps: [
-                    { hour: 7, steps: 640 },
-                    { hour: 8, steps: 1420 },
+                    { hour: 7, steps: 440 },
+                    { hour: 8, steps: 820 },
                     { hour: 12, steps: 510 },
-                    { hour: 14, steps: 980 },
-                    { hour: 18, steps: 2150 }
+                    { hour: 14, steps: 480 },
+                    { hour: 18, steps: 750 }
                   ]
                 }
               : null,

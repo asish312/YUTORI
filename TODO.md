@@ -1,35 +1,20 @@
-# YUTORI — Now & Next
+# YUTORI · Release checks
 
-**Role:** **HOW** — daily activity evidence, `First Light` + `Living Continuum` on `Today`, and shared `universe/` hub.
-**Verify locally:** `npm run validate` and `node scripts/universe.mjs --family` (bundler forbids bare npm imports, CDNs, `export ... from`, and `import { a as b }`).
-**Boundaries:** Google Sheets stays source of truth · Pure procedural visuals only (no cartoons, deity tabs, or static AI paintings) · Missing days ≠ failure · Gemini stays optional & approval-gated.
+The public preview uses fictional records. The private build reads Google Sheets. Keep the workbook and provider credentials out of the repository.
 
-## Now (what we have)
-- **Today (`First Light` + `Living Continuum`)**: procedural ringed planet, calm twilight sky, perspective lake shimmer, one floating lantern per recorded activity, dynamic 1-row quick-capture bar (`snapshot.activities` + `+ More`), dark-mode `<select>` styling, and Canvas 2D fallback (reduced-motion & hidden-tab safe).
-- **Shared `universe/` hub**: `tokens.css`, Galaxy Zoom-Out, multi-world `Rewind` SVG timeline, and owner-only `worldPulse_()` bridge (`yutori`, `family`, `finora` stub).
-- **Standalone Ingestion Engine (`ingestion/`, v2.4.0)**: receives iPhone Shortcut JSON (`walking_steps` hourly string → total/active_hours/peak_hour/peak_steps, `sleep_log` timestamps, `habit_log`, `digital_discipline` with case-insensitive keys, `meal_log`, `task_commitment`), deduplicates safely, neutralizes `=+@-` formulas, and passes `node tests/ingestion.test.cjs`.
-- **Core views & Stardust Sanctuary**: `Today` (3D particle sphere & lotus + collapsible capsule & pill tray), `Journey` (4-chapter visual constellation + collapsible `Workbook` status chips), `Life Desk`, `Patterns` (Radial Balance Mandala + Evidence Calendar), `Journal` (stippled Tree of Life + SVG halo), collapsed `Settings`, quick `+ Capture` (`C`), and minimalist `✦` intelligence badge.
-- One canonical Solar Atlas / Universe trigger (`[data-worlds]` orbit button in top bar) with live `Care soon` / `FINORA` ecosystem status mirrored onto it; duplicate top-right `✦ Flow · 2` drawer, duplicate header logo Universe click, hero `sky-replay` click, and `Galaxy` horizon bead removed.
-- One procedural Today scene. The nine WebP plates have been retired.
-- Life Desk reads optional time estimates, time spent, carry source and notes. Observatory shows the seven days ending on the selected date, independent of chart range.
-- Commit the lockfile alongside dependency changes. Use Node 22+ and `npm ci` for clean installs.
-- Cross-repo ecosystem links to `GrowingTogether` (`?intent=threads`) and `FINORA` (deferred behind Gate 0).
+## Before enabling private writes
 
-- The first entry countdown and the stardust transition are confined to the opening map. The Journal tree lights branches for saved reflections.
-- The private app has a fresh NASA check under Settings → Data & Gemini. See [WORLDS.md](docs/WORLDS.md) for the key priority and the optional owner greeting.
+1. Deploy `apps-script/` to an owner-restricted staging project. Set `OWNER_EMAIL`, a staging copy for `WORKBOOK_ID`, `STAGING_ONLY=TRUE` and the intended `WORLD_SYNC_EMAIL`. Run `validateStagingWorkbook` before and after changes.
+2. On a configured copy, use `alignStagingActivities` only if dimensions or test exclusions need alignment. Inspect unresolved IDs and verify the original 12 rows. Rerunning setup can reset feature switches.
+3. Compare recorded steps, sleep, digital discipline and newspaper deliveries with the workbook. Check missed deliveries separately from extension credits. Verify the subscription ID, end date and the supported extension column.
+4. On iPhone Safari, check outdoor contrast, frame pacing, swipe, pinch, rotation, keyboard input, reduced motion and the horizontal capture strip. Try a lost response and confirm that retry creates only one record. Check the greeting, date navigation, lotus and Journal against accepted entries.
 
-## Next (what we will build & finish)
-- **Cross-app deduplication follow-up**:
-  1. Review the remaining navigation/action overlaps inside `Explore today` (`nexusArc` buttons `Life Desk`, `Patterns`, `Journal` mirror the persistent bottom dock, and `Present` / `+ Capture` / `Daily observations` `+ Log activity` overlap) and decide whether `nexusArc` should show only domain orbs + direct quick capture.
-  2. Review `Today` collapsible hero capsule (`✦ ... Go`) vs `Today` tray (`✦` tab `Take challenge` & `✦` button) vs optional floating `✦` companion FAB (`app/index.mjs`) so there is zero duplicated AI entry point.
-  3. Visually verify all updated screens (`Today`, `Journey`, `Patterns`, `Journal`, `Life Desk`, `Settings`) in Playwright/browser after the `✦` and single-Solar-Atlas cleanup (plus run `tests/browser-smoke.mjs` with Playwright in CI or locally).
-- **Private deployment & staging**:
-- On the private deployment, check the NASA property name and a verified response, then confirm the owner greeting and switch between dates to review activity lanterns.
-1. **Live staging & phone check** — verify 1-row capture, retry, outdoor contrast, reduced motion, and frame pacing on a private Apps Script deployment & physical phone.
-2. **Private workbook acceptance** — set Script Properties `OWNER_EMAIL`, `WORKBOOK_ID` (staging copy), `STAGING_ONLY=TRUE` and `WORLD_SYNC_EMAIL`. Confirm the deployment is restricted to the owner. Run `validateStagingWorkbook` before and after staging changes. On an existing configured copy, use `alignStagingActivities` to fill blank dimensions from known domains and enable test exclusion. Inspect unresolved IDs and verify the original 12 rows. Avoid rerunning the full setup on configured copies because it resets feature switches.
-   - Leave `GEMINI_ACTIVITY_IDS` blank to preserve permissions. Only after explicit selection, use a comma-separated allowlist of activity IDs. A nonempty list replaces existing grants. Keep `GEMINI_API_KEY` in Script Properties. Test draft rejection, approval and replay with fictional evidence.
-   - Check the subscription ID and end date in `Newspaper_Subscriptions` and confirm the extension column (`extension_days`, `missed_day_extension_count` or `missed_days_extension`). Verify missed deliveries separately from credits. Check valid `Digital_Discipline` rows and `Health_Daily_Metrics` against the Sheet.
-   - On iPhone Safari verify dawn and daylight legibility, swipe, pinch, tilt permission, reduced motion and Atlas opt-in.
-3. **Verify iPhone Shortcut / DataJar ingestion** — validate redacted payload contracts before enabling automated capture.
-4. **Live Gemini approval flow** — verify provider permissions, draft-first capture receipts, and weekly evidence-grounded reflection.
-5. **Connect confirmed daily progress pulse** — reflect real `YUTORI` progress calmly inside `GrowingTogether` once both live web apps are deployed.
+## When enabling optional integrations
+
+- For Gemini, keep `GEMINI_API_KEY` in Script Properties. Leave `GEMINI_ACTIVITY_IDS` blank to preserve grants. A nonempty list replaces existing grants. Test rejection, approval, replay and weekly reflection with fictional evidence first.
+- Verify the NASA response in Settings → Data & Gemini. See [Worlds](docs/WORLDS.md).
+- Validate redacted iPhone Shortcut and DataJar payloads before automatic capture. Verify the shared, owner-only progress signal after both YUTORI and Growing Together are deployed. Keep FINORA changes behind its existing release gate.
+
+## Regression checks
+
+Use Node 22+ and `npm ci`. Run `npm run build` after source edits, then `npm run validate`. Run `node tests/browser-smoke.mjs` and `node tests/pilot-browser.mjs` with Playwright and Chromium. Set `CHROMIUM_PATH` for a local executable. Check `node scripts/universe.mjs --family` when synchronising the sibling Growing Together checkout.
