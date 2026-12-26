@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Orbit v3.3 — Obsidian Black OLED Studio</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: rgba(255,255,255,0.045);
+    --hairline: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #c4d0df;
+    --dim: #8b9cb3;
+    --mint: #4ff7d2;
+    --amber: #ffbe6b;
+    --coral: #ff8a8a;
+    --lavender: #d4c4ff;
+    --gold: #ffd07a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: #000000;
+    color: var(--text);
+    padding: 26px 18px 56px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.025em; }
+  h1 span { color: var(--mint); }
+  .subtitle { font-size: 13px; color: var(--muted); margin: 4px 0 18px; opacity: 0.85; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+    padding: 11px 14px; border: 1px solid var(--hairline);
+    background: var(--panel); border-radius: 16px; margin-bottom: 24px;
+    backdrop-filter: blur(18px);
+  }
+  .ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ctrl-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); margin-right: 2px; }
+  button.chip {
+    font: inherit; font-size: 11.5px; font-weight: 500;
+    color: var(--muted); background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
+    padding: 4.5px 11px; cursor: pointer; transition: 160ms ease;
+  }
+  button.chip:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+  button.chip.active { background: rgba(79,247,210,0.18); color: var(--mint); border-color: rgba(79,247,210,0.55); }
+  button.chip.priv.active { background: rgba(212,196,255,0.22); color: var(--lavender); border-color: rgba(212,196,255,0.55); }
+
+  .stage { display: grid; grid-template-columns: minmax(334px, 396px) 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+
+  .phone {
+    background: #000000;
+    border: 1px solid rgba(255,255,255,0.11); border-radius: 42px; padding: 18px 18px 24px;
+    box-shadow: 0 38px 100px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.14);
+  }
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.92);
+    padding: 0 8px 14px; font-variant-numeric: tabular-nums;
+  }
+  .island { width: 92px; height: 22px; background: #000; border-radius: 999px; }
+  .section-tag { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin: 4px 2px 8px; }
+  .grid-home { display: flex; flex-direction: column; gap: 14px; }
+  .row-small { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .widget {
+    position: relative; overflow: hidden; border-radius: 26px;
+    border: 1px solid rgba(255,255,255,0.095);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
+  }
+  .widget.medium { height: 158px; padding: 14px 16px 13px; }
+  .widget.small { height: 158px; padding: 13px 14px 13px; }
+  .widget canvas.bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .widget .fg { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; }
+
+  .w-top { display: flex; align-items: center; gap: 6px; font-size: 9.8px; font-weight: 700; letter-spacing: 0.04em; }
+  .w-top .spacer { flex: 1; }
+  .fresh-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .pill { font-size: 8.2px; font-weight: 700; padding: 1.5px 6px; border-radius: 6px; }
+  .hero-row { display: flex; align-items: baseline; gap: 5px; margin-top: 9px; }
+  .w-hero { font-size: 28px; font-weight: 700; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1.05; color: #fff; }
+  .w-unit { font-size: 10.5px; font-weight: 600; }
+  .w-sub { font-size: 10.2px; font-weight: 600; color: rgba(248,250,252,0.92); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .w-burn { font-size: 9.5px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .w-foot { margin-top: auto; font-size: 9.8px; color: var(--muted); padding-bottom: 10px; font-variant-numeric: tabular-nums; }
+
+  .q-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .q-row {
+    display: flex; align-items: center; gap: 8px;
+    border-radius: 10px; padding: 6.5px 10px 6.5px 8px; font-size: 11px; font-weight: 600;
+  }
+  .q-bar { width: 3px; height: 18px; border-radius: 2px; flex-shrink: 0; }
+  .q-ic { font-size: 11.5px; font-weight: 700; flex-shrink: 0; }
+  .q-txt { color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 18px; padding: 15px 17px; backdrop-filter: blur(14px); }
+  .card h2 { font-size: 12.5px; font-weight: 700; margin-bottom: 9px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sw { padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); font-size: 10px; font-weight: 600; }
+  .sw span { display: block; font-size: 8.5px; opacity: 0.78; font-weight: 500; margin-top: 2px; }
+  .ls-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ls-inline { width: 100%; font-size: 12px; color: #fff; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.08); font-variant-numeric: tabular-nums; }
+  .ls-circ { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+  .ls-circ .top { font-size: 13.5px; font-weight: 700; }
+  .ls-circ .bot { font-size: 9px; color: var(--muted); }
+  .ls-rect { flex: 1; min-width: 155px; padding: 9px 12px; border-radius: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); }
+  .ls-rect .rt { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.75; }
+  .ls-rect .r1 { font-size: 12.8px; font-weight: 600; margin-top: 2px; }
+  .ls-rect .r2 { font-size: 10px; color: var(--muted); }
+  pre.brief-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.3px; line-height: 1.55; color: #e2e8f0; background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 14px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✦ Orbit <span>v3.3</span> — Obsidian Black OLED</h1>
+  <p class="subtitle">True #000000 smoked glass, razor-thin 1px hairlines, and surgical data-encoded glows.</p>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">Scenario</span>
+      <button class="chip active" data-scene="tight">Tight</button>
+      <button class="chip" data-scene="calm">On Pace</button>
+      <button class="chip" data-scene="visitday">Visit Today</button>
+      <button class="chip" data-scene="overdue">Overdue</button>
+      <button class="chip" data-scene="clear">All Clear</button>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-lbl">Time</span>
+      <button class="chip" data-hour="8">Morning</button>
+      <button class="chip" data-hour="14">Midday</button>
+      <button class="chip" data-hour="18">Dusk</button>
+      <button class="chip active" data-hour="22">Night</button>
+    </div>
+    <div class="ctrl-group">
+      <button class="chip priv" id="privBtn">Mask: OFF</button>
+      <button class="chip" id="lsAmtBtn">Lock ₹: OFF</button>
+      <button class="chip active" id="motionBtn">Motion: Live</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="statusbar"><span id="clock">22:14</span><div class="island"></div><span>5G ▮</span></div>
+      <div class="grid-home">
+        <div class="section-tag">Home Screen — Decision Trio</div>
+        <div class="widget medium"><canvas class="bg" id="c-finora" width="680" height="316"></canvas><div class="fg" id="f-finora"></div></div>
+        <div class="row-small">
+          <div class="widget small"><canvas class="bg" id="c-family" width="340" height="316"></canvas><div class="fg" id="f-family"></div></div>
+          <div class="widget small"><canvas class="bg" id="c-yutori" width="340" height="316"></canvas><div class="fg" id="f-yutori"></div></div>
+        </div>
+        <div class="section-tag" style="margin-top:8px;">Smart Stack / Page 2 — Action Queue</div>
+        <div class="widget medium"><canvas class="bg" id="c-brief" width="680" height="316"></canvas><div class="fg" id="f-brief"></div></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Active Jewel Palettes</h2>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="card">
+        <h2>Lock Screen (Privacy-First, Remaining-Only)</h2>
+        <div class="ls-row" id="ls-area"></div>
+      </div>
+      <div class="card">
+        <h2>iOS Shortcut Output (<code>brief-text</code>)</h2>
+        <pre class="brief-box" id="brief-text"></pre>
+      </div>
+      <div class="card" style="font-size:11.8px;color:var(--muted);line-height:1.62;">
+        <h2>v3.3 Obsidian Black Craft</h2>
+        <p><strong style="color:#fff;">• True OLED #000000:</strong> Pixels literally turn off on iPhone OLED screens — melts into dark bezels and zero glare at night.</p>
+        <p style="margin-top:5px;"><strong style="color:#fff;">• Precision Hardware Feel:</strong> Crisp <code>1px</code> glass hairline, whisper-thin top bevel highlight, tight focused corner bloom, and zero muddy washes behind text.</p>
+        <p style="margin-top:5px;"><strong style="color:#fff;">• Surgical State Color:</strong> Every glow, gap-shaded curve, pill, 14-dose segment, 5-pill bar, and 3px accent stripe reads instantly against pure black.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = { scene:'tight', hour:22, isPrivate:false, lsAmounts:false, liveMotion:true };
+
+const SCENES = {
+  tight: {
+    finora: { cap:69000, spent:38550, unpaid:5600, day:18, days:31, review:2, top:'Dining', topPct:17, pace:'watch', mood:'Tight', dailyOut:[0,12000,1400,650,2100,900,1800,3200,750,1600,2400,1100,850,2900,1500,1300,2200,1100,800] },
+    family: { name:'Aria', ageShort:'6w', season:'horizon', prepStatus:'prep', done:3, total:14, overdue:0, next:'Pentavalent-1 +2', dayStr:'Tue 29 Dec', daysUntil:3, prep:'Prep: Book slot · Pack file', lastMem:'First Big Smile' },
+    yutori: { done:3, goal:5, skip:1, streak:6, rem:['Water','Read'], tasks:1, taskTitle:'Log dinner walk' }
+  },
+  calm: {
+    finora: { cap:69000, spent:27500, unpaid:5600, day:18, days:31, review:0, top:'Housing', topPct:44, pace:'calm', mood:'Ahead', dailyOut:[0,11000,900,500,1100,700,900,1300,600,900,1100,700,500,1200,800,700,1000,800,700] },
+    family: { name:'Aria', ageShort:'6w', season:'sanctuary', prepStatus:'calm', done:4, total:14, overdue:0, next:'Rotavirus-2', dayStr:'Mon 18 Jan', daysUntil:23, prep:'', lastMem:'First Big Smile' },
+    yutori: { done:4, goal:5, skip:0, streak:7, rem:['Read'], tasks:0, taskTitle:'' }
+  },
+  visitday: {
+    finora: { cap:69000, spent:35000, unpaid:4000, day:29, days:31, review:1, top:'Health', topPct:26, pace:'calm', mood:'On pace', dailyOut:[0,12000,800,600,1100,700,900,1400,600,900,1100,700,600,1200,800,700,1100,800,700,800,700,600,800,700,900,800,700,800,700,600] },
+    family: { name:'Aria', ageShort:'6w', season:'horizon', prepStatus:'visit_day', done:3, total:14, overdue:0, next:'Pentavalent-1 +2', dayStr:'Today', daysUntil:0, prep:'Visit today · Watch temp & comfort', lastMem:'First Big Smile' },
+    yutori: { done:2, goal:5, skip:0, streak:6, rem:['Water','Read'], tasks:0, taskTitle:'' }
+  },
+  overdue: {
+    finora: { cap:60000, spent:52000, unpaid:5600, day:20, days:31, review:3, top:'Travel', topPct:32, pace:'over', mood:'Over pace', dailyOut:[0,16000,2100,1800,2900,1900,2300,3600,1600,2100,2200,1500,1400,2400,1900,1600,2100,1500,1200,1100,1000] },
+    family: { name:'Aria', ageShort:'6w', season:'beacon', prepStatus:'overdue', done:3, total:14, overdue:1, next:'BCG Booster', dayStr:'Tue 22 Dec', daysUntil:-4, prep:'Book overdue visit', lastMem:'First Big Smile' },
+    yutori: { done:1, goal:5, skip:1, streak:2, rem:['Water','Read'], tasks:2, taskTitle:'Confirm clinic slot' }
+  },
+  clear: {
+    finora: { cap:69000, spent:26000, unpaid:4000, day:18, days:31, review:0, top:'Housing', topPct:46, pace:'calm', mood:'Ahead', dailyOut:[0,12000,800,500,1100,600,800,1300,500,800,1000,600,500,1100,700,600,900,700,600] },
+    family: { name:'Aria', ageShort:'6w', season:'celebrate', prepStatus:'complete', done:14, total:14, overdue:0, next:'All caught up', dayStr:'', daysUntil:null, prep:'All scheduled doses done', lastMem:'First Full Smile' },
+    yutori: { done:5, goal:5, skip:0, streak:12, rem:[], tasks:0, taskTitle:'' }
+  }
+};
+
+function fTheme(p) {
+  if (p==='over') return { name:'OLED Crimson', stops:['#060304','#020102','#000000'], accent:'#ff6b7a', aura:'#e03e55', part:'#ff9ea8', ember:true };
+  if (p==='watch') return { name:'OLED Amber', stops:['#060503','#020201','#000000'], accent:'#ffba52', aura:'#e6932e', part:'#ffd694', ember:false };
+  return { name:'OLED Mint', stops:['#030607','#010304','#000000'], accent:'#34f5c5', aura:'#18c99e', part:'#9bffe6', ember:false };
+}
+function gTheme(s, prep) {
+  if (s==='beacon') return { name:'OLED Coral', stops:['#060304','#020102','#000000'], accent:'#ff7582', aura:'#d94563', ripples:true };
+  if (prep==='visit_day') return { name:'OLED Sage', stops:['#030605','#010302','#000000'], accent:'#5ef0ba', aura:'#e5bc5e', ripples:false };
+  if (s==='horizon') return { name:'OLED Gold', stops:['#050406','#020103','#000000'], accent:'#ffc46b', aura:'#c98548', ripples:false };
+  if (s==='celebrate') return { name:'OLED Aqua', stops:['#030507','#010203','#000000'], accent:'#4ff7d2', aura:'#6e9cff', ripples:false };
+  return { name:'OLED Violet', stops:['#040307','#020103','#000000'], accent:'#c9baff', aura:'#7d68e8', ripples:false };
+}
+function yTheme(hr, done, goal) {
+  let th = { name:'OLED Night', stops:['#030506','#010203','#000000'], glow:'#4ea8a8', orb:'#f3e7c6', accent:'#ffd175', aurora:false, mode:'night' };
+  if (hr>=5 && hr<11) th = { name:'OLED Dawn', stops:['#040507','#010203','#000000'], glow:'#d99e72', orb:'#fce0a6', accent:'#ffd175', aurora:false, mode:'morning' };
+  else if (hr>=11 && hr<18) th = { name:'OLED Day', stops:['#030506','#010203','#000000'], glow:'#40c4ac', orb:'#fee8aa', accent:'#34f5c5', aurora:false, mode:'day' };
+  else if (hr>=18 && hr<20) th = { name:'OLED Dusk', stops:['#050306','#020103','#000000'], glow:'#c98a9e', orb:'#f6c296', accent:'#ffd175', aurora:false, mode:'dusk' };
+  if (done >= goal) { th.name='OLED Aurora'; th.stops=['#020606','#010303','#000000']; th.aurora=true; th.accent='#34f5c5'; th.glow='#34f5c5'; }
+  return th;
+}
+function buildQueue(f, g, y, hide) {
+  const projDelta = f.cap - Math.round((f.spent/f.day)*f.days + f.unpaid);
+  const acts = [];
+  if (g.overdue > 0) acts.push({ world:'GROWING', hi:true, text: hide ? 'Overdue care item needs attention' : `Overdue: ${g.next} — book visit` });
+  if (y.tasks > 0 && y.taskTitle) acts.push({ world:'YUTORI', hi:true, text:`Due: ${y.taskTitle}` });
+  else if (y.done < y.goal && y.rem.length) acts.push({ world:'YUTORI', hi:false, text:`Left tonight: ${y.rem.slice(0,2).join(', ')}` });
+  if (f.review > 0) acts.push({ world:'FINORA', hi:f.review>=3, text:`Review ${f.review} uncategorized txn${f.review===1?'':'s'} (Top: ${f.top})` });
+  if (!hide && projDelta < 0) acts.push({ world:'FINORA', hi:f.pace==='over', text:`Pace ${f.mood.toLowerCase()} — ${fmtInr(Math.abs(projDelta))} proj. over` });
+  if (!g.overdue && g.daysUntil !== null && g.daysUntil <= 7) acts.push({ world:'GROWING', hi:g.daysUntil<=2, text: hide ? 'Upcoming care item — confirm prep' : `${g.next} (${g.dayStr}) — ${g.prep.replace(/^(Prep|Visit today):\s*/i,'').toLowerCase()}` });
+  return acts.slice(0, 3);
+}
+function fmtInr(n) { return (n<0?'-':'') + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN'); }
+function fmtC(n) { const a=Math.abs(n), neg=n<0?'-':''; return a>=100000 ? neg+'₹'+(a/100000).toFixed(1)+'L' : a>=10000 ? neg+'₹'+(a/1000).toFixed(1)+'k' : fmtInr(n); }
+function prand(s) { const x=Math.sin(s*12.9898)*43758.5453; return x-Math.floor(x); }
+function rgba(h,a) { const c=h.replace('#',''); return `rgba(${parseInt(c.slice(0,2),16)},${parseInt(c.slice(2,4),16)},${parseInt(c.slice(4,6),16)},${a})`; }
+function glow(ctx,x,y,r,c,a) { const g=ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,rgba(c,a)); g.addColorStop(1,rgba(c,0)); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+function fill3(ctx,w,h,stops) { const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,stops[0]); g.addColorStop(0.5,stops[1]); g.addColorStop(1,stops[2]); ctx.fillStyle=g; ctx.fillRect(0,0,w,h); }
+function aurora(ctx,w,h,cA,cB,alpha,yS,t) {
+  ctx.save(); ctx.filter='blur(18px)'; const base=h*(0.26+yS), sw=Math.sin(t*0.7)*14;
+  ctx.beginPath(); ctx.moveTo(-16,base); ctx.bezierCurveTo(w*0.22,base+38+sw,w*0.40,base-52-sw,w*0.56,base-26); ctx.bezierCurveTo(w*0.72,base+16,w*0.88,base-42,w+16,base+16);
+  ctx.strokeStyle=rgba(cA,alpha); ctx.lineWidth=h*0.20; ctx.stroke();
+  ctx.strokeStyle=rgba(cB,alpha*0.75); ctx.lineWidth=h*0.09; ctx.stroke(); ctx.restore();
+}
+const fParts = Array.from({length:16},(_,i)=>({x:0.48+prand(i*37+11)*0.48,y:prand(i*19+3),s:1.4+prand(i*13)*1.8,v:0.014+prand(i*7)*0.025,p:prand(i)*6.28}));
+
+function syncDom() {
+  const sc = SCENES[state.scene], f=sc.finora, g=sc.family, y=sc.yutori;
+  const ft = fTheme(f.pace), gt = gTheme(g.season, g.prepStatus), yt = yTheme(state.hour, y.done, y.goal);
+  const hide = state.isPrivate, lockHide = !state.lsAmounts || hide;
+  const daysLeft = f.days - f.day + 1, isMonthEnd = daysLeft <= 3;
+  const safe = f.cap - f.spent - f.unpaid;
+  const usedPct = Math.round(((f.spent+f.unpaid)/f.cap)*100), remPct = Math.max(0, 100 - usedPct);
+  const expPct = Math.round((f.day/f.days)*100), expRem = Math.max(0, 100 - expPct);
+  const deltaPct = expPct - usedPct;
+  const dailySafe = Math.round(Math.max(0,safe)/daysLeft), avgBurn = Math.round(f.spent/f.day);
+  const projDelta = f.cap - Math.round((f.spent/f.day)*f.days + f.unpaid);
+  const dueStr = g.overdue ? 'Overdue' : (g.daysUntil===0 ? 'Today' : g.daysUntil===null ? 'Clear' : `In ${g.daysUntil}d`);
+  const isMorning = state.hour >= 5 && state.hour < 11;
+  const acts = buildQueue(f, g, y, hide);
+  document.getElementById('clock').textContent = String(state.hour).padStart(2,'0') + ':14';
+
+  document.getElementById('f-finora').innerHTML = `
+    <div class="w-top" style="color:${ft.accent}">
+      <span>✦ FINORA</span>
+      ${f.review ? `<span class="pill" style="background:rgba(255,190,107,0.24);color:#ffbe6b">${f.review} unreviewed</span>` : ''}
+      <span class="spacer"></span>
+      ${hide ? '' : `<span class="pill" style="background:${rgba(deltaPct>=0?'#4ff7d2':ft.accent,0.24)};color:${deltaPct>=0?'#4ff7d2':ft.accent}">${deltaPct>=0?'+':''}${deltaPct}%</span>`}
+      <span>${f.mood}</span><span class="fresh-dot" style="background:${ft.accent}"></span>
+    </div>
+    <div class="hero-row"><div class="w-hero">${hide ? f.mood : fmtInr(dailySafe)}</div>${hide ? '' : `<span class="w-unit" style="color:${ft.accent}">safe/day</span>`}</div>
+    <div class="w-sub">${hide ? `${remPct}% left · ${daysLeft}d left` : (isMonthEnd ? `Projected close: ${fmtC(Math.abs(projDelta))} ${projDelta>=0?'left':'over'}` : `${fmtInr(safe)} left · ${daysLeft}d`)}</div>
+    ${hide ? '' : `<div class="w-burn" style="color:${projDelta>=0?'#4ff7d2':ft.accent}">Burn ${fmtC(avgBurn)}/d · ${fmtC(Math.abs(projDelta))} proj. ${projDelta>=0?'left':'over'}</div>`}
+    <div class="w-foot">${remPct}% left (${expRem}% exp)${hide ? '' : ` · Top: ${f.top} ${f.topPct}%`}</div>`;
+
+  document.getElementById('f-family').innerHTML = `
+    <div class="w-top" style="color:${gt.accent};font-size:8.6px"><span>✦ GROWING</span><span class="spacer"></span><span class="pill" style="background:${rgba(gt.accent,0.24)};color:${gt.accent}">${dueStr}</span><span class="fresh-dot" style="background:${gt.accent}"></span></div>
+    <div style="font-size:10.5px;color:var(--muted);margin-top:5px">${hide ? 'Family' : `${g.name} · ${g.ageShort}`}</div>
+    <div style="font-size:15.5px;font-weight:700;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${hide ? (g.overdue?'Care overdue':g.daysUntil!==null?'Care visit soon':'All calm') : g.next}</div>
+    <div style="font-size:10.2px;font-weight:600;color:${gt.accent};margin-top:2px">${hide ? '' : g.dayStr}</div>
+    <div style="margin-top:auto;font-size:9.8px;color:rgba(248,250,252,0.92);line-height:1.3">${(!hide && !g.prep) ? `Last: “${g.lastMem}”` : g.prep}</div>
+    <div style="font-size:9.2px;color:var(--muted);margin-top:4px;padding-bottom:11px">Dose ${g.done} of ${g.total}</div>`;
+
+  document.getElementById('f-yutori').innerHTML = `
+    <div class="w-top" style="color:${yt.accent};font-size:8.8px"><span>✦ YUTORI</span><span class="spacer"></span><span class="pill" style="background:rgba(255,208,122,0.24);color:#ffd07a">${y.streak}d</span><span class="fresh-dot" style="background:${yt.accent}"></span></div>
+    ${y.done >= y.goal && !y.tasks
+      ? `<div style="margin-top:20px;font-size:18px;font-weight:700;color:#4ff7d2;line-height:1.15">All clear<br/>tonight</div>`
+      : `<div style="font-size:8px;font-weight:800;color:var(--muted);letter-spacing:0.08em;margin-top:12px">${y.tasks?'DUE TONIGHT':(isMorning?'START WITH':'LEFT TONIGHT')}</div>
+         <div style="margin-top:4px;font-size:12.6px;font-weight:700;line-height:1.5">
+           ${y.tasks && y.taskTitle ? `<div>• ${y.taskTitle}</div>` : ''}
+           ${y.rem.slice(0, y.tasks?1:2).map(n => `<div>• ${n}</div>`).join('')}
+         </div>`}
+    <div style="margin-top:auto;font-size:9.2px;color:var(--muted);padding-bottom:12px">${y.done}/${y.goal}${y.skip?` · ${y.skip} skip`:''}${isMorning?'':' · 1h 46m left'}</div>`;
+
+  const hasHi = acts.some(a => a.hi), bCol = !acts.length ? '#4ff7d2' : hasHi ? '#ffbe6b' : '#d4c4ff';
+  document.getElementById('f-brief').innerHTML = `
+    <div class="w-top" style="color:#fff"><span>✦ ORBIT · NEXT UP</span><span class="spacer"></span><span class="pill" style="background:${rgba(bCol,0.24)};color:${bCol}">${acts.length?`${acts.length} item${acts.length===1?'':'s'}`:'Clear'}</span><span class="fresh-dot" style="background:${bCol}"></span></div>
+    ${!acts.length
+      ? `<div style="margin-top:18px;font-size:21px;font-weight:700;color:#4ff7d2">All clear tonight.</div><div style="margin-top:4px;font-size:10.5px;color:var(--muted)">All habits logged, finances on pace, no urgent care prep.</div>`
+      : `<div class="q-list">${acts.map(a => {
+          const wc = a.hi ? '#ff8a8a' : (a.world==='FINORA'?'#ffbe6b':a.world==='GROWING'?'#d4c4ff':'#ffd07a');
+          const gl = a.world==='FINORA'?'◐':a.world==='GROWING'?'♡':'☼';
+          return `<div class="q-row" style="background:${rgba(wc,0.14)}"><span class="q-bar" style="background:${wc}"></span><span class="q-ic" style="color:${wc}">${gl}</span><span class="q-txt">${a.text}</span></div>`;
+        }).join('')}</div>`}`;
+
+  document.getElementById('swatches').innerHTML = [
+    [ft.name, 'FINORA', ft.stops[0], ft.accent],
+    [gt.name, 'Growing', gt.stops[0], gt.accent],
+    [yt.name, 'YUTORI', yt.stops[0], yt.accent],
+    [!acts.length?'OLED Clear':hasHi?'OLED Focus':'OLED Queue', 'Next Up', '#000000', bCol]
+  ].map(([n,w,bg,ac]) => `<div class="sw" style="background:linear-gradient(145deg,${bg},#0a0f1c);color:${ac}">${n}<span>${w}</span></div>`).join('');
+
+  document.getElementById('ls-area').innerHTML = `
+    <div class="ls-inline">✦ ${lockHide ? `${remPct}% left (${deltaPct>=0?'+':''}${deltaPct}%)` : `${fmtC(dailySafe)}/d safe`} · ♡ ${dueStr} · ☼ ${y.done}/${y.goal}</div>
+    <div class="ls-circ"><span class="top">${remPct}%</span><span class="bot">left</span></div>
+    <div class="ls-circ"><span class="top">♡</span><span class="bot">${g.daysUntil===null?'OK':(g.daysUntil<0?'!':g.daysUntil+'d')}</span></div>
+    <div class="ls-circ"><span class="top">☼</span><span class="bot">${y.done}/${y.goal}</span></div>
+    <div class="ls-rect"><div class="rt">FINORA</div><div class="r1">${lockHide ? `${remPct}% left · ${f.mood}` : `${fmtInr(dailySafe)}/d safe`}</div><div class="r2">${f.review ? `${f.review} review · ` : ''}${daysLeft}d left</div></div>`;
+
+  document.getElementById('brief-text').textContent = !acts.length
+    ? `All clear — ${hide ? f.mood : fmtInr(dailySafe)+'/d safe'} · ${y.done}/${y.goal} habits · ${dueStr}`
+    : [
+        `Next up (${acts.length} action${acts.length===1?'':'s'}):`,
+        (y.done < y.goal || y.tasks) ? `• YUTORI: ${Math.max(0,y.goal-y.done)} left (${y.rem.slice(0,2).join(', ')})${y.tasks?` · ${y.tasks} task due`:''} · ${y.done}/${y.goal}` : null,
+        hide ? `• FINORA: ${f.mood}${f.review?` · Review ${f.review} txns`:''}` : `• FINORA: ${f.review?`Review ${f.review} txns · `:''}${f.mood} (${fmtInr(dailySafe)}/d safe${projDelta<0?` · ${fmtInr(Math.abs(projDelta))} proj. over`:''})`,
+        (g.overdue || (g.daysUntil!==null && g.daysUntil<=7)) ? `• GROWING: ${hide?`Care visit ${dueStr}`:`${g.next} (${g.dayStr}, ${dueStr}) — ${g.prep}`}` : null
+      ].filter(Boolean).join('\n');
+}
+
+function drawFrame(nowMs) {
+  const t = state.liveMotion ? nowMs/1000 : 1.4;
+  const sc = SCENES[state.scene], f=sc.finora, g=sc.family, y=sc.yutori;
+  const ft = fTheme(f.pace), gt = gTheme(g.season, g.prepStatus), yt = yTheme(state.hour, y.done, y.goal);
+  const hide = state.isPrivate;
+
+  // FINORA Rich Atmospheric Canvas + Gap-Shaded Burn-Down
+  const fc = document.getElementById('c-finora').getContext('2d');
+  fill3(fc, 680, 316, ft.stops);
+  glow(fc, 570, 74, 210, ft.aura, 0.16);
+  fParts.slice(0, ft.ember?16:11).forEach(p => {
+    const py = ((p.y - t*p.v*(ft.ember?1.6:1))%1+1)%1;
+    const px = p.x + Math.sin(t*0.8+p.p)*0.014;
+    glow(fc, px*680, py*316, p.s*3, ft.part, 0.22);
+    fc.fillStyle = rgba(ft.part, 0.34); fc.beginPath(); fc.arc(px*680,py*316,p.s,0,Math.PI*2); fc.fill();
+  });
+  if (!hide) {
+    const x0=368, x1=648, y0=74, y1=226;
+    const pxOf = i => x0 + (x1-x0)*(i/(f.days-1));
+    const pyOf = v => y1 - (y1-y0)*(Math.max(0,Math.min(f.cap,v))/f.cap);
+    fc.strokeStyle='rgba(255,255,255,0.08)'; fc.lineWidth=1;
+    [0,0.5,1].forEach(k=>{fc.beginPath();fc.moveTo(x0,y0+(y1-y0)*k);fc.lineTo(x1,y0+(y1-y0)*k);fc.stroke();});
+    let cum=0; const burn=[];
+    for(let d=0;d<f.day;d++){cum+=f.dailyOut[d+1]||0; burn.push(f.cap-cum);}
+    for(let i=0;i<burn.length-1;i++){
+      const iA=f.cap*(1-i/(f.days-1)), iB=f.cap*(1-(i+1)/(f.days-1));
+      const ahead=((burn[i]+burn[i+1])/2)>=((iA+iB)/2);
+      fc.beginPath(); fc.moveTo(pxOf(i),pyOf(iA)); fc.lineTo(pxOf(i+1),pyOf(iB)); fc.lineTo(pxOf(i+1),pyOf(burn[i+1])); fc.lineTo(pxOf(i),pyOf(burn[i])); fc.closePath();
+      fc.fillStyle=rgba(ahead?'#4ff7d2':ft.accent, ahead?0.20:0.28); fc.fill();
+    }
+    fc.save(); fc.setLineDash([7,6]); fc.strokeStyle='rgba(255,255,255,0.45)'; fc.lineWidth=1.8;
+    fc.beginPath(); fc.moveTo(x0,y0); fc.lineTo(x1,y1); fc.stroke(); fc.restore();
+    fc.beginPath(); fc.moveTo(pxOf(0),pyOf(burn[0])); burn.slice(1).forEach((v,i)=>fc.lineTo(pxOf(i+1),pyOf(v)));
+    fc.strokeStyle=rgba(ft.accent,0.38); fc.lineWidth=7; fc.stroke();
+    fc.strokeStyle=ft.accent; fc.lineWidth=3; fc.stroke();
+    const lx=pxOf(burn.length-1), ly=pyOf(burn[burn.length-1]);
+    glow(fc,lx,ly,16+Math.sin(t*2.6)*3,ft.accent,0.52);
+    if(ft.ember){fc.strokeStyle=rgba(ft.accent,0.5);fc.lineWidth=1.4;fc.beginPath();fc.arc(lx,ly,12+(t*12%12),0,Math.PI*2);fc.stroke();}
+    fc.fillStyle='#fff'; fc.beginPath(); fc.arc(lx,ly,4.5,0,Math.PI*2); fc.fill();
+    fc.fillStyle=ft.accent; fc.beginPath(); fc.arc(lx,ly,2.8,0,Math.PI*2); fc.fill();
+  }
+  const remPct = Math.max(0, 100 - Math.round(((f.spent+f.unpaid)/f.cap)*100));
+  const expRem = Math.max(0, 100 - Math.round((f.day/f.days)*100));
+  fc.fillStyle='rgba(255,255,255,0.16)'; fc.beginPath(); fc.roundRect(32,284,616,6.5,3.25); fc.fill();
+  fc.fillStyle=ft.accent; fc.beginPath(); fc.roundRect(32,284,616*(remPct/100),6.5,3.25); fc.fill();
+  const nx = 32 + 616*(expRem/100);
+  fc.strokeStyle='#fff'; fc.lineWidth=2.4; fc.beginPath(); fc.moveTo(nx,279); fc.lineTo(nx,295); fc.stroke();
+
+  // Growing Rich Canvas + Segmented Dose Bar
+  const gc = document.getElementById('c-family').getContext('2d');
+  fill3(gc, 340, 316, gt.stops);
+  glow(gc, 290, 56, 125, gt.accent, 0.14);
+  if (gt.ripples) [0,1,2].forEach(k => {
+    const r = 18 + ((t*16+k*22)%66);
+    gc.strokeStyle=rgba(gt.accent, Math.max(0,0.30*(1-r/84))); gc.lineWidth=1.4;
+    gc.beginPath(); gc.arc(286, 178, r, 0, Math.PI*2); gc.stroke();
+  });
+  for(let i=0;i<10;i++){gc.fillStyle=rgba(i%3===0?'#ffd07a':'#ffffff',0.2+0.14*Math.sin(t*2+i));gc.beginPath();gc.arc(340*(0.14+prand(i*19+3)*0.76),316*(0.12+prand(i*31+7)*0.66),1.6,0,Math.PI*2);gc.fill();}
+  const gap=4, sw=(284-gap*(g.total-1))/g.total;
+  for(let i=0;i<g.total;i++){
+    const sx=28+i*(sw+gap);
+    if(i<g.done){gc.fillStyle=gt.accent; gc.beginPath(); gc.roundRect(sx,284,sw,6,3); gc.fill(); if(i===g.done-1) glow(gc,sx+sw/2,287,12,gt.accent,0.52);}
+    else{gc.fillStyle='rgba(255,255,255,0.16)'; gc.beginPath(); gc.roundRect(sx,284,sw,6,3); gc.fill();}
+  }
+
+  // YUTORI Rich Living Sky + 5-Segment Pill Bar
+  const yc = document.getElementById('c-yutori').getContext('2d');
+  fill3(yc, 340, 316, yt.stops);
+  glow(yc, 286, 78, 115, yt.glow, 0.15);
+  if (yt.aurora) aurora(yc,340,316,'#34f5c5','#6ce0ff',0.14,-0.02,t);
+  glow(yc, 286, 90, 56, yt.orb, 0.28);
+  yc.fillStyle = yt.orb; yc.beginPath(); yc.arc(286, 90, 19, 0, Math.PI*2); yc.fill();
+  if (yt.mode==='night'||yt.mode==='dusk') { yc.fillStyle=yt.stops[0]; yc.beginPath(); yc.arc(294,90,18,0,Math.PI*2); yc.fill(); }
+  const yGap=8, ySw=(284-yGap*(y.goal-1))/y.goal;
+  for(let i=0;i<y.goal;i++){
+    const sx=28+i*(ySw+yGap);
+    if(i<y.done){const c=y.done>=y.goal?'#4ff7d2':'#ffd07a'; glow(yc,sx+ySw/2,286,28,c,0.34); yc.fillStyle=c; yc.beginPath(); yc.roundRect(sx,283,ySw,7,3.5); yc.fill();}
+    else if(i<y.done+y.skip){yc.fillStyle='rgba(148,163,184,0.38)'; yc.beginPath(); yc.roundRect(sx,283,ySw,7,3.5); yc.fill();}
+    else{yc.strokeStyle='rgba(255,255,255,0.30)'; yc.lineWidth=1.4; yc.beginPath(); yc.roundRect(sx,283,ySw,7,3.5); yc.stroke();}
+  }
+
+  // Next Up Rich Jewel Canvas
+  const bc = document.getElementById('c-brief').getContext('2d');
+  const acts = buildQueue(f,g,y,hide), hi = acts.some(a=>a.hi);
+  fill3(bc, 680, 316, !acts.length?['#030606','#010303','#000000']:hi?['#060405','#020102','#000000']:['#040407','#020203','#000000']);
+  const domA = !acts.length?'#34f5c5':hi?'#ffba52':'#c9baff';
+  glow(bc, 590, 44, 200, domA, 0.14);
+
+  if (state.liveMotion) requestAnimationFrame(drawFrame);
+}
+
+let raf=false;
+function kick(){ syncDom(); if(!state.liveMotion){drawFrame(1400);return;} if(!raf){raf=true;requestAnimationFrame(ts=>{raf=false;drawFrame(ts);});} }
+document.querySelectorAll('[data-scene]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-scene]').forEach(x=>x.classList.remove('active'));btn.classList.add('active');state.scene=btn.dataset.scene;kick();});
+document.querySelectorAll('[data-hour]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-hour]').forEach(x=>x.classList.remove('active'));btn.classList.add('active');state.hour=Number(btn.dataset.hour);kick();});
+document.getElementById('privBtn').onclick=e=>{state.isPrivate=!state.isPrivate;e.target.classList.toggle('active',state.isPrivate);e.target.textContent='Mask: '+(state.isPrivate?'ON':'OFF');kick();};
+document.getElementById('lsAmtBtn').onclick=e=>{state.lsAmounts=!state.lsAmounts;e.target.classList.toggle('active',state.lsAmounts);e.target.textContent='Lock ₹: '+(state.lsAmounts?'ON':'OFF');kick();};
+document.getElementById('motionBtn').onclick=e=>{state.liveMotion=!state.liveMotion;e.target.classList.toggle('active',state.liveMotion);e.target.textContent='Motion: '+(state.liveMotion?'Live':'Still');if(state.liveMotion){raf=false;kick();}else drawFrame(1400);};
+syncDom();
+requestAnimationFrame(drawFrame);
+</script>
+</body>
+</html>
