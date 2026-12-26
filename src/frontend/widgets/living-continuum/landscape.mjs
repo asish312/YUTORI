@@ -337,15 +337,15 @@ function drawLife(c, w, h, line, t, phase, dust) {
   c.restore();
 }
 
-/** Silhouetted wooden sailboat with billowing sail, lone sailor, rippling wake
- * and soft reflection — gliding serenely from one side of the lake to the other.
+/** Silhouetted wooden sailboat with billowing sail, rippling wake and soft reflection
+ * gliding serenely inside the central lake corridor so its bow never clips off-screen.
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} lakeH
  * @param {number} t @param {string} phase @param {number} lightX */
 function drawShadowBoat(c, w, h, line, lakeH, t, phase, lightX) {
   const cycle = (((t * 0.011 + 0.24) % 2) + 2) % 2;
   const dir = cycle <= 1 ? 1 : -1;
   const u = cycle <= 1 ? cycle : 2 - cycle;
-  const x = -0.06 * w + u * 1.12 * w;
+  const x = w * (0.16 + 0.68 * u);
   const depth = 0.28 + Math.sin(u * Math.PI) * 0.08;
   const y = line + lakeH * depth;
   const scale = Math.max(0.68, Math.min(1.45, Math.min(w, h) / 680)) * (0.86 + depth * 0.55);
@@ -441,14 +441,6 @@ function drawShadowBoat(c, w, h, line, lakeH, t, phase, lightX) {
       c.stroke();
     }
 
-    // Quiet seated sailor silhouette at the helm.
-    c.fillStyle = hullTone;
-    c.beginPath();
-    c.ellipse(-16, -7.5, 2.8, 4.1, -0.1, 0, TAU);
-    c.fill();
-    c.beginPath();
-    c.arc(-16, -13, 2.2, 0, TAU);
-    c.fill();
     c.restore();
   }
 
@@ -547,7 +539,7 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
         c.restore();
       }
       const ring = (t * 0.29 + i * 0.37) % 1;
-      c.strokeStyle = 'rgba(255,224,164,' + 0.29 * Math.sin(ring * Math.PI) + ')';
+      c.strokeStyle = 'rgba(255,224,164,' + 0.14 * Math.sin(ring * Math.PI) + ')';
       c.lineWidth = 0.77;
       c.beginPath();
       c.ellipse(0, 1, 12 + ring * 20, 2.6 + ring * 5, 0, 0, TAU);

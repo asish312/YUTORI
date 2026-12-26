@@ -869,11 +869,22 @@ export function livingContinuum(
     card.append(el('p', g.action, 'sanctuary-pulse-action'));
     const foot = el('div', '', 'sanctuary-pulse-foot');
     if (g.why) foot.append(el('small', g.why, 'sanctuary-pulse-why'));
+    const footActions = el('div', '', 'sanctuary-pulse-actions');
+    const roadmapBtn = button(
+      'Roadmap',
+      () => {
+        flowDrawer.hidden = false;
+        rSec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      },
+      'sanctuary-pulse-ghost'
+    );
+    footActions.append(roadmapBtn);
     if (g.activity && snapshot.writesEnabled) {
       const actBtn = button('Take challenge', () => capture(g.activity), 'sanctuary-pulse-cta');
       bindGuide(actBtn, 'Log progress on today’s suggested challenge.');
-      foot.append(actBtn);
+      footActions.append(actBtn);
     }
+    foot.append(footActions);
     card.append(foot);
     pulseCard = card;
   }
@@ -1158,6 +1169,77 @@ export function livingContinuum(
     }
     flowBody.append(gSec);
   }
+
+  // 4.5) Story-Driven Journey Roadmap (guides new & returning users proactively)
+  const rSec = el('div', '', 'flow-sec journey-roadmap');
+  rSec.append(el('small', 'YOUR JOURNEY · ROADMAP', 'flow-label'));
+  const stepsList = el('div', '', 'roadmap-steps');
+  const loggedAny = signals.coverage.observed > 0;
+  const hasReflection = snapshot.activities.some((a) => a.type === 'TEXT' && a.count > 0);
+  const journeySteps = [
+    {
+      num: '01',
+      title: 'Capture truth',
+      impact:
+        signals.coverage.observed +
+        ' of ' +
+        signals.coverage.total +
+        ' logged today — builds your honest baseline.',
+      status: loggedAny ? 'done' : 'now',
+      action: () => {
+        flowDrawer.hidden = true;
+        capture('');
+      }
+    },
+    {
+      num: '02',
+      title: 'See patterns',
+      impact: 'Compare 7, 30 & 90 days to spot what fuels your energy.',
+      status: loggedAny ? 'now' : 'next',
+      action: () => {
+        flowDrawer.hidden = true;
+        patterns();
+      }
+    },
+    {
+      num: '03',
+      title: 'Act in Life Desk',
+      impact: openTasks.length
+        ? openTasks.length +
+          ' open commitment' +
+          (openTasks.length === 1 ? '' : 's') +
+          ' ready to move.'
+        : 'All clear — protect space for what matters next.',
+      status: openTasks.length ? 'now' : 'done',
+      action: () => {
+        flowDrawer.hidden = true;
+        desk();
+      }
+    },
+    {
+      num: '04',
+      title: 'Reflect & level up',
+      impact: hasReflection
+        ? 'Today’s reflection is saved — turn insights into momentum.'
+        : 'Let the AI Coach & Journal surface blind spots and challenges.',
+      status: hasReflection ? 'done' : 'next',
+      action: () => {
+        flowDrawer.hidden = true;
+        journal();
+      }
+    }
+  ];
+  for (const st of journeySteps) {
+    const row = button('', st.action, 'roadmap-step is-' + st.status);
+    row.append(
+      el('span', st.num, 'roadmap-num'),
+      el('span', st.title, 'roadmap-title'),
+      el('small', st.impact, 'roadmap-impact')
+    );
+    stepsList.append(row);
+  }
+  rSec.append(stepsList);
+  flowBody.append(rSec);
 
   // 5) Connected 3-layer ecosystem pulse (redacted owner-only)
   const { host, family, finora } = readEcosystemData();

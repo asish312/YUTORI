@@ -124,41 +124,40 @@ export function reflectLake(c, w, h, line, t, phase, light, ripples) {
   const aspect = w / h;
   for (let j = 0, k = 0; j < H; j++) {
     const d = j / H,
-      perspective = 1 / (0.21 + d);
-    const z = perspective * 31;
-    const amplitude = (0.014 + 0.052 * d) * Math.min(1, d * 25);
-    const fresnel = 0.84 - 0.49 * d;
-    const reach = 0.6 * d;
+      perspective = 1 / (0.28 + d * 1.15);
+    const z = perspective * 26;
+    const amplitude = (0.008 + 0.022 * d) * Math.min(1, d * 18);
+    const fresnel = 0.72 - 0.5 * d;
+    const reach = 0.54 * d;
     const y = line + lakeH * d;
     const rings = wakes.filter((r) => Math.abs(r.y - y) < 35);
     for (let i = 0; i < W; i++, k += 4) {
       const u = i / W,
-        x = (u - 0.5) * aspect * perspective * 16;
-      const a = swell(x * 0.7 + t * 0.25, z * 0.52 - t * 0.52);
-      const b = swell(x * 1.53 - t * 0.56, z * 1.49 + t * 0.85 + a * 0.65);
-      const fine = swell(x * 2.21 + t * 0.37, z * 2.83 - t * 1.17 + b * 0.72);
-      const chop = swell(x * 4.26 - t * 0.64, z * 4.05 + t * 1.73 + fine * 0.83);
-      let slope = 0.46 * a + 0.46 * b + 0.37 * fine + 0.29 * chop;
+        x = (u - 0.5) * aspect * perspective * 14;
+      const a = swell(x * 0.48 + t * 0.18, z * 0.75 - t * 0.36);
+      const b = swell(x * 1.12 - t * 0.32, z * 1.65 + t * 0.52 + a * 0.32);
+      const fine = swell(x * 1.85 + t * 0.24, z * 3.1 - t * 0.72 + b * 0.28);
+      let slope = 0.48 * a + 0.34 * b + 0.18 * fine;
       for (const r of rings) {
         const age = t - r.born;
         const dist = Math.sqrt((u * w - r.x) ** 2 + ((y - r.y) * 4.2) ** 2);
         const delta = dist - age * 48;
         if (Math.abs(delta) < 19)
-          slope += Math.cos(delta * 0.55) * (1 - Math.abs(delta) / 19) * (1 - age / 2.3) * 1.2;
+          slope += Math.cos(delta * 0.55) * (1 - Math.abs(delta) / 19) * (1 - age / 2.3) * 0.85;
       }
       const row = Math.max(0, Math.min(H - 1, Math.floor(H * (1 - reach - amplitude * slope))));
-      const col = Math.max(0, Math.min(W - 1, Math.floor(i + W * amplitude * 0.12 * (b + fine))));
+      const col = Math.max(0, Math.min(W - 1, Math.floor(i + W * amplitude * 0.28 * (a + b))));
       const p = 4 * (row * W + col);
-      const dx = (u * w - light) / ((0.042 + 0.12 * d) * h) + b * 0.43;
-      const shine = Math.max(0, 1 - dx * dx * 0.63 - Math.abs(slope - 0.31) * 2.6);
-      const flash = shine ** 3 * (night ? 195 : 240) * Math.min(1, d * 22) * (1 - 0.63 * d);
-      const glint = Math.max(0, slope - 0.48) ** 2 * 65;
-      const strength = fresnel + 0.085 * chop + 0.042 * fine;
-      pixels[k] = sky[p] * strength + tint[0] * (1 - fresnel) + flash + glint;
+      const dx = (u * w - light) / ((0.065 + 0.16 * d) * h) + a * 0.22;
+      const shine = Math.max(0, 1 - dx * dx * 0.55) * (0.65 + 0.35 * Math.max(0, slope));
+      const flash = shine * shine * (night ? 105 : 130) * Math.min(1, d * 14) * (1 - 0.68 * d);
+      const glint = Math.max(0, slope - 0.25) ** 2 * 24;
+      const depthTint = 1 - fresnel;
+      pixels[k] = sky[p] * fresnel + tint[0] * depthTint + flash + glint;
       pixels[k + 1] =
-        sky[p + 1] * strength + tint[1] * (1 - fresnel) + flash * (warm ? 0.77 : 0.97) + glint;
+        sky[p + 1] * fresnel + tint[1] * depthTint + flash * (warm ? 0.82 : 0.96) + glint;
       pixels[k + 2] =
-        sky[p + 2] * strength + tint[2] * (1 - fresnel) + flash * (warm ? 0.52 : 1) + glint;
+        sky[p + 2] * fresnel + tint[2] * depthTint + flash * (warm ? 0.64 : 1) + glint;
       pixels[k + 3] = 255;
     }
   }

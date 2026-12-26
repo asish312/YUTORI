@@ -12,11 +12,15 @@ export function journalPage(snapshot, capture, client, ask) {
   );
   const guide = el('details', '', 'tree-guide');
   const grove = groveState(snapshot);
-  guide.append(el('summary', 'Tree guide'), el('p', grove.message, 'sub'), el('p', grove.prompt));
+  guide.append(
+    el('summary', 'Reflection guide'),
+    el('p', grove.message, 'sub'),
+    el('p', grove.prompt)
+  );
   if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today)
     guide.append(
       button('Describe my day with AI', ask),
-      el('small', 'Review your text before sending. Only approved records light the tree.')
+      el('small', 'Review your text before sending. Only approved records are saved.')
     );
   header.append(guide);
   if (grove.missed) header.append(el('p', grove.missed + ' was marked missed.', 'sub'));

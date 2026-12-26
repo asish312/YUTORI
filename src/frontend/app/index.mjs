@@ -301,8 +301,25 @@ export function mount(transport, launchView = async () => '') {
     route = id;
     settingsSection = '';
     datesExpanded = false;
-    render();
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const quiet =
+      document.documentElement.dataset.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const apply = () => {
+      render();
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    };
+    const vtDoc = /** @type {Document & {startViewTransition?:(cb:()=>void)=>unknown}} */ (
+      document
+    );
+    if (!quiet && typeof vtDoc.startViewTransition === 'function') {
+      try {
+        vtDoc.startViewTransition(apply);
+        return;
+      } catch {
+        // Fall through to standard swap if the browser declines the transition
+      }
+    }
+    apply();
   }
   /** @param {Partial<typeof prefs>} patch */
   function changePrefs(patch) {

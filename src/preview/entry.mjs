@@ -248,46 +248,53 @@ export function previewTransport(today = localDay()) {
         };
       });
     const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
-    const gap = stats.find((s) => s.todayVal === null) || stats[0];
+    const missingToday = stats.find((s) => s.todayVal === null);
+    const focus = missingToday || best || stats[0];
     const openCount = tasks.filter((t) => t.status === 'OPEN').length;
     const loggedToday = definitions.filter((a) => aggregate(a, today).count > 0).length;
-    const streakText =
-      gap.def.id === 'STEPS' ? gap.avg.toLocaleString() + ' avg steps' : gap.avg + ' min avg';
+    const focusAvg =
+      focus.def.id === 'STEPS' ? focus.avg.toLocaleString() + ' avg steps' : focus.avg + ' min avg';
     const nextTarget =
-      gap.def.id === 'STEPS'
-        ? Math.min(20000, Math.max(6000, gap.avg + 1000)).toLocaleString() + ' steps'
-        : gap.avg + 10 + ' min';
+      focus.def.id === 'STEPS'
+        ? Math.min(20000, Math.max(6000, focus.avg + 1000)).toLocaleString() + ' steps'
+        : focus.avg + 10 + ' min';
     const momentum =
       best && best.deltaPct > 0
         ? best.def.name + ' is up ' + best.deltaPct + '% vs last week.'
         : 'Steady week across ' + loggedToday + ' logged today.';
+    const insight = missingToday
+      ? 'Hidden potential: pairing your strongest rhythm with ' +
+        focus.def.name.toLowerCase() +
+        ' closes today’s gap. '
+      : 'You’ve logged every core rhythm today — protect this edge. ';
     return {
-      goal:
-        gap.todayVal === null
-          ? 'Close today’s gap in ' + gap.def.name
-          : 'Push ' + best.def.name + ' one notch higher',
-      activity: gap.def.id,
+      goal: missingToday
+        ? 'Close today’s gap in ' + focus.def.name
+        : 'Push ' + focus.def.name + ' one notch higher',
+      activity: focus.def.id,
       why:
         'Deterministic read · ' +
         loggedToday +
         ' of ' +
         definitions.length +
         ' logged today · ' +
-        gap.def.name +
+        focus.def.name +
         ' ' +
-        gap.days7 +
+        focus.days7 +
         '/7 days (' +
-        streakText +
+        focusAvg +
         ') · ' +
         openCount +
         ' open',
       action:
         momentum +
-        ' Hidden potential: pairing your strongest rhythm with ' +
-        gap.def.name.toLowerCase() +
-        ' compounds fastest. Stretch challenge: hit ' +
+        ' ' +
+        insight +
+        'Stretch challenge: hit ' +
         nextTarget +
-        ' before tonight and note one thing that clicked.',
+        ' in ' +
+        focus.def.name.toLowerCase() +
+        ' before tonight.',
       ai: true,
       principles: [
         'Deterministic records stay exact; AI surfaces hidden patterns and stretch challenges.',

@@ -4462,11 +4462,12 @@ main,
   margin-block: 8px;
 }
 .review .practice {
-  border-left: 1px solid #daa955;
-  padding: 8px 22px;
-  margin: 0 0 30px;
+  border: 1px solid rgba(245, 200, 107, 0.24);
+  border-radius: 18px;
+  background: rgba(12, 18, 34, 0.68);
+  padding: 20px 22px;
+  margin: 0 0 24px;
   overflow-wrap: anywhere;
-  background: linear-gradient(90deg, #d8a4510f, transparent);
 }
 .practice h2 {
   font: normal clamp(24px, 3vw, 36px) Georgia;
@@ -6356,7 +6357,18 @@ select option {
 }
 .sanctuary[data-expanded='true'] .sanctuary-stage {
   justify-content: flex-start;
-  padding-top: calc(var(--bar) + 22px);
+  padding-top: calc(var(--bar) + 14px);
+  padding-bottom: 18px;
+  gap: clamp(10px, 1.8vh, 16px);
+}
+.sanctuary[data-expanded='true'] .sanctuary-pulse {
+  display: none;
+}
+.sanctuary[data-expanded='true'] .sanctuary-hero {
+  gap: 6px;
+}
+.sanctuary[data-expanded='true'] .sanctuary-collapsible {
+  gap: clamp(10px, 1.8vh, 16px);
 }
 .sanctuary-hero {
   opacity: var(--entry-copy, 1);
@@ -6955,10 +6967,33 @@ select option {
   gap: 10px;
 }
 .sanctuary-pulse-why {
-  font-size: 11px;
-  line-height: 1.35;
-  color: rgba(198, 214, 245, 0.72);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(220, 232, 255, 0.86);
   font-variant-numeric: tabular-nums;
+}
+.sanctuary-pulse-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sanctuary-pulse-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(229, 237, 255, 0.9);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 34px;
+  cursor: pointer;
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease;
+}
+.sanctuary-pulse-ghost:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 .sanctuary-pulse-cta {
   background: rgba(245, 200, 107, 0.16);
@@ -6978,6 +7013,114 @@ select option {
   background: rgba(245, 200, 107, 0.26);
   transform: translateY(-1px);
 }
+/* Story-driven Journey Roadmap inside Flow drawer */
+.roadmap-steps {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.roadmap-step {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  grid-template-areas:
+    'num title'
+    'num impact';
+  align-items: start;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #edf2ff;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    background 0.22s ease;
+}
+.roadmap-step:is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  border-color: rgba(245, 200, 107, 0.44);
+  background: rgba(245, 200, 107, 0.09);
+}
+.roadmap-step.is-now {
+  border-color: rgba(245, 200, 107, 0.36);
+  background: rgba(245, 200, 107, 0.07);
+}
+.roadmap-step.is-done .roadmap-num {
+  color: #4be3b5;
+}
+.roadmap-num {
+  grid-area: num;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f5c86b;
+  padding-top: 2px;
+}
+.roadmap-title {
+  grid-area: title;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.roadmap-impact {
+  grid-area: impact;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: rgba(215, 226, 250, 0.78);
+}
+/* Cinematic smooth page transitions (View Transitions API + progressive fallback) */
+::view-transition-old(root) {
+  animation: yRouteOut 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: yRouteIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes yRouteOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+    filter: blur(6px);
+  }
+}
+@keyframes yRouteIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(1.01);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+.page {
+  animation: yRouteIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Keep Review day pill cleanly anchored away from the sailboat silhouette */
+.sanctuary[data-expanded='false'] .continuum-review {
+  position: relative;
+  margin-top: auto;
+  z-index: 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .page,
+  .roadmap-step {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 @keyframes pulse-rise {
   from {
     opacity: 0;
@@ -6992,7 +7135,8 @@ select option {
   .sanctuary-pulse {
     animation: none;
   }
-  .sanctuary-pulse-cta {
+  .sanctuary-pulse-cta,
+  .sanctuary-pulse-ghost {
     transition: none;
   }
 }
@@ -7186,8 +7330,8 @@ select option {
 }
 :root[data-phase='day'] .sanctuary-stage:before {
   background:
-    radial-gradient(ellipse 42% 49% at center, #051630ac, #081d4059 65%, transparent),
-    linear-gradient(#04143333, transparent 74%);
+    radial-gradient(ellipse 46% 52% at center, #081c3688, #0b24423d 62%, transparent),
+    linear-gradient(#06193622, transparent 68%);
 }
 :root[data-phase='day'] .continuum-review,
 :root[data-phase='dawn'] .continuum-review {
@@ -14074,8 +14218,25 @@ function mount(transport, launchView = async () => '') {
     route = id;
     settingsSection = '';
     datesExpanded = false;
-    render();
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const quiet =
+      document.documentElement.dataset.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const apply = () => {
+      render();
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    };
+    const vtDoc = /** @type {Document & {startViewTransition?:(cb:()=>void)=>unknown}} */ (
+      document
+    );
+    if (!quiet && typeof vtDoc.startViewTransition === 'function') {
+      try {
+        vtDoc.startViewTransition(apply);
+        return;
+      } catch {
+        // Fall through to standard swap if the browser declines the transition
+      }
+    }
+    apply();
   }
   /** @param {Partial<typeof prefs>} patch */
   function changePrefs(patch) {
@@ -15199,11 +15360,15 @@ function journalPage(snapshot, capture, client, ask) {
   );
   const guide = el('details', '', 'tree-guide');
   const grove = groveState(snapshot);
-  guide.append(el('summary', 'Tree guide'), el('p', grove.message, 'sub'), el('p', grove.prompt));
+  guide.append(
+    el('summary', 'Reflection guide'),
+    el('p', grove.message, 'sub'),
+    el('p', grove.prompt)
+  );
   if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today)
     guide.append(
       button('Describe my day with AI', ask),
-      el('small', 'Review your text before sending. Only approved records light the tree.')
+      el('small', 'Review your text before sending. Only approved records are saved.')
     );
   header.append(guide);
   if (grove.missed) header.append(el('p', grove.missed + ' was marked missed.', 'sub'));
@@ -18048,11 +18213,22 @@ function livingContinuum(
     card.append(el('p', g.action, 'sanctuary-pulse-action'));
     const foot = el('div', '', 'sanctuary-pulse-foot');
     if (g.why) foot.append(el('small', g.why, 'sanctuary-pulse-why'));
+    const footActions = el('div', '', 'sanctuary-pulse-actions');
+    const roadmapBtn = button(
+      'Roadmap',
+      () => {
+        flowDrawer.hidden = false;
+        rSec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      },
+      'sanctuary-pulse-ghost'
+    );
+    footActions.append(roadmapBtn);
     if (g.activity && snapshot.writesEnabled) {
       const actBtn = button('Take challenge', () => capture(g.activity), 'sanctuary-pulse-cta');
       bindGuide(actBtn, 'Log progress on today’s suggested challenge.');
-      foot.append(actBtn);
+      footActions.append(actBtn);
     }
+    foot.append(footActions);
     card.append(foot);
     pulseCard = card;
   }
@@ -18337,6 +18513,77 @@ function livingContinuum(
     }
     flowBody.append(gSec);
   }
+
+  // 4.5) Story-Driven Journey Roadmap (guides new & returning users proactively)
+  const rSec = el('div', '', 'flow-sec journey-roadmap');
+  rSec.append(el('small', 'YOUR JOURNEY · ROADMAP', 'flow-label'));
+  const stepsList = el('div', '', 'roadmap-steps');
+  const loggedAny = signals.coverage.observed > 0;
+  const hasReflection = snapshot.activities.some((a) => a.type === 'TEXT' && a.count > 0);
+  const journeySteps = [
+    {
+      num: '01',
+      title: 'Capture truth',
+      impact:
+        signals.coverage.observed +
+        ' of ' +
+        signals.coverage.total +
+        ' logged today — builds your honest baseline.',
+      status: loggedAny ? 'done' : 'now',
+      action: () => {
+        flowDrawer.hidden = true;
+        capture('');
+      }
+    },
+    {
+      num: '02',
+      title: 'See patterns',
+      impact: 'Compare 7, 30 & 90 days to spot what fuels your energy.',
+      status: loggedAny ? 'now' : 'next',
+      action: () => {
+        flowDrawer.hidden = true;
+        patterns();
+      }
+    },
+    {
+      num: '03',
+      title: 'Act in Life Desk',
+      impact: openTasks.length
+        ? openTasks.length +
+          ' open commitment' +
+          (openTasks.length === 1 ? '' : 's') +
+          ' ready to move.'
+        : 'All clear — protect space for what matters next.',
+      status: openTasks.length ? 'now' : 'done',
+      action: () => {
+        flowDrawer.hidden = true;
+        desk();
+      }
+    },
+    {
+      num: '04',
+      title: 'Reflect & level up',
+      impact: hasReflection
+        ? 'Today’s reflection is saved — turn insights into momentum.'
+        : 'Let the AI Coach & Journal surface blind spots and challenges.',
+      status: hasReflection ? 'done' : 'next',
+      action: () => {
+        flowDrawer.hidden = true;
+        journal();
+      }
+    }
+  ];
+  for (const st of journeySteps) {
+    const row = button('', st.action, 'roadmap-step is-' + st.status);
+    row.append(
+      el('span', st.num, 'roadmap-num'),
+      el('span', st.title, 'roadmap-title'),
+      el('small', st.impact, 'roadmap-impact')
+    );
+    stepsList.append(row);
+  }
+  rSec.append(stepsList);
+  flowBody.append(rSec);
 
   // 5) Connected 3-layer ecosystem pulse (redacted owner-only)
   const { host, family, finora } = readEcosystemData();
@@ -18653,41 +18900,40 @@ function reflectLake(c, w, h, line, t, phase, light, ripples) {
   const aspect = w / h;
   for (let j = 0, k = 0; j < H; j++) {
     const d = j / H,
-      perspective = 1 / (0.21 + d);
-    const z = perspective * 31;
-    const amplitude = (0.014 + 0.052 * d) * Math.min(1, d * 25);
-    const fresnel = 0.84 - 0.49 * d;
-    const reach = 0.6 * d;
+      perspective = 1 / (0.28 + d * 1.15);
+    const z = perspective * 26;
+    const amplitude = (0.008 + 0.022 * d) * Math.min(1, d * 18);
+    const fresnel = 0.72 - 0.5 * d;
+    const reach = 0.54 * d;
     const y = line + lakeH * d;
     const rings = wakes.filter((r) => Math.abs(r.y - y) < 35);
     for (let i = 0; i < W; i++, k += 4) {
       const u = i / W,
-        x = (u - 0.5) * aspect * perspective * 16;
-      const a = swell(x * 0.7 + t * 0.25, z * 0.52 - t * 0.52);
-      const b = swell(x * 1.53 - t * 0.56, z * 1.49 + t * 0.85 + a * 0.65);
-      const fine = swell(x * 2.21 + t * 0.37, z * 2.83 - t * 1.17 + b * 0.72);
-      const chop = swell(x * 4.26 - t * 0.64, z * 4.05 + t * 1.73 + fine * 0.83);
-      let slope = 0.46 * a + 0.46 * b + 0.37 * fine + 0.29 * chop;
+        x = (u - 0.5) * aspect * perspective * 14;
+      const a = swell(x * 0.48 + t * 0.18, z * 0.75 - t * 0.36);
+      const b = swell(x * 1.12 - t * 0.32, z * 1.65 + t * 0.52 + a * 0.32);
+      const fine = swell(x * 1.85 + t * 0.24, z * 3.1 - t * 0.72 + b * 0.28);
+      let slope = 0.48 * a + 0.34 * b + 0.18 * fine;
       for (const r of rings) {
         const age = t - r.born;
         const dist = Math.sqrt((u * w - r.x) ** 2 + ((y - r.y) * 4.2) ** 2);
         const delta = dist - age * 48;
         if (Math.abs(delta) < 19)
-          slope += Math.cos(delta * 0.55) * (1 - Math.abs(delta) / 19) * (1 - age / 2.3) * 1.2;
+          slope += Math.cos(delta * 0.55) * (1 - Math.abs(delta) / 19) * (1 - age / 2.3) * 0.85;
       }
       const row = Math.max(0, Math.min(H - 1, Math.floor(H * (1 - reach - amplitude * slope))));
-      const col = Math.max(0, Math.min(W - 1, Math.floor(i + W * amplitude * 0.12 * (b + fine))));
+      const col = Math.max(0, Math.min(W - 1, Math.floor(i + W * amplitude * 0.28 * (a + b))));
       const p = 4 * (row * W + col);
-      const dx = (u * w - light) / ((0.042 + 0.12 * d) * h) + b * 0.43;
-      const shine = Math.max(0, 1 - dx * dx * 0.63 - Math.abs(slope - 0.31) * 2.6);
-      const flash = shine ** 3 * (night ? 195 : 240) * Math.min(1, d * 22) * (1 - 0.63 * d);
-      const glint = Math.max(0, slope - 0.48) ** 2 * 65;
-      const strength = fresnel + 0.085 * chop + 0.042 * fine;
-      pixels[k] = sky[p] * strength + tint[0] * (1 - fresnel) + flash + glint;
+      const dx = (u * w - light) / ((0.065 + 0.16 * d) * h) + a * 0.22;
+      const shine = Math.max(0, 1 - dx * dx * 0.55) * (0.65 + 0.35 * Math.max(0, slope));
+      const flash = shine * shine * (night ? 105 : 130) * Math.min(1, d * 14) * (1 - 0.68 * d);
+      const glint = Math.max(0, slope - 0.25) ** 2 * 24;
+      const depthTint = 1 - fresnel;
+      pixels[k] = sky[p] * fresnel + tint[0] * depthTint + flash + glint;
       pixels[k + 1] =
-        sky[p + 1] * strength + tint[1] * (1 - fresnel) + flash * (warm ? 0.77 : 0.97) + glint;
+        sky[p + 1] * fresnel + tint[1] * depthTint + flash * (warm ? 0.82 : 0.96) + glint;
       pixels[k + 2] =
-        sky[p + 2] * strength + tint[2] * (1 - fresnel) + flash * (warm ? 0.52 : 1) + glint;
+        sky[p + 2] * fresnel + tint[2] * depthTint + flash * (warm ? 0.64 : 1) + glint;
       pixels[k + 3] = 255;
     }
   }
@@ -19036,15 +19282,15 @@ function drawLife(c, w, h, line, t, phase, dust) {
   c.restore();
 }
 
-/** Silhouetted wooden sailboat with billowing sail, lone sailor, rippling wake
- * and soft reflection — gliding serenely from one side of the lake to the other.
+/** Silhouetted wooden sailboat with billowing sail, rippling wake and soft reflection
+ * gliding serenely inside the central lake corridor so its bow never clips off-screen.
  * @param {Brush} c @param {number} w @param {number} h @param {number} line @param {number} lakeH
  * @param {number} t @param {string} phase @param {number} lightX */
 function drawShadowBoat(c, w, h, line, lakeH, t, phase, lightX) {
   const cycle = (((t * 0.011 + 0.24) % 2) + 2) % 2;
   const dir = cycle <= 1 ? 1 : -1;
   const u = cycle <= 1 ? cycle : 2 - cycle;
-  const x = -0.06 * w + u * 1.12 * w;
+  const x = w * (0.16 + 0.68 * u);
   const depth = 0.28 + Math.sin(u * Math.PI) * 0.08;
   const y = line + lakeH * depth;
   const scale = Math.max(0.68, Math.min(1.45, Math.min(w, h) / 680)) * (0.86 + depth * 0.55);
@@ -19140,14 +19386,6 @@ function drawShadowBoat(c, w, h, line, lakeH, t, phase, lightX) {
       c.stroke();
     }
 
-    // Quiet seated sailor silhouette at the helm.
-    c.fillStyle = hullTone;
-    c.beginPath();
-    c.ellipse(-16, -7.5, 2.8, 4.1, -0.1, 0, TAU);
-    c.fill();
-    c.beginPath();
-    c.arc(-16, -13, 2.2, 0, TAU);
-    c.fill();
     c.restore();
   }
 
@@ -19246,7 +19484,7 @@ function drawWater(c, w, h, line, t, sky, sunX, moonX, ripples, cam, signals) {
         c.restore();
       }
       const ring = (t * 0.29 + i * 0.37) % 1;
-      c.strokeStyle = 'rgba(255,224,164,' + 0.29 * Math.sin(ring * Math.PI) + ')';
+      c.strokeStyle = 'rgba(255,224,164,' + 0.14 * Math.sin(ring * Math.PI) + ')';
       c.lineWidth = 0.77;
       c.beginPath();
       c.ellipse(0, 1, 12 + ring * 20, 2.6 + ring * 5, 0, 0, TAU);
@@ -20879,46 +21117,53 @@ function previewTransport(today = localDay()) {
         };
       });
     const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
-    const gap = stats.find((s) => s.todayVal === null) || stats[0];
+    const missingToday = stats.find((s) => s.todayVal === null);
+    const focus = missingToday || best || stats[0];
     const openCount = tasks.filter((t) => t.status === 'OPEN').length;
     const loggedToday = definitions.filter((a) => aggregate(a, today).count > 0).length;
-    const streakText =
-      gap.def.id === 'STEPS' ? gap.avg.toLocaleString() + ' avg steps' : gap.avg + ' min avg';
+    const focusAvg =
+      focus.def.id === 'STEPS' ? focus.avg.toLocaleString() + ' avg steps' : focus.avg + ' min avg';
     const nextTarget =
-      gap.def.id === 'STEPS'
-        ? Math.min(20000, Math.max(6000, gap.avg + 1000)).toLocaleString() + ' steps'
-        : gap.avg + 10 + ' min';
+      focus.def.id === 'STEPS'
+        ? Math.min(20000, Math.max(6000, focus.avg + 1000)).toLocaleString() + ' steps'
+        : focus.avg + 10 + ' min';
     const momentum =
       best && best.deltaPct > 0
         ? best.def.name + ' is up ' + best.deltaPct + '% vs last week.'
         : 'Steady week across ' + loggedToday + ' logged today.';
+    const insight = missingToday
+      ? 'Hidden potential: pairing your strongest rhythm with ' +
+        focus.def.name.toLowerCase() +
+        ' closes today’s gap. '
+      : 'You’ve logged every core rhythm today — protect this edge. ';
     return {
-      goal:
-        gap.todayVal === null
-          ? 'Close today’s gap in ' + gap.def.name
-          : 'Push ' + best.def.name + ' one notch higher',
-      activity: gap.def.id,
+      goal: missingToday
+        ? 'Close today’s gap in ' + focus.def.name
+        : 'Push ' + focus.def.name + ' one notch higher',
+      activity: focus.def.id,
       why:
         'Deterministic read · ' +
         loggedToday +
         ' of ' +
         definitions.length +
         ' logged today · ' +
-        gap.def.name +
+        focus.def.name +
         ' ' +
-        gap.days7 +
+        focus.days7 +
         '/7 days (' +
-        streakText +
+        focusAvg +
         ') · ' +
         openCount +
         ' open',
       action:
         momentum +
-        ' Hidden potential: pairing your strongest rhythm with ' +
-        gap.def.name.toLowerCase() +
-        ' compounds fastest. Stretch challenge: hit ' +
+        ' ' +
+        insight +
+        'Stretch challenge: hit ' +
         nextTarget +
-        ' before tonight and note one thing that clicked.',
+        ' in ' +
+        focus.def.name.toLowerCase() +
+        ' before tonight.',
       ai: true,
       principles: [
         'Deterministic records stay exact; AI surfaces hidden patterns and stretch challenges.',
