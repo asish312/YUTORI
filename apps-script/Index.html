@@ -7710,7 +7710,218 @@ select option {
   }
 }
 
-/* Smooth cosmic warp dissolve when returning to the Galaxy Hub */
+/* === Visual-first minimalism: let the Living Lotus tell the story === */
+.sanctuary-pulse.is-minimal {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: auto;
+  max-width: min(92vw, 480px);
+  margin: 6px auto 2px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 999px;
+  background: rgba(6, 14, 34, 0.42);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(162, 214, 255, 0.22);
+  box-shadow: 0 12px 32px rgba(2, 6, 18, 0.34);
+}
+.pulse-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pulse-dots i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.pulse-dots i.is-lit {
+  background: #f5c86b;
+  box-shadow: 0 0 8px rgba(245, 200, 107, 0.85);
+}
+.pulse-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #f3f7ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sanctuary-pulse.is-minimal .sanctuary-pulse-cta {
+  padding: 5px 13px;
+  min-height: 28px;
+  font-size: 12px;
+}
+.sanctuary-pulse.is-minimal .sanctuary-pulse-close {
+  min-width: 24px;
+  min-height: 24px;
+  font-size: 15px;
+}
+
+/* Visual-first Journey Constellation */
+.journey-hero-min {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 16px 8px;
+  text-align: center;
+}
+.journey-hero-min h1 {
+  margin: 0;
+  font:
+    normal clamp(34px, 4.8vw, 56px) / 1.05 Georgia,
+    serif;
+  color: #f6f8ff;
+}
+.journey-meter {
+  display: flex;
+  gap: 10px;
+}
+.journey-meter i {
+  display: block;
+  width: 34px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.journey-meter i.is-lit {
+  background: linear-gradient(90deg, #69d2ff, #f5c86b);
+  box-shadow: 0 0 12px rgba(245, 200, 107, 0.55);
+}
+.journey-cards.is-visual {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 28px auto;
+  max-width: 820px;
+}
+@media (max-width: 720px) {
+  .journey-cards.is-visual {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.journey-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  border-radius: 26px;
+  background: rgba(8, 18, 42, 0.5);
+  border: 1px solid rgba(152, 212, 255, 0.16);
+  backdrop-filter: blur(18px);
+  color: #eef4ff;
+  cursor: pointer;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+.journey-node:is(:hover, :focus-visible) {
+  transform: translateY(-4px);
+  border-color: rgba(245, 200, 107, 0.55);
+  box-shadow: 0 16px 40px rgba(245, 200, 107, 0.14);
+}
+.journey-node-orb {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #dbeeff;
+  background: radial-gradient(circle at 35% 30%, rgba(112, 208, 255, 0.34), rgba(10, 24, 54, 0.8));
+  border: 1px solid rgba(142, 216, 255, 0.38);
+}
+.journey-node.is-done .journey-node-orb {
+  color: #fff6dc;
+  background: radial-gradient(circle at 35% 30%, rgba(75, 227, 181, 0.45), rgba(10, 36, 48, 0.85));
+  border-color: rgba(75, 227, 181, 0.65);
+  box-shadow: 0 0 26px rgba(75, 227, 181, 0.28);
+}
+.journey-node.is-now .journey-node-orb {
+  color: #fff6dc;
+  background: radial-gradient(circle at 35% 30%, rgba(245, 200, 107, 0.48), rgba(44, 30, 18, 0.82));
+  border-color: rgba(245, 200, 107, 0.72);
+  box-shadow: 0 0 28px rgba(245, 200, 107, 0.32);
+}
+.journey-node-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.journey-node-metric {
+  font-size: 12px;
+  color: rgba(196, 222, 255, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visual-first Journal Listening Halo */
+.journal-min {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.living-listener.is-visual {
+  align-items: center;
+  text-align: center;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 46px 16px 32px;
+  gap: 16px;
+}
+.listener-halo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 6px;
+}
+.listener-halo span {
+  position: relative;
+  z-index: 2;
+  font-size: 28px;
+  color: #ffe8ad;
+  text-shadow: 0 0 24px rgba(245, 200, 107, 0.9);
+}
+.listener-halo i {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 212, 255, 0.42);
+  background: radial-gradient(circle, rgba(64, 168, 255, 0.16), transparent 68%);
+  animation: listenerPulse 3.6s ease-in-out infinite;
+}
+.listener-halo i:nth-child(2) {
+  animation-delay: 1.8s;
+  border-color: rgba(245, 200, 107, 0.36);
+}
+@keyframes listenerPulse {
+  0% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listener-halo i {
+    animation: none;
+  }
+}
 :root[data-warping='out'] #app {
   animation: yUniverseWarp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -15635,36 +15846,22 @@ const { el, button } = load("src/frontend/shared/ui/index.mjs");
 const { formatDay, shiftDay, formatValue } = load("src/frontend/shared/presentation/index.mjs");
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {import("../../shared/api/index.mjs").Client} client @param {()=>void} ask */
 function journalPage(snapshot, capture, client, ask) {
-  const page = el('div', '', 'page'),
-    header = el('section', '', 'panel page-intro journal-intro');
-  header.append(
-    el('span', formatDay(snapshot.day, { dateStyle: 'long' }), 'eyebrow'),
-    el('h1', 'A quiet space for reflection.'),
-    el('p', 'What would you like to remember about this day?', 'hero-copy')
-  );
+  const page = el('div', '', 'page journal-min');
   const grove = groveState(snapshot);
-  const listener = el('section', '', 'panel living-listener');
+  const listener = el('section', '', 'living-listener is-visual');
+  const halo = el('div', '', 'listener-halo');
+  halo.append(el('i'), el('i'), el('span', '✦'));
   listener.append(
-    el('span', snapshot.ai ? '✦ THE LOTUS IS LISTENING' : 'DAILY REFLECTION', 'eyebrow'),
-    el(
-      'h2',
-      snapshot.ai
-        ? 'Speak freely — YUTORI turns your day into clarity.'
-        : 'Capture what stayed with you today.'
-    ),
-    el('p', grove.message + ' ' + grove.prompt, 'sub')
+    halo,
+    el('h1', snapshot.ai ? 'Listening.' : 'Reflect.'),
+    el('span', formatDay(snapshot.day, { month: 'short', day: 'numeric' }), 'eyebrow')
   );
   if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
-    listener.append(
-      button('✦ Tell YUTORI about my day', ask, 'primary'),
-      el(
-        'small',
-        'Extracts exact observations for your approval and updates your living lotus.',
-        'sub'
-      )
-    );
+    listener.append(button('Speak your day', ask, 'primary'));
+  } else {
+    listener.append(el('p', grove.message, 'sub'));
   }
-  page.append(header, listener);
+  page.append(listener);
   const activities = snapshot.activities.filter((a) => a.type === 'TEXT');
   for (const a of activities) {
     const panel = el('section', '', 'panel');
@@ -15797,8 +15994,7 @@ return Object.freeze({journalPage});
 define("src/frontend/pages/journey/index.mjs",function(load){
 const { el, button } = load("src/frontend/shared/ui/index.mjs");
 const { coverage } = load("src/frontend/shared/presentation/index.mjs");
-/** Dedicated story-driven Journey Roadmap page — shows new & returning users exactly where they
- * are, the deterministic truth behind their progress, and the real impact of each step.
+/** Visual-first Journey constellation — 4 glowing nodes, zero walls of text.
  * @param {import('../../../contracts/api.mjs').Snapshot} snapshot
  * @param {(id:string)=>void} navigate
  * @param {(id:string)=>void} capture
@@ -15814,72 +16010,50 @@ function journeyPage(snapshot, navigate, capture, ask) {
     (openTasks.length === 0 ? 1 : 0) +
     (reflections.length > 0 ? 1 : 0);
 
-  const hero = el('section', '', 'panel page-intro journey-hero');
-  hero.append(
-    el('span', 'YOUR JOURNEY · ' + doneCount + ' OF 4 CHAPTERS LIT', 'eyebrow'),
-    el('h1', 'One quiet loop that compounds.'),
-    el(
-      'p',
-      'YUTORI is built so honest daily evidence drives real self-awareness — never scores, never guilt. Follow the four chapters below at your own pace.',
-      'hero-copy'
-    )
-  );
+  const hero = el('section', '', 'journey-hero-min');
+  const meter = el('div', '', 'journey-meter');
+  for (let i = 0; i < 4; i++) meter.append(el('i', '', i < doneCount ? 'is-lit' : ''));
+  hero.append(el('h1', 'Journey'), meter);
   page.append(hero);
 
-  const track = el('div', '', 'journey-cards');
+  const track = el('div', '', 'journey-cards is-visual');
   const chapters = [
     {
       num: '01',
-      title: 'Capture truth',
+      title: 'Capture',
       state: progress.observed > 0 ? 'done' : 'now',
-      badge: progress.observed > 0 ? 'Lit today' : 'Start here',
-      metric: progress.observed + ' / ' + progress.configured + ' recorded today',
-      why: 'What gets honestly recorded — even a small 5-minute rep — lights the lotus and gives your future self real evidence instead of guesswork.',
-      cta: 'Capture a moment',
+      metric: progress.observed + ' / ' + progress.configured,
       run: () => capture('')
     },
     {
       num: '02',
-      title: 'See real patterns',
+      title: 'Patterns',
       state: progress.observed >= 2 ? 'now' : 'next',
-      badge: progress.observed >= 2 ? 'Ready to explore' : 'Unlocks with logs',
-      metric: '7, 30 & 90-day comparisons',
-      why: 'Spot which habits actually lift your energy and focus. No synthetic scores — only your own baselines and honest gaps.',
-      cta: 'Open Life Patterns',
+      metric: '7 · 30 · 90d',
       run: () => navigate('rhythm')
     },
     {
       num: '03',
-      title: 'Protect what matters',
+      title: 'Life Desk',
       state: openTasks.length > 0 ? 'now' : 'done',
-      badge: openTasks.length > 0 ? openTasks.length + ' open' : 'All clear',
-      metric: openTasks.length + ' open commitment' + (openTasks.length === 1 ? '' : 's'),
-      why: 'Turn insight into action without clutter. Life Desk holds only the commitments you actively choose to carry forward.',
-      cta: 'Open Life Desk',
+      metric: openTasks.length ? openTasks.length + ' open' : 'Clear',
       run: () => navigate('life')
     },
     {
       num: '04',
-      title: 'Reflect & let AI push you',
+      title: 'Reflect',
       state: reflections.length > 0 ? 'done' : 'next',
-      badge: reflections.length > 0 ? 'Active today' : 'Next frontier',
-      metric: snapshot.ai ? 'AI Coach active' : 'Deterministic mode',
-      why: 'Describe your day naturally in Journal. The living presence listens, drafts records for your approval, spots blind spots, and proposes one stretch challenge.',
-      cta: snapshot.ai && snapshot.writesEnabled ? 'Talk to Journal' : 'Open Journal',
+      metric: snapshot.ai ? '✦ AI' : 'Journal',
       run: () => (snapshot.ai && snapshot.writesEnabled ? ask() : navigate('journal'))
     }
   ];
 
   for (const ch of chapters) {
-    const card = el('article', '', 'panel journey-card is-' + ch.state);
-    const head = el('div', '', 'journey-card-head');
-    head.append(el('span', ch.num, 'journey-num'), el('span', ch.badge, 'journey-badge'));
+    const card = button('', ch.run, 'journey-node is-' + ch.state);
     card.append(
-      head,
-      el('h2', ch.title),
-      el('small', ch.metric, 'journey-metric'),
-      el('p', ch.why, 'sub'),
-      button(ch.cta, ch.run, ch.state === 'now' ? 'primary' : '')
+      el('span', ch.num, 'journey-node-orb'),
+      el('strong', ch.title, 'journey-node-title'),
+      el('small', ch.metric, 'journey-node-metric')
     );
     track.append(card);
   }
@@ -18469,15 +18643,13 @@ function livingContinuum(
     replay
   );
 
-  // Keep the daily summary visible until the user explores a domain.
+  // Ultra-minimal numeric whisper — let the glowing lotus tell the story.
   const defaultStory = [
-    signals.coverage.observed + ' of ' + signals.coverage.total + ' activities recorded',
-    openTasks.length
-      ? openTasks.length + ' open commitment' + (openTasks.length === 1 ? '' : 's')
-      : ''
+    signals.coverage.observed + ' / ' + signals.coverage.total + ' lit',
+    openTasks.length ? openTasks.length + ' open' : ''
   ]
     .filter(Boolean)
-    .join(' ·\u00a0');
+    .join('  ·  ');
   const storyWhisper = el('p', defaultStory, 'sanctuary-whisper');
   storyWhisper.setAttribute('aria-live', 'polite');
 
@@ -18556,42 +18728,33 @@ function livingContinuum(
   let pulseCard = /** @type {HTMLElement|null} */ (null);
   if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
     const g = snapshot.guide;
-    const card = el('aside', '', 'sanctuary-pulse');
-    card.setAttribute('aria-label', g.ai ? 'Proactive AI Coach' : 'Daily Read');
-    const head = el('div', '', 'sanctuary-pulse-head');
-    head.append(el('span', g.ai ? '✦ AI COACH · DAY READ' : 'DAILY READ', 'sanctuary-pulse-tag'));
+    // Weightless visual whisper pill (no prose box covering the living lotus!)
+    const pill = el('aside', '', 'sanctuary-pulse is-minimal');
+    pill.setAttribute('aria-label', g.ai ? 'AI Coach challenge' : 'Daily challenge');
+    const dots = el('span', '', 'pulse-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < Math.min(6, signals.coverage.total); i++) {
+      const dot = el('i', '', i < signals.coverage.observed ? 'is-lit' : '');
+      dots.append(dot);
+    }
+    const label = el('span', (g.ai ? '✦ ' : '') + (g.goal || 'Next step'), 'pulse-label');
+    pill.append(dots, label);
+    if (g.activity && snapshot.writesEnabled) {
+      const actBtn = button('Go', () => capture(g.activity), 'sanctuary-pulse-cta');
+      actBtn.title = g.action;
+      bindGuide(actBtn, g.action);
+      pill.append(actBtn);
+    }
     const hideBtn = button(
       '×',
       () => {
-        card.hidden = true;
+        pill.hidden = true;
       },
       'sanctuary-pulse-close'
     );
-    hideBtn.setAttribute('aria-label', 'Hide coach pulse');
-    head.append(hideBtn);
-    card.append(head);
-    if (g.goal) card.append(el('strong', g.goal, 'sanctuary-pulse-goal'));
-    card.append(el('p', g.action, 'sanctuary-pulse-action'));
-    const foot = el('div', '', 'sanctuary-pulse-foot');
-    if (g.why) foot.append(el('small', g.why, 'sanctuary-pulse-why'));
-    const footActions = el('div', '', 'sanctuary-pulse-actions');
-    const roadmapBtn = button(
-      'Roadmap',
-      () => {
-        flowDrawer.hidden = false;
-        rSec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      },
-      'sanctuary-pulse-ghost'
-    );
-    footActions.append(roadmapBtn);
-    if (g.activity && snapshot.writesEnabled) {
-      const actBtn = button('Take challenge', () => capture(g.activity), 'sanctuary-pulse-cta');
-      bindGuide(actBtn, 'Log progress on today’s suggested challenge.');
-      footActions.append(actBtn);
-    }
-    foot.append(footActions);
-    card.append(foot);
-    pulseCard = card;
+    hideBtn.setAttribute('aria-label', 'Hide');
+    pill.append(hideBtn);
+    pulseCard = pill;
   }
 
   hero.append(
@@ -18603,13 +18766,8 @@ function livingContinuum(
     exploreToggle
   );
 
-  const lakeKey = el(
-    'span',
-    signals.coverage.observed
-      ? 'Each glowing lotus petal reflects a recorded moment today'
-      : 'Record a moment to awaken the living lotus',
-    'lake-key'
-  );
+  const lakeKey = el('span', '', 'lake-key');
+  lakeKey.hidden = true;
   root.append(lakeKey);
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
@@ -19717,8 +19875,8 @@ function landscape(
   }
 
   const lotusX = w * 0.5 + cam.tiltX * 14;
-  const lotusY = h * (w < 600 ? 0.72 : 0.76) - depth * h * 0.14 + cam.tiltY * 8;
-  const lotusSize = Math.min(w * 0.22, h * 0.21, 165);
+  const lotusY = h * (w < 600 ? 0.58 : 0.6) - depth * h * 0.14 + cam.tiltY * 8;
+  const lotusSize = Math.min(w * 0.28, h * 0.29, 230);
   const ratio = Math.max(
     0.1,
     Math.min(1, signals.coverage.observed / Math.max(1, signals.coverage.total))

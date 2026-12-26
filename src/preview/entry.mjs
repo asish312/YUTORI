@@ -268,33 +268,28 @@ export function previewTransport(today = localDay()) {
         ' closes today’s gap. '
       : 'You’ve logged every core rhythm today — protect this edge. ';
     return {
-      goal: missingToday
-        ? 'Close today’s gap in ' + focus.def.name
-        : 'Push ' + focus.def.name + ' one notch higher',
+      goal: missingToday ? focus.def.name + ' · open' : focus.def.name + ' · ' + nextTarget,
       activity: focus.def.id,
       why:
-        'Deterministic read · ' +
         loggedToday +
-        ' of ' +
+        '/' +
         definitions.length +
-        ' logged today · ' +
+        ' lit · ' +
         focus.def.name +
         ' ' +
         focus.days7 +
-        '/7 days (' +
+        '/7d (' +
         focusAvg +
-        ') · ' +
-        openCount +
-        ' open',
+        ')',
       action:
         momentum +
         ' ' +
         insight +
-        'Stretch challenge: hit ' +
+        'Stretch: ' +
         nextTarget +
         ' in ' +
         focus.def.name.toLowerCase() +
-        ' before tonight.',
+        '.',
       ai: true,
       principles: [
         'Deterministic records stay exact; AI surfaces hidden patterns and stretch challenges.',

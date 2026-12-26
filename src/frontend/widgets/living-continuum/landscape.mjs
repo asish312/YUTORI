@@ -400,8 +400,8 @@ export function landscape(
   }
 
   const lotusX = w * 0.5 + cam.tiltX * 14;
-  const lotusY = h * (w < 600 ? 0.72 : 0.76) - depth * h * 0.14 + cam.tiltY * 8;
-  const lotusSize = Math.min(w * 0.22, h * 0.21, 165);
+  const lotusY = h * (w < 600 ? 0.58 : 0.6) - depth * h * 0.14 + cam.tiltY * 8;
+  const lotusSize = Math.min(w * 0.28, h * 0.29, 230);
   const ratio = Math.max(
     0.1,
     Math.min(1, signals.coverage.observed / Math.max(1, signals.coverage.total))

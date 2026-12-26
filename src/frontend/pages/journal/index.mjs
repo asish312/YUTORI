@@ -3,36 +3,22 @@ import { el, button } from '../../shared/ui/index.mjs';
 import { formatDay, shiftDay, formatValue } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {import("../../shared/api/index.mjs").Client} client @param {()=>void} ask */
 export function journalPage(snapshot, capture, client, ask) {
-  const page = el('div', '', 'page'),
-    header = el('section', '', 'panel page-intro journal-intro');
-  header.append(
-    el('span', formatDay(snapshot.day, { dateStyle: 'long' }), 'eyebrow'),
-    el('h1', 'A quiet space for reflection.'),
-    el('p', 'What would you like to remember about this day?', 'hero-copy')
-  );
+  const page = el('div', '', 'page journal-min');
   const grove = groveState(snapshot);
-  const listener = el('section', '', 'panel living-listener');
+  const listener = el('section', '', 'living-listener is-visual');
+  const halo = el('div', '', 'listener-halo');
+  halo.append(el('i'), el('i'), el('span', '✦'));
   listener.append(
-    el('span', snapshot.ai ? '✦ THE LOTUS IS LISTENING' : 'DAILY REFLECTION', 'eyebrow'),
-    el(
-      'h2',
-      snapshot.ai
-        ? 'Speak freely — YUTORI turns your day into clarity.'
-        : 'Capture what stayed with you today.'
-    ),
-    el('p', grove.message + ' ' + grove.prompt, 'sub')
+    halo,
+    el('h1', snapshot.ai ? 'Listening.' : 'Reflect.'),
+    el('span', formatDay(snapshot.day, { month: 'short', day: 'numeric' }), 'eyebrow')
   );
   if (snapshot.ai && snapshot.writesEnabled && snapshot.day <= snapshot.today) {
-    listener.append(
-      button('✦ Tell YUTORI about my day', ask, 'primary'),
-      el(
-        'small',
-        'Extracts exact observations for your approval and updates your living lotus.',
-        'sub'
-      )
-    );
+    listener.append(button('Speak your day', ask, 'primary'));
+  } else {
+    listener.append(el('p', grove.message, 'sub'));
   }
-  page.append(header, listener);
+  page.append(listener);
   const activities = snapshot.activities.filter((a) => a.type === 'TEXT');
   for (const a of activities) {
     const panel = el('section', '', 'panel');

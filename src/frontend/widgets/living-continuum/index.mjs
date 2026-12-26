@@ -738,15 +738,13 @@ export function livingContinuum(
     replay
   );
 
-  // Keep the daily summary visible until the user explores a domain.
+  // Ultra-minimal numeric whisper — let the glowing lotus tell the story.
   const defaultStory = [
-    signals.coverage.observed + ' of ' + signals.coverage.total + ' activities recorded',
-    openTasks.length
-      ? openTasks.length + ' open commitment' + (openTasks.length === 1 ? '' : 's')
-      : ''
+    signals.coverage.observed + ' / ' + signals.coverage.total + ' lit',
+    openTasks.length ? openTasks.length + ' open' : ''
   ]
     .filter(Boolean)
-    .join(' ·\u00a0');
+    .join('  ·  ');
   const storyWhisper = el('p', defaultStory, 'sanctuary-whisper');
   storyWhisper.setAttribute('aria-live', 'polite');
 
@@ -825,42 +823,33 @@ export function livingContinuum(
   let pulseCard = /** @type {HTMLElement|null} */ (null);
   if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
     const g = snapshot.guide;
-    const card = el('aside', '', 'sanctuary-pulse');
-    card.setAttribute('aria-label', g.ai ? 'Proactive AI Coach' : 'Daily Read');
-    const head = el('div', '', 'sanctuary-pulse-head');
-    head.append(el('span', g.ai ? '✦ AI COACH · DAY READ' : 'DAILY READ', 'sanctuary-pulse-tag'));
+    // Weightless visual whisper pill (no prose box covering the living lotus!)
+    const pill = el('aside', '', 'sanctuary-pulse is-minimal');
+    pill.setAttribute('aria-label', g.ai ? 'AI Coach challenge' : 'Daily challenge');
+    const dots = el('span', '', 'pulse-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < Math.min(6, signals.coverage.total); i++) {
+      const dot = el('i', '', i < signals.coverage.observed ? 'is-lit' : '');
+      dots.append(dot);
+    }
+    const label = el('span', (g.ai ? '✦ ' : '') + (g.goal || 'Next step'), 'pulse-label');
+    pill.append(dots, label);
+    if (g.activity && snapshot.writesEnabled) {
+      const actBtn = button('Go', () => capture(g.activity), 'sanctuary-pulse-cta');
+      actBtn.title = g.action;
+      bindGuide(actBtn, g.action);
+      pill.append(actBtn);
+    }
     const hideBtn = button(
       '×',
       () => {
-        card.hidden = true;
+        pill.hidden = true;
       },
       'sanctuary-pulse-close'
     );
-    hideBtn.setAttribute('aria-label', 'Hide coach pulse');
-    head.append(hideBtn);
-    card.append(head);
-    if (g.goal) card.append(el('strong', g.goal, 'sanctuary-pulse-goal'));
-    card.append(el('p', g.action, 'sanctuary-pulse-action'));
-    const foot = el('div', '', 'sanctuary-pulse-foot');
-    if (g.why) foot.append(el('small', g.why, 'sanctuary-pulse-why'));
-    const footActions = el('div', '', 'sanctuary-pulse-actions');
-    const roadmapBtn = button(
-      'Roadmap',
-      () => {
-        flowDrawer.hidden = false;
-        rSec.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      },
-      'sanctuary-pulse-ghost'
-    );
-    footActions.append(roadmapBtn);
-    if (g.activity && snapshot.writesEnabled) {
-      const actBtn = button('Take challenge', () => capture(g.activity), 'sanctuary-pulse-cta');
-      bindGuide(actBtn, 'Log progress on today’s suggested challenge.');
-      footActions.append(actBtn);
-    }
-    foot.append(footActions);
-    card.append(foot);
-    pulseCard = card;
+    hideBtn.setAttribute('aria-label', 'Hide');
+    pill.append(hideBtn);
+    pulseCard = pill;
   }
 
   hero.append(
@@ -872,13 +861,8 @@ export function livingContinuum(
     exploreToggle
   );
 
-  const lakeKey = el(
-    'span',
-    signals.coverage.observed
-      ? 'Each glowing lotus petal reflects a recorded moment today'
-      : 'Record a moment to awaken the living lotus',
-    'lake-key'
-  );
+  const lakeKey = el('span', '', 'lake-key');
+  lakeKey.hidden = true;
   root.append(lakeKey);
 
   // Floating glass Domain Orbs (100% driven by Activity_Config life_dimension!)
