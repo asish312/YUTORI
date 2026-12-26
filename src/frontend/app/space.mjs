@@ -1,3 +1,4 @@
+import { paintPassage } from './passage.mjs';
 import { mountGrove } from './grove.mjs';
 import { flight } from '../shared/flight/index.mjs';
 import { skyDome } from './firmament.mjs';
@@ -221,7 +222,7 @@ export function space() {
           scene3d = null;
         }
       }
-      if (!scene3d?.(seconds, data?.branches || 0, seconds ? x : 0, economy)) {
+      if (!scene3d?.(seconds, data?.branches || 0, seconds ? x : 0, economy, clock.elongation)) {
         canopy.paint(seconds, data, clock);
       }
       ctx.clearRect(0, 0, w, h);
@@ -237,7 +238,9 @@ export function space() {
       return;
     }
     if (horizonView && natural && scroll < 1) horizon.paint(timeSec, data, clock);
-    if (illustrated && !horizonView && route !== 'rhythm')
+    if (route === 'journey') {
+      paintPassage(ctx, w, h, timeSec, clock.phase === 'night', particles);
+    } else if (illustrated && !horizonView && route !== 'rhythm')
       heavens(ctx, w, h, timeSec, route || 'today', clock);
     else if (!horizonView && route !== 'today') {
       ctx.save();
@@ -297,7 +300,8 @@ export function space() {
         ctx.globalAlpha = 1;
       }
     }
-    const density = particles * (illustrated ? 1 : horizonView ? 0.13 : 0.29);
+    const density =
+      particles * (illustrated || route === 'journey' ? 1 : horizonView ? 0.13 : 0.29);
     if (horizonView && !natural && scroll < 1) {
       ctx.clearRect(0, 0, w, h);
       return;
@@ -315,6 +319,7 @@ export function space() {
       const drift = timeSec * (route === 'rhythm' ? 9 : 2.2) * (0.6 + d);
       py = (((py + drift) % h) + h) % h;
       px += Math.sin(timeSec * 0.18 + i) * 6;
+      if (route === 'journey' && py > h * 0.68) continue;
       const rx = px - w * (dx + 0.5),
         ry = py - h * (dy + 0.5);
       const weight = still ? 0 : Math.max(0, 1 - Math.hypot(rx, ry) / 145);

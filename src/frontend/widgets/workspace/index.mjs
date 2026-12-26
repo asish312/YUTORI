@@ -1,4 +1,4 @@
-import { activityGlyph, paginate, el, button, field, glyph } from '../../shared/ui/index.mjs';
+import { activityGlyph, paginate, el, button, glyph } from '../../shared/ui/index.mjs';
 import { searchRank, formatValue, unitLabel, formatDay } from '../../shared/presentation/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 
@@ -40,7 +40,10 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
     : example
       ? 'Try “' + example.name + ' ' + formatValue(20, example.unit) + '”'
       : 'Search by name…';
-  if (adding) search.setAttribute('aria-label', 'Find an activity');
+  search.setAttribute(
+    'aria-label',
+    adding ? 'Find an activity' : 'Search records, activities and pages'
+  );
   const entries = [
     ...activities.map((a) => ({
       label: a.name,
@@ -133,7 +136,12 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
     for (const item of items) add(item.label, item.kind, item.icon, item.action);
     if (adding && !term && snapshot.tasksEnabled && snapshot.writesEnabled)
       add('New commitment', '', 'tasks', task);
-    paginate(results, '.result', innerHeight < 730 ? 4 : 6, 'Search results');
+    paginate(
+      results,
+      '.result',
+      innerHeight < 700 ? 3 : innerHeight < 815 ? 4 : 6,
+      'Search results'
+    );
     if (!results.childElementCount)
       results.append(
         el(
@@ -146,15 +154,12 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
       );
     if (adding) draft.hidden = !snapshot.ai || !eligible || !term;
     draft.replaceChildren(
-      el(
-        'strong',
-        term ? '✦ Ask AI about “' + term.slice(0, 48) + '”' : '✦ Ask AI or describe your day'
-      ),
+      el('strong', term ? 'Create a draft from “' + term.slice(0, 48) + '”' : 'Describe your day'),
       el(
         'small',
         term
           ? 'Prepare a draft from your words. Review it before saving.'
-          : 'Describe a record or commitment. Nothing is saved without your approval.'
+          : 'Review an AI draft before saving.'
       )
     );
   };
@@ -162,7 +167,8 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
   search.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'Enter') {
       e.preventDefault();
-      const first = results.querySelector('button');
+      const first = results.querySelector('button.result:not([hidden])');
+      if (!(first instanceof HTMLButtonElement)) return;
       if (e.key === 'ArrowDown') first?.focus();
       else first?.click();
     }
@@ -185,14 +191,12 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
             : Math.max(0, Math.min(buttons.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1)))
       ]?.focus();
   });
-  if (adding) root.append(search);
-  else
+  root.append(search);
+  if (!adding)
     root.append(
-      field('Deterministic search (records, habits, commitments, pages)', search),
       el(
         'small',
-        formatDay(snapshot.day, { dateStyle: 'medium' }) +
-          ' · Exact matches above · ✦ Ask AI below for deeper questions.'
+        formatDay(snapshot.day, { dateStyle: 'medium' }) + ' · Activities, records and pages'
       )
     );
   root.append(results, draft);

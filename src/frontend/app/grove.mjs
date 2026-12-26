@@ -278,6 +278,7 @@ const landscape = `
 uniform vec4 view;
 uniform vec4 clock;
 uniform vec2 size;
+uniform vec2 phase;
 out vec4 outputColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(31.715,71.337)))*4375.72);}
 float noise(vec2 p){
@@ -295,6 +296,23 @@ void main(){
  sky+=vec3(.51,.36,.23)*exp(-abs(p.y-.21)*5.)*exp(-abs(p.x)*1.4)*haze;
  float star=hash(floor(gl_FragCoord.xy*.58));
  sky+=vec3(.66,.8,1.)*smoothstep(.997,1.,star)*(.35+.31*sin(star*5000.+t))*smoothstep(.2,.75,p.y);
+ // Veils of light in the far sky. The mountains and tree occlude both layers.
+ float curtain=.86+.115*sin(p.x*3.2+t*.1)+.05*sin(p.x*7.-t*.17);
+ float ray=noise(vec2(p.x*48.+p.y*6.,t*.17));
+ float ribbon=exp(-abs(p.y-curtain)*(p.y<curtain?22.:4.))*(.3+.7*ray)*haze;
+ sky+=mix(vec3(.08,.49,.51),vec3(.4,.15,.58),smoothstep(-.8,.7,p.x))*ribbon;
+ vec2 moon=p-vec2(-.59,.81);
+ float d=length(moon);
+ // Shade a sphere using the same lunar elongation as the Today header.
+ vec2 q=moon/.067;
+ float depth=sqrt(max(0.,1.-dot(q,q)));
+ float light=dot(vec2(q.x,depth),phase);
+ float disk=1.-smoothstep(.065,.069,d);
+ float maria=.63+.24*noise(q*3.)+.13*noise(q*11.);
+ float lit=.06+.94*smoothstep(-.04,.04,light)*maria;
+ float strength=(1.+phase.y)*.5;
+ sky=mix(sky,vec3(.83,.92,1.)*lit,disk);
+ sky+=vec3(.78,.91,1.)*(.25*exp(-d*8.)+.09*exp(-d*2.))*strength;
  for(int i=0;i<4;i++){
    float f=float(i);
    float u=p.x+f*7.+clock.y*.022*f;
@@ -310,6 +328,7 @@ void main(){
    sky=vec3(.012,.045,.092)+vec3(.28,.45,.53)*rip*exp(-v*6.-abs(p.x)*2.);
    sky+=vec3(1.,.64,.31)*pow(rip,3.)*exp(-abs(p.x)*7.-v*1.8);
    sky+=vec3(.43,.73,.93)*pow(.5+.5*cos(rings*46.-t*2.),16.)*exp(-rings*2.)*.48;
+   sky+=vec3(.5,.83,1.)*strength*pow(rip,3.)*exp(-abs(moon.x)*13.-v*3.);
    float isle=length(vec2(p.x,p.y*6.));
    sky=mix(sky,vec3(.035,.04,.055)+haze*vec3(.16,.10,.07),1.-smoothstep(.25,.36,isle+.035*rip));
  }
@@ -367,8 +386,8 @@ export function mountGrove(layer) {
     lastBloom = '',
     flash = -10;
   canvas.addEventListener('webglcontextlost', () => canvas.remove());
-  /** @param {number} t @param {number} branches @param {number} pointer @param {boolean} economy */
-  return function paint(t, branches, pointer, economy) {
+  /** @param {number} t @param {number} branches @param {number} pointer @param {boolean} economy @param {number} elongation */
+  return function paint(t, branches, pointer, economy, elongation) {
     if (g.isContextLost()) return false;
     const scale = Math.min(devicePixelRatio || 1, economy ? 1 : 1.6);
     const w = Math.round(layer.clientWidth * scale),
@@ -397,6 +416,7 @@ export function mountGrove(layer) {
       g.uniform4fv(g.getUniformLocation(p, 'clock'), clock);
       if (p === sky) {
         g.uniform2f(g.getUniformLocation(p, 'size'), w, h);
+        g.uniform2f(g.getUniformLocation(p, 'phase'), Math.sin(elongation), -Math.cos(elongation));
         g.drawArrays(g.TRIANGLES, 0, 3);
       }
     }

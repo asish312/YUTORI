@@ -40,7 +40,6 @@ export function mount(transport, launchView = async () => '') {
   /** @type {{from:string,day:string,metric:string,range:string,source:string,offset:number}|null} */
   let trace = null;
   let selectedMetric = '';
-  let datesExpanded = false;
   try {
     prefs = normalizePreferences(JSON.parse(localStorage.getItem('yutori-v2-prefs') || 'null'));
   } catch (_) {}
@@ -288,29 +287,31 @@ export function mount(transport, launchView = async () => '') {
   worlds.onclick = universe;
   actions.append(clock, find, help, worlds, sidebar);
   top.append(brand, actions);
-  const scopebar = el('div', '', 'scopebar'),
-    dateCaption = el('div', '', 'scope-label'),
+  const calendar = el('div', '', 'calendar-panel'),
+    scopebar = el('div', '', 'scopebar'),
     ribbon = el('div', '', 'date-shell');
-  const reset = button('Today', () => {
-    if (!mutating) void store.load(null);
-  });
-  scopebar.append(dateCaption, scope, reset);
+  /** @param {string|null} day */
+  function selectDate(day) {
+    if (mutating) return;
+    sheet.close();
+    void store.load(day);
+  }
+  const reset = button('Today', () => selectDate(null));
+  scopebar.append(scope, reset);
+  calendar.append(scopebar, ribbon);
   const dates = button('Date', () => {
-    datesExpanded = scopebar.hidden;
-    scopebar.hidden = !datesExpanded;
-    ribbon.hidden = scopebar.hidden;
-    dates.setAttribute('aria-expanded', String(datesExpanded));
-    if (datesExpanded) {
-      scopebar.classList.remove('is-opening');
-      ribbon.classList.remove('is-opening');
-      void scopebar.offsetWidth;
-      scopebar.classList.add('is-opening');
-      ribbon.classList.add('is-opening');
-    }
+    const s = snapshot();
+    if (!s || mutating) return;
+    scope.value = s.day;
+    ribbon.replaceChildren(dateRibbon(s.day, s.today, true, selectDate));
+    sheet.open('Choose a date', calendar, dates);
   });
   iconButton(dates, 'Date', 'calendar');
-  dates.setAttribute('aria-controls', 'date-controls');
-  scopebar.id = 'date-controls';
+  for (const trigger of [dates, find]) {
+    trigger.setAttribute('aria-controls', sheet.dialog.id);
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+  }
   actions.insertBefore(dates, worlds);
   const fab = button('+', quickAdd, 'fab'),
     companion = button('✦', () => openAsk(), 'fab companion');
@@ -322,7 +323,7 @@ export function mount(transport, launchView = async () => '') {
   const floating = el('div', '', 'floating');
   fab.replaceChildren(glyph('plus'), el('span', 'Capture'));
   floating.append(companion);
-  root.append(top, nav, scopebar, ribbon, feedback, main, floating);
+  root.append(top, nav, feedback, main, floating);
   // This event stays inside the app. Cross-world links carry only a fixed intent.
   document.addEventListener('rewindday', (event) => {
     if (!(event instanceof CustomEvent) || mutating || !snapshot()) return;
@@ -334,7 +335,7 @@ export function mount(transport, launchView = async () => '') {
     void store.load(day);
   });
   scope.addEventListener('change', () => {
-    if (!mutating && scope.value) void store.load(scope.value);
+    if (scope.value && scope.validity.valid) selectDate(scope.value);
   });
   /** @param {string} day @param {string} metric */
   function follow(day, metric) {
@@ -397,6 +398,7 @@ export function mount(transport, launchView = async () => '') {
   }
   /** @param {string} id @param {string} [activity] @param {boolean} [fromHistory] */
   function navigate(id, activity, fromHistory = false) {
+    if (sheet.dialog.classList.contains('tool-panel')) sheet.close();
     if (
       id === 'today' &&
       route === 'today' &&
@@ -408,9 +410,7 @@ export function mount(transport, launchView = async () => '') {
     }
     if (activity) selectedMetric = activity;
     if (mutating || !routes.some((r) => r.id === id)) return;
-    const fromIdx = routes.findIndex((r) => r.id === route);
-    const toIdx = routes.findIndex((r) => r.id === id);
-    document.documentElement.dataset.turn = toIdx < fromIdx ? 'back' : 'forward';
+    const changing = id !== route;
     if (!fromHistory && id !== route) {
       try {
         const url = new URL(location.href);
@@ -424,7 +424,6 @@ export function mount(transport, launchView = async () => '') {
     trace = null;
     route = id;
     settingsSection = '';
-    datesExpanded = false;
     const quiet =
       document.documentElement.dataset.motion === 'false' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -435,7 +434,7 @@ export function mount(transport, launchView = async () => '') {
     const vtDoc = /** @type {Document & {startViewTransition?:(cb:()=>void)=>unknown}} */ (
       document
     );
-    if (!quiet && typeof vtDoc.startViewTransition === 'function') {
+    if (changing && !quiet && typeof vtDoc.startViewTransition === 'function') {
       try {
         vtDoc.startViewTransition(apply);
         return;
@@ -444,6 +443,8 @@ export function mount(transport, launchView = async () => '') {
       }
     }
     apply();
+    if (changing && !quiet && main.animate)
+      main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   }
   window.addEventListener('popstate', (event) => {
     const next =
@@ -688,7 +689,8 @@ export function mount(transport, launchView = async () => '') {
     if (s && !mutating)
       sheet.open(
         'Search YUTORI',
-        workspace(s, routes, navigate, capture, openAsk, () => task())
+        workspace(s, routes, navigate, capture, openAsk, () => task()),
+        find
       );
   }
   document.addEventListener('quickcapture', () => {
@@ -762,7 +764,6 @@ export function mount(transport, launchView = async () => '') {
     if (!s) {
       main.inert = false;
       main.removeAttribute('aria-busy');
-      scopebar.hidden = true;
       mode.textContent = state.phase === 'error' ? 'Connection issue' : '';
       const panel = el('section', '', 'panel');
       if (state.error) panel.append(el('p', state.error));
@@ -788,18 +789,8 @@ export function mount(transport, launchView = async () => '') {
       s.mode === 'demo'
         ? 'DEMO · SESSION ONLY'
         : 'PRIVATE · ' + (s.writesEnabled ? 'WRITES ON' : 'READ ONLY');
-    dateCaption.replaceChildren(
-      el('span', routes.find((r) => r.id === route)?.label || 'Today', 'eyebrow'),
-      el('strong', s.day === s.today ? 'Current day' : 'Selected date')
-    );
-    scopebar.hidden = route === 'settings' || (!datesExpanded && s.day === s.today);
-    dates.setAttribute('aria-expanded', String(!scopebar.hidden));
-    ribbon.hidden = scopebar.hidden;
-    ribbon.replaceChildren(
-      dateRibbon(s.day, s.today, ready, (day) => {
-        void store.load(day);
-      })
-    );
+    dates.title = 'Change date · ' + s.day;
+    dates.toggleAttribute('data-other-day', s.day !== s.today);
     if (state.phase === 'loading' && route === 'today' && main.querySelector('.opening')) {
       main.querySelector('.today-grid')?.setAttribute('inert', '');
       main.setAttribute('aria-busy', 'true');
@@ -943,15 +934,4 @@ export function mount(transport, launchView = async () => '') {
       }
     })
     .finally(() => document.documentElement.removeAttribute('data-boot'));
-  document.addEventListener('keydown', (e) => {
-    if (
-      (e.ctrlKey || e.metaKey) &&
-      e.key.toLowerCase() === 'k' &&
-      !mutating &&
-      !sheet.dialog.open
-    ) {
-      e.preventDefault();
-      openWorkspace();
-    }
-  });
 }

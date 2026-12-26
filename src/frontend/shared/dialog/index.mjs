@@ -13,6 +13,7 @@ export function createDialog() {
   viewport?.addEventListener('resize', resize);
   viewport?.addEventListener('scroll', resize);
   resize();
+  dialog.id = 'yutori-sheet';
   dialog.setAttribute('aria-labelledby', 'sheet-title');
   const header = el('header', '', 'dialog-head'),
     title = el('h2');
@@ -24,7 +25,7 @@ export function createDialog() {
   /** @type {HTMLElement|null} */
   let origin = null;
   const close = button('Close', () => {
-    if (!busy) dialog.close();
+    dismiss();
   });
   const daylight = button('☀', () => {
     const bright = dialog.classList.toggle('daylight');
@@ -41,38 +42,81 @@ export function createDialog() {
   dialog.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault();
   });
-  dialog.addEventListener('close', () => {
-    if (origin?.isConnected && origin.getClientRects().length)
-      origin.focus({ preventScroll: true });
-    else {
-      const fallback = document.querySelector('button[data-find]');
-      if (fallback instanceof HTMLElement) fallback.focus({ preventScroll: true });
+  // Search and dates share one non-modal panel. Editors stay modal.
+  /** @type {HTMLElement|null} */
+  let anchor = null;
+  function release() {
+    anchor?.setAttribute('aria-expanded', 'false');
+    anchor = null;
+  }
+  function dismiss() {
+    if (busy || !dialog.open) return;
+    release();
+    dialog.close();
+  }
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (
+        anchor &&
+        event.target instanceof Node &&
+        !dialog.contains(event.target) &&
+        !anchor.contains(event.target)
+      )
+        dismiss();
+    },
+    true
+  );
+  document.addEventListener('keydown', (event) => {
+    if (anchor && event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault();
+      dismiss();
     }
+  });
+  dialog.addEventListener('close', () => {
+    // A result may have opened an editor before this queued event arrived.
+    if (dialog.open) return;
+    release();
+    if (document.activeElement === document.body && origin?.isConnected)
+      origin.focus({ preventScroll: true });
     origin = null;
   });
   return {
     dialog,
     body,
     status,
-    /** @param {string} name @param {HTMLElement} content */
-    open(name, content) {
+    /** @param {string} name @param {HTMLElement} content @param {HTMLElement} [trigger] */
+    open(name, content, trigger) {
       if (busy) return;
-      if (!dialog.open)
+      if (anchor && anchor === trigger) return dismiss();
+      if (dialog.open && !!trigger !== !!anchor) dismiss();
+      release();
+      if (trigger) {
+        anchor = trigger;
+        anchor.setAttribute('aria-expanded', 'true');
+        origin = trigger;
+      } else if (!dialog.open) {
         origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      dialog.classList.toggle('tool-panel', !!trigger);
       title.textContent = name;
       const compact = content.matches('.entry-form,.quick-list');
       dialog.classList.toggle('compact-sheet', compact);
-      close.textContent = compact ? '×' : 'Close';
+      close.textContent = compact || trigger ? '×' : 'Close';
       close.setAttribute('aria-label', 'Close');
       body.replaceChildren(content);
       status.textContent = '';
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) {
+        if (trigger) dialog.show();
+        else dialog.showModal();
+      }
+      dialog.scrollTop = 0;
       const first = content.querySelector('input[type=search]');
       if (!compact && first instanceof HTMLInputElement) first.focus({ preventScroll: true });
       else close.focus({ preventScroll: true });
     },
     close() {
-      if (!busy && dialog.open) dialog.close();
+      dismiss();
     },
     /** @param {boolean} value */
     busy(value) {

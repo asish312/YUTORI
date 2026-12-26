@@ -2,7 +2,7 @@
 
 Use the orbit button in any app’s top bar to open the solar system. Choose the Sun for YUTORI, Earth for Growing Together or Saturn for FINORA. The three dots offer stationary shortcuts.
 
-The default YUTORI page opens the map after access checks. Select the Sun or **Enter YUTORI** to enter. Fine stardust gathers in the sunlight as the map fades into Today. Escape takes you straight to Today. Settings → Appearance lets you keep the 30-second opening, shorten it to 8 seconds or skip it. Exploring another planet cancels automatic entry. With reduced motion, Today opens directly. Use `?view=today` to skip it or `?view=universe` to explore without a timer.
+The default YUTORI page opens the map after access checks. Select the Sun or press the small typing prompt to enter at any time. Fine stardust gathers in the sunlight as the map fades into Today. Escape takes you straight to Today. Settings → Appearance lets you keep the 30-second opening, shorten it to 8 seconds or skip it. Exploring another planet cancels automatic entry. With reduced motion, Today opens directly. Use `?view=today` to skip it or `?view=universe` to explore without a timer.
 
 The silver Moon and the clock both open **Rewind**. Drag the slider or use Earlier and Later to skip to recorded dates. The first line shows marks on the selected date. The totals count distinct days per category from January through that date. Replay starts at the first marked day. With reduced motion, Today returns to the end without animation.
 

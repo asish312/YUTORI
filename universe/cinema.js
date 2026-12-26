@@ -71,33 +71,35 @@ function cinematicEntry(button, dialog, still, finish) {
     return tile;
   });
   const duration = flightDuration;
-const title=document.createElement('span'), counter=document.createElement('small');
-title.textContent='Enter YUTORI';
-counter.setAttribute('aria-hidden','true');
-button.replaceChildren(title,counter);
-let age = 0,
-    shownSec = -1,
-    active = false;
+  // Reuse the flight clock so there are no timers left after a skip or replay.
+  const title = document.createElement('span'), counter = document.createElement('small');
+  const lines = ['Entering YUTORI', 'Charting a course', 'Finding your orbit', 'Approaching Today'];
+  button.setAttribute('aria-label', 'Enter YUTORI');
+  title.setAttribute('aria-hidden', 'true');
+  counter.setAttribute('aria-hidden', 'true');
+  button.replaceChildren(title, counter);
+  let age = 0, active = false;
   function updateLabel() {
-    const sec = Math.max(0, Math.ceil(duration - age));
-    if (sec !== shownSec) {
-      shownSec = sec;
-      button.style.setProperty('--p', Math.min(1, age / duration).toFixed(4));
-      counter.textContent = sec > 0 ? sec + 's' : '';
-    }
+    const progress = Math.min(1, age / duration);
+    const step = progress * (duration < 10 ? 2 : 8);
+    const phase = step % 1, index = Math.floor(step);
+    const line = duration < 10 && index === 1 ? lines[3] : lines[index % lines.length];
+    const count = Math.ceil(line.length * Math.min(1, phase / .39, (1 - phase) / .19));
+    const text = line.slice(0, Math.max(0, count));
+    const clock = Math.ceil(duration - age) + 's';
+    if (text !== title.textContent) title.textContent = text;
+    if (counter.textContent !== clock) counter.textContent = clock;
+    button.style.setProperty('--p', progress.toFixed(4));
   }
   function start() {
     if (still() || !c || !soft) return finish();
     active = true;
     age = 0;
-    shownSec = -1;
     button.before(layer);
     dialog.setAttribute('data-diving', '');
     for (const node of controls) node.inert = true;
     button.hidden = false;
     button.title = 'Enter YUTORI now · Esc to skip';
-    // Update smooth progress sweep every frame for the corner Enter pill.
-    button.style.setProperty('--p', Math.min(1, age / duration).toFixed(4));
     updateLabel();
     button.onclick = finish;
     refresh();
@@ -120,8 +122,6 @@ let age = 0,
       finish();
       return true;
     }
-    // Update smooth progress sweep every frame for the corner Enter pill.
-    button.style.setProperty('--p', Math.min(1, age / duration).toFixed(4));
     updateLabel();
     const sceneAge=age*30/duration;
     if (sceneAge >= 26.7) {
@@ -189,26 +189,6 @@ let age = 0,
         p.button.style.setProperty('--d', 2 * p.r + 'px');
         p.button.style.opacity = String((1 - ease((raw - 0.72) / 0.28)) * overlapFade);
       }
-    }
-    if (opening.mandala!==false && t<17) {
-      const sun=model.bodies[0];
-      c.save();
-      c.translate(sun.x,sun.y);
-      c.rotate(t*.034);
-      c.scale(sun.r,sun.r);
-      c.globalAlpha=(.39+.09*sin(t*1.5))*(1-ease((t-11)/6));
-      c.strokeStyle='#ffdfac';
-      c.lineWidth=.85/sun.r;
-      for(let i=0;i<16;i++){
-        c.rotate(TAU/16);
-        c.beginPath();
-        c.moveTo(1.03,0);
-        c.bezierCurveTo(1.26,-.27,1.58,-.21,1.84,0);
-        c.bezierCurveTo(1.58,.21,1.26,.27,1.03,0);
-        c.stroke();
-        disc(c,1.93,0,.018,'#ffe9b0');
-      }
-      c.beginPath();c.arc(0,0,1.56,0,TAU);c.stroke();c.restore();
     }
     c.save();
     c.translate(x, y);

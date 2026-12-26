@@ -98,12 +98,14 @@ dialog[data-diving] :is(header,#fact,#worlds span,#planets span,#moon){opacity:0
 dialog[data-diving] #worlds a:is(:hover,:focus-visible) span{opacity:1!important}
 dialog[data-diving] #worlds a:is(:hover,:focus-visible){filter:drop-shadow(0 0 10px rgba(255,220,164,.55))}
 dialog[data-diving] footer{opacity:.6;left:2%;transform:none}
-@keyframes ytEnterGlow{50%{box-shadow:0 0 32px #ffc26945,inset 0 0 20px #ffdb8940}}
-dialog[data-diving] #continue{bottom:max(5.5vh,env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:14px;white-space:nowrap;background:linear-gradient(120deg,#302337f5,#101625f9) padding-box,conic-gradient(from -90deg,#ffdca0 calc(var(--p,0)*360deg),#a1958260 0) border-box;border:1px solid transparent;border-radius:50px;color:#ffebc4;padding:15px 24px;animation:ytEnterGlow 3.6s ease-in-out infinite;box-shadow:0 0 24px #ffc26929,inset 0 0 18px #ffdb8917;text-shadow:0 0 12px #ffbe7791}
-dialog[data-diving] #continue span{font:normal clamp(17px,2vw,22px)/1.2 Georgia,serif;letter-spacing:.105em}
-dialog[data-diving] #continue small{font:12px system-ui;min-width:23px;color:#d9c49e}
-dialog[data-diving] #continue:before{content:'✧';font-size:23px}
-dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{border-color:#ffe6a9}
+dialog[data-diving] #continue{bottom:max(5.5vh,env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:nowrap;background:linear-gradient(120deg,#171622ed,#090f1edb);border:1px solid #ffd69645;border-radius:12px;color:#ffebca;padding:10px 14px;box-shadow:0 4px 24px #02061166;overflow:hidden;font:12px/1.4 ui-monospace,monospace;letter-spacing:.035em}
+dialog[data-diving] #continue span{width:19.8ch;text-align:left}
+dialog[data-diving] #continue span:after{content:'';display:inline-block;height:1em;border-left:1px solid #ffe7b4;vertical-align:-.1em;animation:ytCaret .82s steps(2,end) infinite}
+dialog[data-diving] #continue small{font:11px ui-monospace,monospace;color:#ccc4b5;min-width:3ch;text-align:right}
+dialog[data-diving] #continue:before{content:'›';color:#ffcf8b;font-size:16px;line-height:1}
+dialog[data-diving] #continue:after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#ffd18f;box-shadow:0 0 6px #ffb056;transform:scaleX(var(--p,0));transform-origin:left}
+dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{border-color:#ffe6a9;background:#171d30}
+@keyframes ytCaret{50%{opacity:.18}}
 @media(max-width:760px){dialog[data-diving] #continue{bottom:max(78px,calc(60px + env(safe-area-inset-bottom)))}dialog[data-diving] footer{left:50%;transform:translateX(-50%)}}
 @media(max-height:460px){dialog[data-diving] #continue{left:auto;right:3%;transform:none;bottom:12px;padding:8px 15px}}
 @media(prefers-reduced-motion:reduce){dialog[data-diving] #continue{animation:none}}

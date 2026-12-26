@@ -37,7 +37,7 @@ try {
   const intro = skyPage.locator('#living-universe dialog[aria-label="YUTORI universe"]');
   await intro.locator('#continue').waitFor();
   await skyPage.locator('#living-universe dialog[data-diving][data-ready]').waitFor();
-  assert.match(await intro.locator('#continue').innerText(), /Enter YUTORI/);
+  assert.equal(await intro.locator('#continue').getAttribute('aria-label'), 'Enter YUTORI');
   assert.equal(await intro.locator('#continue canvas').count(), 0);
   const sun = intro.locator('#worlds a[data-id="yutori"]');
   const diameter = await sun.evaluate((a) => a.offsetWidth);
@@ -47,6 +47,15 @@ try {
   const firstFrame = await frame();
   await skyPage.waitForTimeout(300);
   assert.notEqual(firstFrame, await frame());
+  const typed = intro.locator('#continue span');
+  const firstLine = await typed.innerText();
+  await skyPage.waitForFunction(
+    (text) =>
+      document.querySelector('#living-universe').shadowRoot.querySelector('#continue span')
+        .textContent !== text,
+    firstLine,
+    { timeout: 6000 }
+  );
   await intro.locator('#continue').click();
   await intro.waitFor({ state: 'hidden' });
   assert.equal(
@@ -287,6 +296,34 @@ try {
     assert.equal(await page.locator('.living-sky, .living-horizon, .universe-stage').count(), 0);
     assert.equal(await page.locator('.realm-map').getAttribute('open'), null);
     assert.equal(await page.locator('html').getAttribute('data-world'), 'Continuum');
+    // Calendar used to push Today down while its dates stayed behind the fixed canvas.
+    const dateTool = page.getByRole('button', { name: 'Date', exact: true });
+    const searchTool = page.getByRole('button', { name: 'Search', exact: true });
+    const layout = () =>
+      page.evaluate(() => [
+        document.documentElement.scrollHeight,
+        document.querySelector('.sanctuary-hero').getBoundingClientRect().top
+      ]);
+    const initial = await layout();
+    await searchTool.click();
+    await page.locator('.tool-panel input[type=search]').fill('Reading');
+    await dateTool.click();
+    assert.equal(await searchTool.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.date-pill:visible').count(), 7);
+    assert.deepEqual(await layout(), initial);
+    await searchTool.click();
+    assert.equal(await dateTool.getAttribute('aria-expanded'), 'false');
+    await dateTool.click();
+    const original = await page.locator('.scopebar input').inputValue();
+    await page.locator('.date-pill').nth(2).click();
+    await page.locator('main:not([data-day="' + original + '"])[data-day]').waitFor();
+    await dateTool.click();
+    await page.locator('.scopebar button').click();
+    await page.locator('main[data-day="' + original + '"]').waitFor();
+    await dateTool.click();
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.tool-panel').waitFor({ state: 'hidden' });
+    assert.deepEqual(await layout(), initial);
     await page.locator('.sanctuary-explore-btn').click();
     assert.ok((await page.locator('.sanctuary-orb').count()) > 0);
     await page.locator('.continuum-review').click();

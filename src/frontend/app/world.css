@@ -1415,9 +1415,6 @@ main,
   margin-top: calc(-1 * var(--bar));
   overflow: clip;
 }
-:root[data-route='today'] .scopebar:not([hidden]) ~ main .opening {
-  margin-top: 0;
-}
 :root[data-route='today'] .opening .home-sky .journey-stage {
   position: absolute;
   inset: 7% 2% auto auto;
@@ -4157,48 +4154,25 @@ select option {
   animation: none !important;
 }
 
-/* Silky slow cross-dissolve across routes (zero skewed 3D rotation) */
+/* One dissolve per route. Edits and data refreshes stay still. */
 ::view-transition-group(root) {
-  perspective: none;
+  animation-duration: 280ms;
 }
-:root[data-turn='forward']::view-transition-old(root),
-:root[data-turn='back']::view-transition-old(root),
-::view-transition-old(root) {
-  transform-origin: center center;
-  animation: ySoftOut 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-:root[data-turn='forward']::view-transition-new(root),
-:root[data-turn='back']::view-transition-new(root),
+::view-transition-old(root),
 ::view-transition-new(root) {
-  transform-origin: center center;
-  animation: ySoftIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: route-fade 280ms ease-in-out both;
+  mix-blend-mode: plus-lighter;
 }
-@keyframes ySoftOut {
-  from {
-    opacity: 1;
-    filter: blur(0px);
-  }
-  to {
-    opacity: 0;
-    filter: blur(4px);
-  }
+::view-transition-old(root) {
+  animation-direction: reverse;
 }
-@keyframes ySoftIn {
+@keyframes route-fade {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
-    filter: blur(5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0px);
   }
-}
-.page,
-:root[data-turn='back'] .page {
-  transform-origin: center center;
-  animation: ySoftIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 /* Live YUTORI AI typewriter transition right inside the open hero headline */
 .sanctuary-hero h1 {
@@ -5058,29 +5032,11 @@ select option {
 
 /* Remove left sidebar offset since navigation is now one clean unified menu everywhere */
 :root[data-route] #app main,
-:root[data-route] #app .scopebar,
-:root[data-route] #app .date-shell,
 :root[data-route] #app .feedback {
   margin-left: auto;
   margin-right: auto;
   padding-left: clamp(14px, 3vw, 28px);
   padding-right: clamp(14px, 3vw, 28px);
-}
-
-/* Smooth animated Calendar / Date Ribbon */
-.scopebar.is-opening,
-.date-shell.is-opening {
-  animation: yCalendarSlide 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes yCalendarSlide {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 /* Clean top date pill inside Capture sheet (no longer buried at bottom) */
@@ -5208,9 +5164,7 @@ select option {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-route] #primary-navigation,
-  .scopebar.is-opening,
-  .date-shell.is-opening {
+  :root[data-route] #primary-navigation {
     animation: none !important;
   }
 }
@@ -6318,4 +6272,132 @@ body:has(dialog[open]) .visitors {
     margin: 0;
     gap: 6px;
   }
+}
+
+/* The two header tools share an anchored, non-blocking sheet. */
+dialog.tool-panel {
+  position: fixed;
+  z-index: 150;
+  inset: calc(var(--bar) + 6px) max(10px, 4vw) auto auto;
+  margin: 0;
+  padding: 16px 18px;
+  width: min(452px, 92vw);
+  max-height: calc(var(--visual-height, 100dvh) - var(--bar) - 18px);
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 12% 0, #503b332f, transparent 60%),
+    linear-gradient(135deg, #111b31fa, #080d1bf7);
+  border: 1px solid #ffdbad40;
+  border-radius: 22px;
+  color: #f9f5ee;
+  box-shadow:
+    0 22px 55px #01031099,
+    inset 0 1px #ffffff0f;
+  color-scheme: dark;
+}
+dialog.tool-panel .dialog-head {
+  margin: 0 0 10px;
+}
+dialog.tool-panel .dialog-head h2 {
+  font:
+    24px Georgia,
+    serif;
+  color: #ffe5bb;
+  margin: 0;
+}
+.tool-panel .dialog-head button {
+  font-size: 22px;
+  padding: 0;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  background: #ffffff08;
+}
+.tool-panel .dialog-body,
+.tool-panel .workspace {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.tool-panel .workspace > small {
+  font-size: 12px;
+  color: #b5c6db;
+}
+.tool-panel .workspace input {
+  font-size: 16px;
+  background: #0209189e;
+  min-width: 0;
+  width: 100%;
+}
+.tool-panel .workspace .result {
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.tool-panel .result span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.tool-panel .workspace .result small {
+  font-size: 12px;
+  max-width: min(112px, 28vw);
+}
+.tool-panel .workspace .draft-link {
+  margin: 0;
+  padding: 10px;
+  border-radius: 12px;
+}
+.tool-panel .workspace .draft-link small {
+  font-size: 12px;
+}
+.tool-panel .scopebar,
+.tool-panel .date-shell {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.tool-panel .scopebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tool-panel .scopebar input {
+  flex: 1;
+  max-width: none;
+  min-width: 0;
+  font-size: 16px;
+  padding: 8px;
+}
+.tool-panel .date-ribbon {
+  gap: 3px;
+}
+.tool-panel .date-pill {
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 0;
+  border-radius: 12px;
+}
+.tool-panel .date-pill small {
+  font-size: 11px;
+}
+.tool-panel .date-pill strong {
+  font-size: 16px;
+}
+.top-actions [data-other-day] {
+  color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='true'] dialog.tool-panel[open] {
+    animation: route-fade 0.16s ease-out;
+  }
+}
+
+:root[data-route='journey'] .space {
+  opacity: 1;
+}
+:root[data-route='journey'] .journey-node {
+  background: linear-gradient(155deg, #142342b8, #07122a96);
+  border-color: #c6d9ff29;
+  backdrop-filter: blur(10px);
 }
