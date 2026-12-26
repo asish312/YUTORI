@@ -905,46 +905,63 @@ export function livingContinuum(
     pill.append(hideBtn);
     pulseCard = pill;
 
-    // Slowly fade out the initial motto and rewrite live with YUTORI AI's crisp day read
+    // Motion+-inspired natural-cadence typewriter: preserves aria-label for accessibility,
+    // backspaces the initial motto smoothly, then types YUTORI AI's read with human timing variance.
     const quiet =
       document.documentElement.dataset.motion === 'false' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initialMotto = headline.textContent || 'Make room for life.';
     const aiLine = g.action.replace(/Stretch:\s*/i, '');
     if (aiLine && !quiet) {
-      const waitTimer = window.setTimeout(() => {
+      let activeTimer = 0;
+      const cancel = () => window.clearTimeout(activeTimer);
+      lifetime.signal.addEventListener('abort', cancel, { once: true });
+
+      /** @param {string} ch */
+      const charDelay = (ch) => {
+        if (/[.!?]/.test(ch)) return 310;
+        if (/[,;—–·:]/.test(ch)) return 165;
+        if (ch === ' ') return 48 + Math.random() * 26;
+        return 17 + Math.random() * 22;
+      };
+
+      const startRewrite = () => {
         if (!headline.isConnected || lifetime.signal.aborted) return;
-        headline.classList.add('is-rewriting');
-        const fadeTimer = window.setTimeout(() => {
+        headline.setAttribute('aria-label', aiLine);
+        headline.classList.add('is-typing');
+        let backLen = initialMotto.length;
+        const stepBackspace = () => {
           if (!headline.isConnected || lifetime.signal.aborted) return;
-          headline.textContent = '';
-          headline.classList.remove('is-rewriting');
-          headline.classList.add('is-ai-typed', 'is-typing');
+          backLen = Math.max(0, backLen - (backLen > 8 ? 2 : 1));
+          headline.textContent = initialMotto.slice(0, backLen);
+          if (backLen > 0) {
+            activeTimer = window.setTimeout(stepBackspace, 18 + Math.random() * 14);
+            return;
+          }
+          headline.classList.add('is-ai-typed');
           let idx = 0;
-          const stepTimer = window.setInterval(() => {
-            if (!headline.isConnected || lifetime.signal.aborted) {
-              window.clearInterval(stepTimer);
-              return;
-            }
+          const stepType = () => {
+            if (!headline.isConnected || lifetime.signal.aborted) return;
             idx += 1;
+            const ch = aiLine[idx - 1] || '';
             headline.textContent = aiLine.slice(0, idx);
-            if (idx >= aiLine.length) {
-              window.clearInterval(stepTimer);
-              headline.classList.remove('is-typing');
+            if (idx < aiLine.length) {
+              activeTimer = window.setTimeout(stepType, charDelay(ch));
+            } else {
+              activeTimer = window.setTimeout(() => {
+                if (headline.isConnected) headline.classList.remove('is-typing');
+              }, 1100);
             }
-          }, 22);
-          lifetime.signal.addEventListener('abort', () => window.clearInterval(stepTimer), {
-            once: true
-          });
-        }, 520);
-        lifetime.signal.addEventListener('abort', () => window.clearTimeout(fadeTimer), {
-          once: true
-        });
-      }, 2200);
-      lifetime.signal.addEventListener('abort', () => window.clearTimeout(waitTimer), {
-        once: true
-      });
+          };
+          activeTimer = window.setTimeout(stepType, 240);
+        };
+        stepBackspace();
+      };
+
+      activeTimer = window.setTimeout(startRewrite, 2100);
     } else if (aiLine) {
       headline.textContent = aiLine;
+      headline.setAttribute('aria-label', aiLine);
       headline.classList.add('is-ai-typed');
     }
   }
