@@ -485,7 +485,7 @@ async function testOrbitRenders() {
             iCloud: () => ({ documentsDirectory: () => '/tmp', joinPath: (...a) => a.join('/'), fileExists: () => false }),
             local: () => ({ documentsDirectory: () => '/tmp', joinPath: (...a) => a.join('/'), fileExists: () => false })
           },
-          Request: function () { this.loadJSON = async () => ({ ok: false }); },
+          Request: function () { this.response = { statusCode: 200 }; this.loadString = async () => JSON.stringify({ ok: false }); this.loadJSON = async () => ({ ok: false }); },
           Alert: function () {}
         };
         vm.createContext(ctx);

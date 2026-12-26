@@ -21,9 +21,10 @@
  *   brief-text:private  Masked action-first text summary
  */
 
-const SCHEMA_VERSION = '3.3';
+const SCHEMA_VERSION = '3.3.1';
 const CACHE_FILENAME = 'orbit-v2-cache.json';
-const REQUEST_TIMEOUT_SEC = 8;
+const WIDGET_TIMEOUT_SEC = 10;
+const APP_TIMEOUT_SEC = 30;
 const REFRESH_MINUTES = 30;
 const SOFT_STALE_MINUTES = 12;
 
@@ -272,24 +273,59 @@ function cacheAgeMinutes(snap) {
   return Number.isFinite(t) ? Math.max(0, (Date.now() - t) / 60000) : Infinity;
 }
 
-async function fetchSnapshot(forceServer) {
-  if (!isConfigured()) return { ok: false, error: 'NOT_CONFIGURED', snapshot: demoSnapshot() };
-  const req = new Request(getKey(KEYS.url));
+async function postBridge(payload, timeoutSec) {
+  const url = getKey(KEYS.url);
+  const req = new Request(url);
   req.method = 'POST';
-  req.timeoutInterval = REQUEST_TIMEOUT_SEC;
+  req.timeoutInterval = timeoutSec || WIDGET_TIMEOUT_SEC;
   req.headers = { 'Content-Type': 'application/json' };
-  req.body = JSON.stringify({ action: 'snapshot', world: 'all', force: Boolean(forceServer), token: getKey(KEYS.token) });
+  req.body = JSON.stringify(Object.assign({}, payload, { token: getKey(KEYS.token) }));
+
   const started = Date.now();
   try {
-    const data = await req.loadJSON();
+    const raw = await req.loadString();
     const ms = Date.now() - started;
-    if (!data || data.ok !== true) return { ok: false, error: (data && data.error) || 'BRIDGE_ERROR', ms };
-    data.fetchedAt = new Date().toISOString(); data.fetchMs = ms; data.demo = false;
-    writeCache(data);
-    return { ok: true, snapshot: data, ms, cached: Boolean(data.cached) };
+    const status = (req.response && req.response.statusCode) || 0;
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) {
+      return { ok: false, error: 'EMPTY_RESPONSE (HTTP ' + status + ')', ms, status };
+    }
+    if (/^<!doctype|^<html/i.test(trimmed)) {
+      return {
+        ok: false,
+        error: 'HTML_RESPONSE (HTTP ' + status + ') — Check Web App access is "Anyone" and URL ends in /exec',
+        ms,
+        status
+      };
+    }
+    let data = null;
+    try {
+      data = JSON.parse(trimmed);
+    } catch (parseErr) {
+      return { ok: false, error: 'INVALID_JSON (HTTP ' + status + '): ' + trimmed.slice(0, 60), ms, status };
+    }
+    if (!data || data.ok !== true) {
+      return { ok: false, error: (data && data.error) || ('BRIDGE_ERROR (HTTP ' + status + ')'), ms, status };
+    }
+    return { ok: true, data, ms, status };
   } catch (e) {
-    return { ok: false, error: 'NETWORK_TIMEOUT', ms: Date.now() - started };
+    const ms = Date.now() - started;
+    const msg = String((e && e.message) || e || 'Unknown error').slice(0, 120);
+    return { ok: false, error: 'REQUEST_ERROR (' + ms + 'ms): ' + msg, ms };
   }
+}
+
+async function fetchSnapshot(forceServer, opts) {
+  if (!isConfigured()) return { ok: false, error: 'NOT_CONFIGURED', snapshot: demoSnapshot() };
+  const timeoutSec = (opts && opts.timeoutSec) || (config.runsInWidget ? WIDGET_TIMEOUT_SEC : APP_TIMEOUT_SEC);
+  const res = await postBridge({ action: 'snapshot', world: 'all', force: Boolean(forceServer) }, timeoutSec);
+  if (!res.ok) return res;
+  const data = res.data;
+  data.fetchedAt = new Date().toISOString();
+  data.fetchMs = res.ms;
+  data.demo = false;
+  writeCache(data);
+  return { ok: true, snapshot: data, ms: res.ms, cached: Boolean(data.cached) };
 }
 
 async function loadSnapshotForWidget(force) {
@@ -1007,7 +1043,7 @@ async function showStudioMenu() {
     return;
   }
   if (idx === 4) { await notifySimple('Orbit · Next Up', formatBriefText((await loadSnapshotForWidget(false)).snapshot, priv)); return; }
-  if (idx === 5) { const r = await fetchSnapshot(true); await notifySimple(r.ok ? 'Refreshed' : 'Failed', r.ok ? ('Updated in ' + r.ms + 'ms.') : (r.error || 'Error')); return; }
+  if (idx === 5) { const r = await fetchSnapshot(true, { timeoutSec: APP_TIMEOUT_SEC }); await notifySimple(r.ok ? 'Refreshed' : 'Failed', r.ok ? ('Updated in ' + r.ms + 'ms.') : (r.error || 'Error')); return; }
   if (idx === 6) { await promptCredentials(); return; }
   if (idx === 7) { Keychain.set(KEYS.privateMode, priv ? 'false' : 'true'); await notifySimple('Privacy Mask Updated', priv ? 'Amounts visible.' : 'Amounts masked.'); return; }
   if (idx === 8) {
@@ -1015,7 +1051,11 @@ async function showStudioMenu() {
     await notifySimple('Orbit Diagnostics', [
       'Version: ' + SCHEMA_VERSION,
       'Configured: ' + (cfg ? 'Yes' : 'No (Demo)'),
-      'Cache age: ' + (c ? (Math.round(cacheAgeMinutes(c)) + ' min') : 'None')
+      'Cache age: ' + (c ? (Math.round(cacheAgeMinutes(c)) + ' min') : 'None'),
+      'Last fetch: ' + ((c && c.fetchMs) ? (c.fetchMs + 'ms') : 'N/A'),
+      'FINORA: ' + (c && c.finora ? (c.finora.ok ? ('OK · ' + c.finora.moodLabel) : c.finora.error) : 'N/A'),
+      'Growing: ' + (c && c.family ? (c.family.ok ? ('OK · ' + c.family.prepStatus) : c.family.error) : 'N/A'),
+      'YUTORI: ' + (c && c.yutori ? (c.yutori.ok ? ('OK · ' + c.yutori.completedToday + '/' + c.yutori.dailyGoal) : c.yutori.error) : 'N/A')
     ].join('\n'));
   }
 }
@@ -1034,15 +1074,32 @@ async function promptCredentials() {
   const url = a.textFieldValue(0).trim();
   const token = a.textFieldValue(1).trim();
   if (!/^https:\/\/script\.google\.com\//i.test(url) || token.length < 24) {
-    await notifySimple('Invalid Credentials', 'Enter a valid script.google.com URL and ORBIT_TOKEN.');
+    await notifySimple('Invalid Credentials', 'Enter a valid script.google.com URL and ORBIT_TOKEN (24+ chars).');
+    return;
+  }
+  if (/\/dev(\?|$)/i.test(url)) {
+    await notifySimple('Use /exec URL', 'You pasted a /dev test URL. Copy the Web App URL ending in /exec from Deploy → Manage deployments.');
     return;
   }
   Keychain.set(KEYS.url, url); Keychain.set(KEYS.token, token);
   Keychain.set(KEYS.finoraUrl, a.textFieldValue(2).trim());
   Keychain.set(KEYS.familyUrl, a.textFieldValue(3).trim());
   Keychain.set(KEYS.yutoriUrl, a.textFieldValue(4).trim());
-  const test = await fetchSnapshot(true);
-  await notifySimple(test.ok ? 'Connected!' : 'Saved (Test Failed)', test.ok ? ('Responded in ' + test.ms + 'ms.') : (test.error || 'Error'));
+
+  // Step 1: fast ping verifies URL, Web App access ("Anyone") & token immediately
+  const ping = await postBridge({ action: 'ping' }, 15);
+  if (!ping.ok) {
+    await notifySimple('Saved (Ping Failed)', ping.error || 'Could not reach Bridge.');
+    return;
+  }
+  // Step 2: load snapshot (uses warmCache if available, up to 30s on cold read)
+  const test = await fetchSnapshot(false, { timeoutSec: APP_TIMEOUT_SEC });
+  await notifySimple(
+    test.ok ? 'Connected!' : 'Saved (Snapshot Failed)',
+    test.ok
+      ? ('Ping ' + ping.ms + 'ms · Snapshot ' + test.ms + 'ms' + (test.cached ? ' (cached)' : '') + '.\nTip: Add a 15-min warmCache trigger for <600ms widgets.')
+      : ('Ping OK (' + ping.ms + 'ms), but snapshot failed:\n' + (test.error || 'Error'))
+  );
 }
 
 async function notifySimple(title, msg) { const a = new Alert(); a.title = title; a.message = msg; a.addAction('OK'); await a.presentAlert(); }
