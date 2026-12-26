@@ -18,7 +18,7 @@
  */
 
 const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V2';
-const ORBIT_CACHE_TTL_SEC = 600; // 10 minutes
+const ORBIT_CACHE_TTL_SEC = 2700; // 45 minutes (prevents misses between 15–30 min warmCache runs)
 const ORBIT_BRIEF_KEY = 'ORBIT_AI_BRIEF_V2';
 const ORBIT_MAX_ALERTS_DAY_KEY = 'ORBIT_ALERT_STAMP_V2';
 const ORBIT_SCHEMA_VERSION = '2.0';
