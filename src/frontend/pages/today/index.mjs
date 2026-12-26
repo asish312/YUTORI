@@ -2,7 +2,7 @@ import { livingContinuum } from '../../widgets/living-continuum/index.mjs';
 import { computeLivingSignals, horizonClock } from '../../widgets/living-horizon/index.mjs';
 import { dayBrief } from '../../widgets/day-brief/index.mjs';
 
-import { el, button } from '../../shared/ui/index.mjs';
+import { activityGlyph, glyph, paginate, el, button } from '../../shared/ui/index.mjs';
 import { formatValue, applicable, formatDay } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] @param {(initial?:string)=>void} [ask] */
 export function todayPage(
@@ -19,6 +19,54 @@ export function todayPage(
   ask = () => {}
 ) {
   const page = el('div', '', 'page today-grid');
+  // A local preference changes this view only. Opening a suggestion never writes.
+  if (priority === 'off') snapshot = { ...snapshot, guide: null };
+  const guide =
+    priority === 'commitments' &&
+    snapshot.day === snapshot.today &&
+    snapshot.tasksEnabled &&
+    snapshot.tasks.some((t) => t.status === 'OPEN' && (!t.date || t.date <= snapshot.day))
+      ? {
+          goal: '',
+          activity: '',
+          why: 'Your commitment preference',
+          action: 'Which open commitment can you move forward now?',
+          principles: [],
+          ai: false
+        }
+      : snapshot.guide;
+  snapshot = { ...snapshot, guide };
+  const dueTasks = snapshot.tasks
+    .filter((t) => t.status === 'OPEN' && (!t.date || t.date <= snapshot.day))
+    .sort(
+      (a, b) =>
+        (a.date || '9999').localeCompare(b.date || '9999') || a.priority.localeCompare(b.priority)
+    );
+  const openDue = dueTasks.length;
+  const linked = snapshot.activities.find((a) => a.id === guide?.activity);
+  const chooseTask = Boolean(!linked && !guide?.goal && snapshot.tasksEnabled && openDue);
+  function nextAction() {
+    const label = chooseTask
+      ? 'Choose a priority'
+      : linked?.type === 'TEXT'
+        ? 'Reflect'
+        : linked
+          ? 'Log activity'
+          : 'Capture';
+    const next = button(
+      label,
+      () => {
+        if (chooseTask) {
+          picking = true;
+          show('focus');
+        } else capture(linked?.id || '');
+      },
+      'primary'
+    );
+    if (linked) next.title = linked.name;
+    return next;
+  }
+
   page.addEventListener('open-desk', desk);
   const intro = el('header', '', 'day-heading');
   intro.append(
@@ -35,14 +83,15 @@ export function todayPage(
   const brief = dayBrief(snapshot, desk, capture, priority, explore, complete);
   const domains = el('details', '', 'realm-map panel');
   domains.append(el('summary', 'Life domains'));
-  for (const activity of snapshot.activities.filter((a) => applicable(a, snapshot.day))) {
+  const available = snapshot.activities.filter((a) => applicable(a, snapshot.day) || a.count > 0);
+  for (const activity of available) {
     const item = button(
       activity.name +
         ' · ' +
         (activity.value === null ? 'Log' : formatValue(activity.value, activity.unit)),
       () => capture(activity.id)
     );
-    item.disabled = readOnly;
+    item.disabled = readOnly || !applicable(activity, snapshot.day);
     domains.append(item);
   }
   const tray = el('div', '', 'review-tray');
@@ -52,11 +101,29 @@ export function todayPage(
 
   /** @type {Array<{id:string,label:string,accent?:boolean,panel:HTMLElement,onOpen?:()=>void}>} */
   const sections = [];
-  let activeId = '';
+  let activeId = '',
+    picking = false;
 
   /** @param {string} id */
   function selectSection(id) {
-    activeId = activeId === id ? '' : id;
+    activeId = id;
+    const choosing = id === 'focus' && choices.childElementCount > 0 && picking;
+    overview.classList.toggle('choosing', choosing);
+    review.classList.toggle('single-step', choosing || id === 'brief');
+    if (choosing) {
+      choices.querySelector('.priority-current')?.setAttribute('hidden', '');
+      choices.querySelector('.priority-list')?.removeAttribute('hidden');
+    }
+    if (title)
+      title.textContent = choosing
+        ? 'Choose a priority'
+        : id === 'brief'
+          ? 'Why this step?'
+          : 'Daily review';
+    picking = false;
+    opening.hidden = true;
+    opening.firstElementChild?.setAttribute('data-paused', '');
+    review.hidden = false;
     for (const s of sections) {
       const show = s.id === activeId;
       s.panel.hidden = !show;
@@ -79,13 +146,14 @@ export function todayPage(
     domains.scrollIntoView({ block: 'start' });
     domains.querySelector('button')?.focus({ preventScroll: true });
   });
+  paginate(domains, ':scope > button', 6, 'Activities');
   domains.append(button('Open Life Patterns', explore));
   const opening = el('div', '', 'opening');
 
   opening.append(
     livingContinuum(
       snapshot,
-      computeLivingSignals(snapshot),
+      computeLivingSignals({ ...snapshot, activities: available }),
       horizonClock(new Date(), location),
       capture,
       desk,
@@ -96,36 +164,101 @@ export function todayPage(
   const summary = brief.querySelector('.brief-evidence');
   const review = el('div', '', 'review');
   review.tabIndex = -1;
-  const stage = opening.querySelector('.lotus-actions');
-  if (stage) {
-    if (title) title.textContent = 'Daily review';
-    review.setAttribute('role', 'region');
-    review.setAttribute('aria-label', 'Daily review');
-    stage.append(
-      button(
-        'Review day ↓',
-        () => {
-          review.focus({ preventScroll: true });
-          const quiet =
-            document.documentElement.dataset.motion === 'false' ||
-            matchMedia('(prefers-reduced-motion:reduce)').matches;
-          review.scrollIntoView({ block: 'start', behavior: quiet ? 'instant' : 'smooth' });
-        },
-        'continuum-review'
-      )
-    );
+  review.hidden = true;
+  review.setAttribute('role', 'region');
+  review.setAttribute('aria-label', 'Daily review');
+  if (title) title.textContent = 'Daily review';
+  let origin = /** @type {HTMLElement|null} */ (null);
+  function leave() {
+    activeId = '';
+    review.hidden = true;
+    opening.hidden = false;
+    opening.firstElementChild?.removeAttribute('data-paused');
+    for (const pill of Array.from(tray.querySelectorAll('button')))
+      pill.setAttribute('aria-selected', 'false');
+    window.scrollTo(0, 0);
+    const target = origin?.isConnected ? origin : opening.querySelector('.lotus-heart');
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
   }
-  const guide = snapshot.guide;
-  page.addEventListener('open-insight', () => {
-    const id = guide ? 'brief' : 'observations';
-    if (activeId !== id) selectSection(id);
+  const exit = button('← Today', leave, 'review-back');
+  intro.prepend(exit);
+  const more = button(
+    'Review day',
+    () => {
+      selectSection('observations');
+      review.focus({ preventScroll: true });
+    },
+    'review-more'
+  );
+  intro.append(more);
+  /** @param {string} id */
+  function show(id) {
+    origin =
+      document.activeElement instanceof HTMLElement && opening.contains(document.activeElement)
+        ? document.activeElement
+        : null;
+    selectSection(id);
+    window.scrollTo(0, 0);
     review.focus({ preventScroll: true });
-    review.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  review.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !(event.target instanceof HTMLSelectElement)
+    ) {
+      event.stopPropagation();
+      leave();
+    }
   });
-  const openDue = snapshot.tasks.filter((t) => t.status === 'OPEN').length;
+  opening
+    .querySelector('.lotus-actions')
+    ?.append(button('Review day', () => show('observations'), 'continuum-review'));
+  page.addEventListener('review-count', () => show('domains'));
+  page.addEventListener('return-home', leave);
+  page.addEventListener('open-insight', () => show(guide ? 'brief' : 'observations'));
+  if (guide && !readOnly) {
+    const next = nextAction();
+    next.classList.add('home-next');
+    opening.querySelector('.lotus-actions')?.prepend(next);
+  }
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus · ' + openDue + ' open'), brief);
   if (summary) overview.append(summary);
+  const choices = el('div', '', 'commitment-picker');
+  const options = dueTasks;
+  if (options.length && snapshot.tasksEnabled && !readOnly && snapshot.day === snapshot.today) {
+    const choose = el('div', '', 'priority-list');
+    const current = el('div', '', 'priority-current');
+    for (const t of options) {
+      const pick = button(
+        t.title,
+        () => {
+          choose.hidden = true;
+          current.hidden = false;
+          const done = button('Mark completed', () => complete(t.id, t.revision), 'primary');
+          const change = button('Choose another', () => {
+            current.hidden = true;
+            choose.hidden = false;
+            pick.focus();
+          });
+          current.replaceChildren(
+            el('h2', t.title),
+            el('p', 'Give this your attention. Return when you’re ready.', 'sub'),
+            done,
+            change
+          );
+          change.focus();
+        },
+        'priority-option'
+      );
+      choose.append(pick);
+    }
+    paginate(choose, '.priority-option', 4, 'Priorities');
+    current.hidden = true;
+    choices.append(choose, current);
+    overview.append(choices);
+  }
 
   const memories = el('details', '', 'panel daily-detail canopy-path');
   const textEvents = snapshot.events.filter(
@@ -140,15 +273,63 @@ export function todayPage(
     )
   );
   for (const event of textEvents) memories.append(el('p', String(event.value)));
+  paginate(memories, ':scope > p', 3, 'Reflections');
   memories.append(button('Open Journal', journal));
 
   review.append(intro, tray, stageHost);
 
   const card = el('details', '', 'panel daily-detail practice');
   if (guide) {
-    card.append(el('summary', (guide.ai ? '✦' : 'Daily read') + ' · ' + guide.why));
+    const source =
+      snapshot.mode === 'demo' ? 'Demo guidance' : guide.ai ? 'Gemini' : 'Local guidance';
+    const why = el('summary', source, 'guide-source');
+    why.addEventListener('click', (event) => event.preventDefault());
+    why.tabIndex = -1;
+    card.append(why);
     if (guide.goal) card.append(el('h2', guide.goal));
-    card.append(el('p', guide.action));
+    const line = el('p', '', 'guide-action');
+    const replay = button('Replay', () => play(true), 'replay-guide');
+    const full = guide.action;
+    const chars = Array.from(full);
+    let run = 0;
+    function play(force = false) {
+      const id = ++run;
+      const still =
+        document.documentElement.dataset.motion === 'false' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
+      replay.hidden = still;
+      if (still || (!force && run > 1)) {
+        line.textContent = full;
+        return;
+      }
+      const spoken = el('span', full, 'guide-spoken');
+      const typed = el('span', '', 'guide-visible'),
+        pending = el('span', '', 'guide-pending');
+      typed.setAttribute('aria-hidden', 'true');
+      pending.setAttribute('aria-hidden', 'true');
+      line.replaceChildren(spoken, typed, pending);
+      const start = performance.now();
+      function tick() {
+        if (id !== run) return;
+        const n = Math.min(
+          chars.length,
+          1 + Math.floor((performance.now() - start) / Math.min(36, 5600 / chars.length))
+        );
+        if (n >= chars.length || !line.isConnected || !card.open || review.hidden) {
+          line.textContent = full;
+          return;
+        }
+        typed.textContent = chars.slice(0, n).join('');
+        pending.textContent = chars.slice(n).join('');
+        window.setTimeout(tick, 34);
+      }
+      requestAnimationFrame(tick);
+    }
+    card.append(line, el('p', guide.why, 'guide-evidence'));
+    if (snapshot.mode === 'live' && !guide.ai && !guide.goal)
+      card.append(
+        el('small', 'For personal guidance, activate a goal in Personal_Guide.', 'guide-note')
+      );
     // Live signals strip grounded directly in Health_Daily_Metrics & Digital_Discipline
     const signalsStrip = el('div', '', 'ai-signals');
     if (snapshot.digitalSummary) {
@@ -183,6 +364,7 @@ export function todayPage(
     }
     if (signalsStrip.childElementCount) card.append(signalsStrip);
     const aiActions = el('div', '', 'ai-brief-actions');
+    if (!readOnly) aiActions.append(nextAction());
     if (snapshot.ai && !readOnly) {
       const askBtn = button('Ask AI', () => ask(''), 'ai-ask-btn');
       askBtn.setAttribute('aria-label', 'Ask AI');
@@ -190,9 +372,16 @@ export function todayPage(
       aiActions.append(askBtn);
     }
     aiActions.append(button('Compare days', explore, 'ai-ask-btn'));
+    aiActions.append(replay);
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: 'Insight', accent: true, panel: card });
+    sections.push({
+      id: 'brief',
+      label: 'Insight',
+      accent: true,
+      panel: card,
+      onOpen: () => play()
+    });
   }
   // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
   if (snapshot.healthArc || snapshot.digitalSummary) {
@@ -269,8 +458,12 @@ export function todayPage(
     (a) => a.quick && (applicable(a, snapshot.day) || a.count > 0)
   )) {
     const item = button('', () => capture(a.id), 'metric');
+    const icon = activityGlyph(a.name, a.type);
+    item.dataset.glyph = icon;
+    const heading = el('span', '', 'activity-heading');
+    heading.append(glyph(icon), el('span', a.name, 'metric-label'), glyph('plus'));
     item.append(
-      el('span', a.name, 'metric-label'),
+      heading,
       el('strong', formatValue(a.value, a.unit)),
       el(
         'small',
@@ -284,6 +477,7 @@ export function todayPage(
     grid.append(item);
   }
   if (!grid.childElementCount) grid.append(el('p', 'No configured quick activities.'));
+  paginate(grid, '.metric', innerWidth <= 365 ? 2 : innerWidth < 600 ? 4 : 6, 'Observations');
   section.append(grid);
   stageHost.append(section);
   sections.push({
@@ -323,7 +517,7 @@ export function todayPage(
     'Back to scene',
     () => {
       if (returnToSource) return returnToSource();
-      history.open = false;
+      leave();
       opening.scrollIntoView({ block: 'start' });
       const target = page.querySelector(
         '.light-lens:not([hidden]) .inspect-sources,.branch-tip[data-slot="2"]:not([hidden])'
@@ -358,7 +552,7 @@ export function todayPage(
       domainOption.selected = true;
     }
     renderEvents();
-    selectSection('records');
+    show('records');
     history.scrollIntoView({ block: 'start' });
     // Bring the closed summary into view before revealing its contents on touch.
     requestAnimationFrame(() => {
@@ -388,6 +582,7 @@ export function todayPage(
       row.append(details, action);
       list.append(row);
     }
+    paginate(list, '.record', 4, 'Recent records');
     if (!events.length)
       list.append(el('p', 'No matches in the available records for this date.', 'sub'));
   }
@@ -408,7 +603,8 @@ export function todayPage(
   weekSlot.append(el('summary', 'Past 7 days'));
   weekSlot.hidden = true;
   stageHost.append(weekSlot);
-  sections.push({ id: 'week', label: 'Week · 7d', panel: weekSlot });
+  if (snapshot.day <= snapshot.today && snapshot.activities.some((a) => a.type === 'NUMBER'))
+    sections.push({ id: 'week', label: 'Week · 7d', panel: weekSlot });
 
   for (const s of sections) {
     s.panel.hidden = true;
@@ -444,14 +640,7 @@ export function week(snapshot, client, open, plan, explore) {
     picker.append(option);
   }
   const timeline = el('div', '', 'week-line');
-  stage.append(
-    el('span', 'Scroll through the past week', 'eyebrow'),
-    picker,
-    date,
-    value,
-    timeline,
-    description
-  );
+  stage.append(el('span', 'Select a day', 'eyebrow'), picker, date, value, timeline, description);
   const action = button(
     'Plan a next step',
     () => {
@@ -462,11 +651,9 @@ export function week(snapshot, client, open, plan, explore) {
   );
   action.hidden = !snapshot.tasksEnabled || !snapshot.writesEnabled;
   const back = button(
-    '↑ Back to the day',
+    'Back to Today',
     () => {
-      window.scrollTo(0, 0);
-      const target = document.querySelector('.explore');
-      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+      track.dispatchEvent(new CustomEvent('return-home', { bubbles: true }));
     },
     'return-day'
   );
@@ -481,10 +668,10 @@ export function week(snapshot, client, open, plan, explore) {
   const scene = el('div', '', 'week-sky');
   stage.prepend(scene);
   let revision = 0;
-  let sync = () => {};
+
   async function load() {
     const id = ++revision;
-    sync = () => {};
+
     timeline.replaceChildren();
     date.textContent = 'Reading history…';
     value.textContent = '';
@@ -536,19 +723,8 @@ export function week(snapshot, client, open, plan, explore) {
       } else
         description.textContent +=
           'Select a day to revisit it. Week comparisons need four recorded days in each week.';
-      let last = -1;
-      sync = () => {
-        const fraction = Math.min(
-          1,
-          Math.max(
-            0,
-            -track.getBoundingClientRect().top / Math.max(1, track.offsetHeight - innerHeight)
-          )
-        );
-        stage.style.setProperty('--flight', String(fraction));
-        const index = Math.round(fraction * (points.length - 1));
-        if (last === index) return;
-        last = index;
+      {
+        const index = 0;
         const p = points[index];
         stage.style.setProperty('--depth', String(index));
         stage.style.setProperty(
@@ -561,37 +737,23 @@ export function week(snapshot, client, open, plan, explore) {
         value.textContent =
           !p || p.value === null ? 'Not recorded' : formatValue(p.value, data.unit);
         bars.forEach((bar, i) => bar.setAttribute('aria-current', String(i === index)));
-      };
-      sync();
+      }
     } catch {
       if (id === revision) date.textContent = 'History unavailable. Try another activity.';
     }
   }
   picker.addEventListener('change', load);
-  let frame = 0;
-  const scroll = () => {
-    if (!frame)
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        sync();
-      });
-  };
-  window.addEventListener('resize', scroll);
   const watch = new IntersectionObserver((entries) => {
     if (entries[0].isIntersecting) {
-      if (!revision) void load();
-      window.addEventListener('scroll', scroll, { passive: true });
-      sync();
-    } else window.removeEventListener('scroll', scroll);
+      watch.disconnect();
+      void load();
+    }
   });
   watch.observe(track);
   const cleanup = new MutationObserver(() => {
     if (track.isConnected) return;
-    cancelAnimationFrame(frame);
-    window.removeEventListener('resize', scroll);
     watch.disconnect();
     cleanup.disconnect();
-    window.removeEventListener('scroll', scroll);
   });
   cleanup.observe(document.body, { childList: true, subtree: true });
   return track;

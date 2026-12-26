@@ -1,3 +1,4 @@
+import { reflectLake, shoreline } from './lake.mjs';
 import { scatter, disc, halo } from './first-light.mjs';
 
 /** @typedef {import('../living-horizon/signals.mjs').LivingSignals} LivingSignals */
@@ -397,6 +398,36 @@ export function landscape(
   const lotusX = w * 0.5;
   const lotusY = h * 0.49 - depth * h * 0.08;
   const lotusSize = Math.min(w * 0.3, h * 0.166, 190);
+  const phase = prefs.sky === 'cinematic' ? 'dusk' : _sky.phase;
+  const warm = phase === 'dusk' || phase === 'dawn',
+    night = phase === 'night';
+  const line = h * 0.71,
+    lightX = w * (phase === 'dusk' ? 0.75 : phase === 'dawn' ? 0.24 : 0.52);
+  const band = c.createLinearGradient(0, 0, 0, line);
+  band.addColorStop(0, night ? '#04071700' : warm ? '#241d5426' : '#1869a346');
+  band.addColorStop(0.6, night ? '#11324929' : warm ? '#58346b52' : '#27619261');
+  band.addColorStop(0.94, night ? '#13426970' : warm ? '#c767578a' : '#499fbd91');
+  band.addColorStop(1, night ? '#538ab67a' : warm ? '#ffb068c9' : '#9fc9ddc4');
+  c.fillStyle = band;
+  c.fillRect(0, 0, w, line);
+  halo(c, lightX, line, w * 0.45, h * 0.16, warm ? '#ff956790' : '#80d6ff50');
+  if (prefs.mandala !== 'false') {
+    c.save();
+    c.translate(lotusX, lotusY);
+    c.rotate(flow * 0.028);
+    c.strokeStyle = 'rgba(255,214,158,.26)';
+    c.lineWidth = 0.7;
+    for (let i = 0; i < 16; i++) {
+      c.rotate(TAU / 16);
+      c.beginPath();
+      c.moveTo(0, -lotusSize * 0.84);
+      c.quadraticCurveTo(lotusSize * 0.31, -lotusSize * 1.02, 0, -lotusSize * 1.23);
+      c.quadraticCurveTo(-lotusSize * 0.31, -lotusSize * 1.02, 0, -lotusSize * 0.84);
+      c.stroke();
+      disc(c, 0, -lotusSize * 1.25, 1.05, '#ffdb9aa1');
+    }
+    c.restore();
+  }
   if (dust) {
     drawStarfield(c, w, h, flow, cam, dust);
     pollen(c, w, h, lotusY, flow, dust, signals.coverage.ratio);
@@ -405,17 +436,57 @@ export function landscape(
   drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
   drawRealDayArc(c, lotusX, lotusY, lotusSize * 1.24, healthArc);
 
-  // Subtle bioluminescent energy ripples wherever user taps/touches the sanctuary
+  shoreline(c, w, h, line, phase);
+  reflectLake(
+    c,
+    w,
+    h,
+    line,
+    prefs.water === 'false' ? 0 : time,
+    phase,
+    lightX,
+    prefs.water === 'false' ? [] : ripples
+  );
+  // Short glints stay sharp over the lower-resolution reflected sky.
+  c.save();
+  const waveTime = prefs.water === 'false' ? 0 : time;
+  c.fillStyle = warm ? '#ffdb9c' : '#a1e5ff';
+  for (let i = 0; i < (w < 600 ? 270 : 630); i++) {
+    const z = scatter(i * 6.7) ** 1.55;
+    const sx = w * scatter(i * 1.5) + 5 * Math.sin(waveTime + i);
+    const sy = line + 2 + (h - line) * z + 1.7 * Math.sin(waveTime * 1.35 + z * 60);
+    const shine = Math.exp(-Math.abs(sx - lightX) / (18 + z * w * 0.13));
+    const glint = 0.5 + 0.5 * Math.sin(waveTime * 1.8 + i + sx * 0.043 + z * 52);
+    c.globalAlpha = (0.12 + 0.78 * shine) * glint * glint * (1 - z * 0.8);
+    c.fillRect(sx, sy, (3 + z * 18) * (0.5 + glint), 0.62 + z * 0.55);
+  }
+  c.restore();
+  // Light spray follows ballistic arcs at the point of contact.
+
   for (let i = ripples.length - 1; i >= 0; i--) {
     const rp = ripples[i];
     const age = time - rp.born;
-    if (age < 0 || age > 2.0) continue;
+    if (age < 0 || age > 2.0 || prefs.water === 'false') continue;
+    if (dust && rp.y >= line && age < 0.8) {
+      for (let n = 0; n < 16; n++) {
+        const lift = 42 + scatter(n) * 87,
+          y = age * (175 * age - lift);
+        if (y < 0)
+          disc(
+            c,
+            rp.x + (scatter(n * 2.3) - 0.5) * 120 * age,
+            rp.y + y,
+            0.55 + scatter(n) * 0.9,
+            '#bce8ffaf'
+          );
+      }
+    }
     const p = age / 2.0;
     const rr = 4 + age * 64;
     c.strokeStyle = 'rgba(130, 218, 255, ' + (1 - p) * 0.34 + ')';
     c.lineWidth = Math.max(0.5, 1.3 - p * 0.8);
     c.beginPath();
-    c.arc(rp.x, rp.y, rr, 0, TAU);
+    c.ellipse(rp.x, rp.y, rr, rp.y >= line ? rr * 0.21 : rr, 0, 0, TAU);
     c.stroke();
   }
 

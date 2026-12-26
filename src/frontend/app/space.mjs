@@ -1,3 +1,4 @@
+import { mountGrove } from './grove.mjs';
 import { flight } from '../shared/flight/index.mjs';
 import { skyDome } from './firmament.mjs';
 import { heavens, random } from './celestial.mjs';
@@ -122,6 +123,8 @@ export function space() {
     depth = 0;
   const start = performance.now();
   let journalStart = 0;
+  /** @type {ReturnType<typeof mountGrove>|undefined} */
+  let scene3d;
   function refresh() {
     if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
   }
@@ -208,9 +211,21 @@ export function space() {
     }
     if (route === 'journal') {
       if (!journalStart) journalStart = time;
-      canopy.paint(still ? 0 : (time - journalStart) / 1000, data, clock);
+      const seconds =
+        still || prefs.organic === 'false' || !particles ? 0 : (time - journalStart) / 1000;
+      if (scene3d === undefined) {
+        try {
+          scene3d = mountGrove(grove);
+        } catch (error) {
+          console.warn('3D grove unavailable', error);
+          scene3d = null;
+        }
+      }
+      if (!scene3d?.(seconds, data?.branches || 0, seconds ? x : 0, economy)) {
+        canopy.paint(seconds, data, clock);
+      }
       ctx.clearRect(0, 0, w, h);
-      if (!still) refresh();
+      if (!still && prefs.organic !== 'false' && particles) refresh();
       return;
     }
     if (route === 'settings') {

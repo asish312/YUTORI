@@ -70,15 +70,20 @@ function cinematicEntry(button, dialog, still, finish) {
     disc(ctx, 12, 12, 1.6, '#fff4da');
     return tile;
   });
-  let age = 0,
+  const duration = flightDuration;
+const title=document.createElement('span'), counter=document.createElement('small');
+title.textContent='Enter YUTORI';
+counter.setAttribute('aria-hidden','true');
+button.replaceChildren(title,counter);
+let age = 0,
     shownSec = -1,
     active = false;
   function updateLabel() {
-    const sec = Math.max(0, Math.ceil(30 - age));
+    const sec = Math.max(0, Math.ceil(duration - age));
     if (sec !== shownSec) {
       shownSec = sec;
-      button.style.setProperty('--p', Math.min(1, age / 30).toFixed(4));
-      button.textContent = sec > 0 ? 'Enter YUTORI · ' + sec + 's' : 'Enter YUTORI';
+      button.style.setProperty('--p', Math.min(1, age / duration).toFixed(4));
+      counter.textContent = sec > 0 ? sec + 's' : '';
     }
   }
   function start() {
@@ -90,9 +95,9 @@ function cinematicEntry(button, dialog, still, finish) {
     dialog.setAttribute('data-diving', '');
     for (const node of controls) node.inert = true;
     button.hidden = false;
-    button.title = 'Enter YUTORI now · Esc to skip · Tap any planet to switch';
+    button.title = 'Enter YUTORI now · Esc to skip';
     // Update smooth progress sweep every frame for the corner Enter pill.
-    button.style.setProperty('--p', Math.min(1, age / 30).toFixed(4));
+    button.style.setProperty('--p', Math.min(1, age / duration).toFixed(4));
     updateLabel();
     button.onclick = finish;
     refresh();
@@ -111,17 +116,18 @@ function cinematicEntry(button, dialog, still, finish) {
   function advance(dt) {
     if (!active) return false;
     age += dt;
-    if (still() || age >= 30) {
+    if (still() || age >= duration) {
       finish();
       return true;
     }
     // Update smooth progress sweep every frame for the corner Enter pill.
-    button.style.setProperty('--p', Math.min(1, age / 30).toFixed(4));
+    button.style.setProperty('--p', Math.min(1, age / duration).toFixed(4));
     updateLabel();
-    if (age >= 26.7) {
-      document.body.style.setProperty('--entry-copy', String(ease((age - 29.48) / 0.52)));
+    const sceneAge=age*30/duration;
+    if (sceneAge >= 26.7) {
+      document.body.style.setProperty('--entry-copy', String(ease((sceneAge - 29.48) / 0.52)));
       revealToday();
-      dialog.style.opacity = String(1 - ease((age - 27) / 2.45));
+      dialog.style.opacity = String(1 - ease((sceneAge - 27) / 2.45));
     }
     return false;
   }
@@ -136,7 +142,7 @@ function cinematicEntry(button, dialog, still, finish) {
     c.setTransform(q, 0, 0, q, 0, 0);
     c.clearRect(0, 0, w, h);
     const u = model.u,
-      t = (age * 25) / 28;
+      t = (age * 30 * 25) / (duration * 28);
     const bloom = ease((t - 3) / 11),
       fall = ease((t - 14) / 10),
       end = ease((t - 21) / 4);
@@ -183,6 +189,26 @@ function cinematicEntry(button, dialog, still, finish) {
         p.button.style.setProperty('--d', 2 * p.r + 'px');
         p.button.style.opacity = String((1 - ease((raw - 0.72) / 0.28)) * overlapFade);
       }
+    }
+    if (opening.mandala!==false && t<17) {
+      const sun=model.bodies[0];
+      c.save();
+      c.translate(sun.x,sun.y);
+      c.rotate(t*.034);
+      c.scale(sun.r,sun.r);
+      c.globalAlpha=(.39+.09*sin(t*1.5))*(1-ease((t-11)/6));
+      c.strokeStyle='#ffdfac';
+      c.lineWidth=.85/sun.r;
+      for(let i=0;i<16;i++){
+        c.rotate(TAU/16);
+        c.beginPath();
+        c.moveTo(1.03,0);
+        c.bezierCurveTo(1.26,-.27,1.58,-.21,1.84,0);
+        c.bezierCurveTo(1.58,.21,1.26,.27,1.03,0);
+        c.stroke();
+        disc(c,1.93,0,.018,'#ffe9b0');
+      }
+      c.beginPath();c.arc(0,0,1.56,0,TAU);c.stroke();c.restore();
     }
     c.save();
     c.translate(x, y);

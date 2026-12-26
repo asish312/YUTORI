@@ -1,4 +1,5 @@
 import { horizonClock } from '../widgets/living-horizon/index.mjs';
+import { guideRequest } from '../shared/transport/index.mjs';
 import { space } from './space.mjs';
 import { createClient } from '../shared/api/index.mjs';
 import { normalizePreferences } from '../shared/preferences/index.mjs';
@@ -67,12 +68,13 @@ export function mount(transport, launchView = async () => '') {
   emblem.append(glyph('orbit'));
   identity.append(mode);
   brand.append(emblem, identity);
-  const universe = () => {
+  const universe = (/** @type {MouseEvent} */ event) => {
+    event.stopPropagation();
     const open = () => document.dispatchEvent(new Event('universeopen'));
     const quiet =
       document.documentElement.dataset.motion === 'false' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!quiet) {
+    if (!quiet && prefs.warp) {
       document.documentElement.setAttribute('data-warping', 'out');
       window.setTimeout(() => {
         open();
@@ -108,6 +110,8 @@ export function mount(transport, launchView = async () => '') {
     root.dataset.particles = prefs.particles;
     root.dataset.quality = prefs.quality;
     root.dataset.water = String(prefs.water);
+    root.dataset.wings = prefs.wings.join(',');
+    root.dataset.mandala = String(prefs.mandala);
     root.dataset.organic = String(prefs.organic);
     updateWorld.setSky(now);
     document.dispatchEvent(new CustomEvent('skytime', { detail: now }));
@@ -181,6 +185,100 @@ export function mount(transport, launchView = async () => '') {
   });
   nav.id = 'primary-navigation';
   nav.hidden = false;
+  const help = button('', () => {
+    const s = snapshot();
+    if (!s || mutating) return;
+    const page = route;
+    const panel = el('div', '', 'context-guide');
+    const past = s.day !== s.today;
+    const tasks = s.tasks
+      .filter((t) => t.status === 'OPEN' && (!t.date || t.date <= s.day))
+      .sort(
+        (a, b) =>
+          (a.date || '9999').localeCompare(b.date || '9999') || a.priority.localeCompare(b.priority)
+      );
+    const notes = s.activities.find((a) => a.type === 'TEXT');
+    const logged = s.activities.filter((a) => a.count > 0);
+    const metric =
+      s.activities.find((a) => a.id === selectedMetric) || logged.find((a) => a.type === 'NUMBER');
+    let prompt = s.guide?.action || 'Start with one observation you can verify.';
+    let label = 'Review today',
+      run = () => navigate('today');
+    if (page === 'life') {
+      prompt = tasks.length
+        ? tasks.length +
+          ' open for this day or earlier. Start with “' +
+          tasks[0].title +
+          '”. What would count as finished?'
+        : 'No pending work for this date. Leave a little room in the day.';
+      label = 'Reflect';
+      run = () => navigate('journal');
+    } else if (page === 'journal') {
+      prompt = logged.length
+        ? 'What made ' + logged[0].name + ' easier or harder today?'
+        : 'What would you like to remember about this day?';
+      if (notes && s.writesEnabled && s.day <= s.today) {
+        label = 'Write a reflection';
+        run = () => capture(notes.id);
+      }
+    } else if (page === 'rhythm') {
+      prompt = metric
+        ? 'Compare ' +
+          metric.name +
+          ' on days you actually recorded it. A blank day is unknown, not zero.'
+        : 'Choose a measure with at least two recorded days before comparing it.';
+      label = 'Keep a note';
+      run = () => navigate('journal');
+    } else if (page === 'journey') {
+      prompt = logged.length
+        ? 'You have records for ' + logged.length + ' activities. Compare a day that felt easier.'
+        : 'Start with something that already happened. One observation is enough.';
+      label = logged.length ? 'See patterns' : 'Go to Today';
+      run = () => navigate(logged.length ? 'rhythm' : 'today');
+    } else if (s.writesEnabled && s.day <= s.today) {
+      const id = s.guide?.activity;
+      if (!id && tasks.length && s.tasksEnabled) {
+        label = 'Choose a commitment';
+        run = () => navigate('life');
+      } else {
+        label = id ? 'Open suggestion' : 'Capture';
+        run = () => capture(id || '');
+      }
+    }
+    panel.append(
+      el('small', page === 'today' && s.guide?.ai ? 'Gemini' : 'Local guidance', 'eyebrow'),
+      el('p', prompt),
+      button(
+        label,
+        () => {
+          sheet.close();
+          run();
+        },
+        'primary'
+      )
+    );
+    if (!past && s.mode === 'live' && s.writesEnabled) {
+      const answer = el('p', '', 'sub');
+      answer.setAttribute('role', 'status');
+      const ask = button('Another perspective · Gemini', async () => {
+        ask.disabled = true;
+        answer.textContent = 'Looking at counts only…';
+        const text = await guideRequest(page);
+        answer.textContent =
+          text ||
+          'Local guidance is still available. Gemini needs consent, configuration and remaining quota.';
+        ask.disabled = false;
+      });
+      panel.append(
+        ask,
+        el('small', 'Uses permitted activity counts and due totals. No notes or titles.', 'sub'),
+        answer
+      );
+    }
+    sheet.open('Guide · ' + (routes.find((r) => r.id === page)?.label || 'Today'), panel);
+  });
+  iconButton(help, 'Guide for this page', 'weave');
+  help.classList.add('context-star');
   const worlds = el('button', '', 'icon-action');
   worlds.dataset.worlds = '';
   worlds.append(glyph('orbit'));
@@ -188,7 +286,7 @@ export function mount(transport, launchView = async () => '') {
   worlds.setAttribute('aria-haspopup', 'dialog');
   worlds.title = 'Return to the universe';
   worlds.onclick = universe;
-  actions.append(clock, find, worlds, sidebar);
+  actions.append(clock, find, help, worlds, sidebar);
   top.append(brand, actions);
   const scopebar = el('div', '', 'scopebar'),
     dateCaption = el('div', '', 'scope-label'),
@@ -299,6 +397,15 @@ export function mount(transport, launchView = async () => '') {
   }
   /** @param {string} id @param {string} [activity] @param {boolean} [fromHistory] */
   function navigate(id, activity, fromHistory = false) {
+    if (
+      id === 'today' &&
+      route === 'today' &&
+      !mutating &&
+      main.querySelector('.opening[hidden]')
+    ) {
+      main.querySelector('.today-grid')?.dispatchEvent(new CustomEvent('return-home'));
+      return;
+    }
     if (activity) selectedMetric = activity;
     if (mutating || !routes.some((r) => r.id === id)) return;
     const fromIdx = routes.findIndex((r) => r.id === route);
@@ -367,7 +474,10 @@ export function mount(transport, launchView = async () => '') {
     try {
       await write();
       sheet.busy(false);
-      if (closeOnSuccess) sheet.close();
+      if (closeOnSuccess) {
+        sheet.close();
+        feedback.textContent = 'Saved · updating view…';
+      }
       const fresh = await store.load(store.get().requestedDay);
       feedback.textContent = fresh
         ? closeOnSuccess
@@ -421,6 +531,8 @@ export function mount(transport, launchView = async () => '') {
               draft.date === s.day &&
               snapshot()?.events.some((e) => e.id === savedId && e.activity === a.id)
             ) {
+              if (a.type === 'TEXT')
+                document.documentElement.dataset.reflectionPulse = String(performance.now());
               document.documentElement.dataset.bloomDomain = a.dimension.trim();
               document.documentElement.dataset.bloom = String(performance.now());
             }
@@ -627,6 +739,8 @@ export function mount(transport, launchView = async () => '') {
     dates.disabled = !ready;
     scope.disabled = !ready;
     find.disabled = !ready;
+    help.disabled = !ready;
+    help.hidden = route === 'settings' || prefs.priority === 'off';
     refresh.disabled = mutating;
     fab.hidden =
       !ready ||
@@ -660,6 +774,12 @@ export function mount(transport, launchView = async () => '') {
         );
       }
       main.replaceChildren(panel);
+      return;
+    }
+    // Keep the mounted scene during writes and receipt refresh. Rebuild once on completion.
+    if (mutating && main.firstElementChild) {
+      main.inert = true;
+      main.setAttribute('aria-busy', 'true');
       return;
     }
     updateWorld(s);

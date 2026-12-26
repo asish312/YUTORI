@@ -197,8 +197,12 @@ function personalAdvice_(c, signals, rules) {
     });
     if (prior) return prior.context === text ? prior.action : '';
     const instruction =
-      'You are YUTORI, a calm, sharp personal coach for an adult. You receive only redacted deterministic counts (days logged, momentum delta, open commitments, digital worth counts, sleep duration). Return JSON {"action":"concise 2-part insight (45 words max): (1) sharp read of today\'s momentum & hidden correlation/blind spot, (2) one high-leverage stretch action for the hours left today"}. Cite only the provided numbers—never invent goals, activity names, family facts, or diagnoses. No guilt or medical/financial advice. If familyMemoryToday is true invite mindful reconnection. Principles: ' +
-      JSON.stringify(rules);
+      String(
+        c.cfg.DAILY_GUIDANCE_PROMPT ||
+          'Give one practical, optional next step suitable for the time left today.'
+      ).slice(0, 650) +
+      '\nReturn only JSON {"action":"one sentence, up to 28 words"}. Use only supplied counts. No inference of causes, diagnoses, invented facts or guilt. No medical or financial advice. Principle: ' +
+      (rules.find(([code]) => code === signals.principle)?.[1] || '');
     const answer = requestGuidanceJson_(c, props, model, key, instruction, text);
     if (typeof answer.action !== 'string' || !answer.action.trim() || answer.action.length > 420)
       return '';
@@ -207,6 +211,73 @@ function personalAdvice_(c, signals, rules) {
       JSON.stringify({ day: c.today, context: text, action: answer.action })
     );
     return answer.action;
+  } catch (_) {
+    return '';
+  }
+}
+
+// On demand only. Derive the summary on the server. The client cannot supply a prompt or records.
+function guidePerspective(page) {
+  const angles = {
+    today: 'What could wait today?',
+    life: 'Reduce the scope of one commitment.',
+    journey: 'Suggest a small next step between recording and reflection.',
+    rhythm: 'What observation would help test a pattern without assuming causation?',
+    journal: 'Offer one question that could reveal what made something easier.'
+  };
+  if (typeof page !== 'string' || !Object.prototype.hasOwnProperty.call(angles, page)) return '';
+  const props = owner_();
+  if (props.getProperty('DAILY_GUIDANCE_CONSENT') !== 'TRUE') return '';
+  const c = context_();
+  const key = props.getProperty('GEMINI_API_KEY'),
+    model = String(c.cfg.GEMINI_MODEL || '');
+  if (
+    !key ||
+    !yBool_(c.cfg.GEMINI_ENABLED) ||
+    !/^[a-zA-Z0-9_.-]+$/.test(model) ||
+    !yBool_(c.cfg.SYSTEM_ENABLED) ||
+    yBool_(c.cfg.DRY_RUN_MODE) ||
+    c.cfg.YUTORI_CONTRACT !== '0.2-staging'
+  )
+    return '';
+  const days = new Set(),
+    today = new Set();
+  const allowed = new Set(c.activities.filter((a) => a.ai).map((a) => a.id));
+  for (const e of acceptedActivityEvents_(c)) {
+    const age = (Date.parse(c.today) - Date.parse(e.local_date)) / 86400000;
+    if (!allowed.has(e.activity_id) || e.event_type === 'ACTIVITY_MISSED' || age < 0 || age >= 7)
+      continue;
+    days.add(age);
+    if (!age) today.add(e.activity_id);
+  }
+  const due = yBool_(c.cfg.FEATURE_TASKS_FOCUS_ENABLED)
+    ? readCommitments_(c, c.today).filter((t) => t.status === 'OPEN' && t.date && t.date <= c.today)
+        .length
+    : 0;
+  const text = JSON.stringify({
+    daysWithEntries: days.size,
+    activitiesToday: today.size,
+    due,
+    period: Number(Utilities.formatDate(new Date(), c.tz, 'H')) < 12 ? 'morning' : 'later'
+  });
+  const cache = CacheService.getUserCache(),
+    slot = 'perspective-' + page + '-' + c.today + '-' + text;
+  const prior = cache.get(slot);
+  if (prior) return prior;
+  try {
+    const instruction =
+      String(c.cfg.PERSPECTIVE_PROMPT || 'Offer a different, practical perspective.').slice(
+        0,
+        500
+      ) +
+      ' ' +
+      angles[page] +
+      ' Return JSON {"action":"one optional question or suggestion under 30 words"}. Counts cover permitted observations only. No diagnoses, causal claims, invented events, medical or financial advice.';
+    const result = requestGuidanceJson_(c, props, model, key, instruction, text);
+    if (typeof result?.action !== 'string' || !result.action.trim() || result.action.length > 320)
+      return '';
+    cache.put(slot, result.action, 3600);
+    return result.action;
   } catch (_) {
     return '';
   }

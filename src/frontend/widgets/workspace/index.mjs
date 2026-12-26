@@ -1,4 +1,4 @@
-import { el, button, field, glyph } from '../../shared/ui/index.mjs';
+import { activityGlyph, paginate, el, button, field, glyph } from '../../shared/ui/index.mjs';
 import { searchRank, formatValue, unitLabel, formatDay } from '../../shared/presentation/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
 
@@ -47,7 +47,7 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
       kind: a.type === 'TEXT' ? 'Write entry' : 'Log · ' + formatValue(a.value, a.unit),
       aliases: a.aliases + ' ' + a.dimension,
       action: () => capture(a.id),
-      icon: a.type === 'TEXT' ? 'book' : 'plus'
+      icon: activityGlyph(a.name, a.type)
     })),
     ...(adding
       ? []
@@ -104,6 +104,7 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
   /** @param {string} label @param {string} detail @param {string} icon @param {()=>void} action */
   function add(label, detail, icon, action) {
     const row = button('', action, 'result');
+    row.dataset.glyph = icon;
     row.append(glyph(icon), el('span', label), el('small', detail));
     results.append(row);
   }
@@ -129,11 +130,10 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
       .map((item) => ({ ...item, rank: searchRank(term, item.label, item.aliases) }))
       .filter((item) => item.rank)
       .sort((a, b) => b.rank - a.rank);
-    for (const item of items.slice(0, 24)) add(item.label, item.kind, item.icon, item.action);
+    for (const item of items) add(item.label, item.kind, item.icon, item.action);
     if (adding && !term && snapshot.tasksEnabled && snapshot.writesEnabled)
       add('New commitment', '', 'tasks', task);
-    if (items.length > 24)
-      results.append(el('small', 'Showing 24 matches. Type more to narrow the list.'));
+    paginate(results, '.result', innerHeight < 730 ? 4 : 6, 'Search results');
     if (!results.childElementCount)
       results.append(
         el(
@@ -153,8 +153,8 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
       el(
         'small',
         term
-          ? 'Open-ended questions, patterns, or drafting records when exact search isn’t enough.'
-          : 'Speak naturally — the living presence reviews records before anything is saved.'
+          ? 'Prepare a draft from your words. Review it before saving.'
+          : 'Describe a record or commitment. Nothing is saved without your approval.'
       )
     );
   };
@@ -169,7 +169,9 @@ export function workspace(snapshot, routes, navigate, capture, ask, task, adding
   });
   results.addEventListener('keydown', (e) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-    const buttons = Array.from(results.querySelectorAll('button')),
+    const buttons = Array.from(results.querySelectorAll('.result:not([hidden])')).filter(
+        (b) => b instanceof HTMLButtonElement
+      ),
       index = buttons.findIndex((b) => b === document.activeElement);
     if (index < 0) return;
     e.preventDefault();

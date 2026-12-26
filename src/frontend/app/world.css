@@ -2443,7 +2443,6 @@ dialog.compact-sheet.daylight :focus-visible {
   background: black;
   overflow: hidden;
 }
-:root:not([data-world='Orbit'], [data-world='Garden']) .realm-map,
 .opening .home-sky button.knot[hidden],
 .opening .home-sky button.scene-target[hidden] {
   display: none !important;
@@ -2505,7 +2504,6 @@ dialog.compact-sheet.daylight :focus-visible {
 :root:is([data-world='Canopy'], [data-world='Weave'])
   .today-grid
   :is(.overview, .practice, .daily-observations, .passage, .day-heading),
-:root:not([data-world='Canopy']) .canopy-path,
 :root:not([data-world='Weave']) .patterns-path {
   display: none !important;
 }
@@ -4330,8 +4328,7 @@ select option {
 }
 .review-stage .metrics {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)) !important;
-  gap: 12px !important;
+
   width: 100% !important;
   margin-top: 12px;
 }
@@ -5656,5 +5653,669 @@ body:has(dialog[open]) .visitors {
 @media (max-width: 600px) {
   :root[data-route='journal'] #app main > .journal-min {
     padding-inline: 4px;
+  }
+}
+
+/* Reserve header and dock once. Use document flow for zoom and longer content. */
+:root[data-route] #app nav#primary-navigation .nav-link[aria-current='page']::after {
+  content: none !important;
+  display: none !important;
+}
+:root[data-route]:not([data-route='today']) #app {
+  padding-bottom: 0;
+}
+:root[data-route]:not([data-route='today']) #app main {
+  padding: 14px 0 calc(88px + env(safe-area-inset-bottom)) !important;
+  min-height: 0;
+}
+:root:not([data-route='today']) #app main > .page {
+  padding-bottom: 0 !important;
+  margin-block: 0;
+  min-height: 0;
+  gap: 12px;
+  width: 100%;
+  max-width: 1040px;
+  align-content: start;
+}
+:root[data-route]:not([data-route='today']) #app main > .page:not(.journal-min) {
+  padding-top: 0 !important;
+  margin-inline: auto;
+}
+:root[data-route]:not([data-route='today']) #app main > .page .page-intro {
+  padding-block: 10px;
+  min-height: 0;
+  gap: 10px;
+}
+:root[data-route]:not([data-route='today']) #app main > .page .page-intro h1 {
+  font-size: clamp(29px, 4vw, 46px);
+  margin: 0 auto 12px;
+}
+:root[data-route='settings'] #app main > .page,
+:root[data-route='life'] #app main > .page {
+  max-width: 780px;
+}
+:root[data-route='journey'] #app main > .page {
+  padding-inline: 0;
+  gap: 12px;
+}
+.journey-page .journey-hero-min {
+  padding: 12px 0 0;
+  gap: 8px;
+}
+.journey-page .journey-cards.is-visual {
+  width: 100%;
+  gap: 12px;
+  margin: 4px auto;
+}
+.journey-page .journey-node {
+  padding: clamp(14px, 3vh, 28px) 8px;
+  gap: 8px;
+  min-width: 0;
+}
+.journey-page .sheet-status {
+  margin: 0 auto;
+  padding-block: 6px !important;
+}
+:root[data-route='journal'] #app main > .page.journal-min {
+  width: min(42%, 540px);
+  padding-top: clamp(12px, 6vh, 90px);
+  margin-left: 2%;
+}
+:root[data-route='journal'] .journal-min .listener-halo {
+  display: none;
+}
+:root[data-route='journal'] .journal-min .living-listener {
+  padding: 12px 0 !important;
+  min-height: 0;
+  gap: 8px;
+}
+:root[data-route='journal'] .journal-min .panel {
+  padding-block: 12px;
+}
+:root[data-route='journal'] .journal-min .panel h2 {
+  margin: 0;
+}
+:root[data-route='journal'] .journal-min .memory-path {
+  gap: 6px;
+}
+:root[data-route='journal'] .journal-min .memory-path button {
+  min-height: 36px;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+:root[data-route='journal'] .backdrop .canopy-art {
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  background: none;
+  filter: none !important;
+}
+:root[data-route='journal'] .backdrop .canopy-art canvas {
+  width: 100%;
+  height: 100%;
+}
+:root[data-route='journal'] .backdrop::after {
+  background: linear-gradient(90deg, #020613e6, #020613aa 36%, transparent 62%);
+}
+:root[data-route='journal'] .visitors {
+  display: none;
+}
+@media (max-width: 950px) {
+  :root[data-route='journal'] #app main > .page.journal-min {
+    padding-top: clamp(183px, min(68vw, 33svh), 340px);
+    width: 100%;
+    margin-inline: auto;
+    max-width: 590px;
+  }
+  :root[data-route='journal'] .backdrop .canopy-art {
+    inset: 0 0 auto;
+    height: calc(var(--bar) + clamp(183px, min(68vw, 33svh), 340px) + 90px);
+  }
+  :root[data-route='journal'] .backdrop::after {
+    background: linear-gradient(
+      transparent calc(var(--bar) + clamp(183px, min(68vw, 33svh), 340px) - 25px),
+      #020612 calc(var(--bar) + clamp(183px, min(68vw, 33svh), 340px) + 88px)
+    );
+  }
+}
+:root[data-route='today'] #app main {
+  padding-bottom: 0 !important;
+}
+:root[data-route='today'] .today-grid {
+  display: block;
+}
+:root[data-route='today'] .today-grid [hidden],
+.workspace .results [hidden],
+.desk-grid .task[hidden],
+.page .pager ~ [hidden],
+.page .record[hidden],
+.journal-min blockquote[hidden],
+.observatory p[hidden] {
+  display: none !important;
+}
+:root[data-route='today'] .today-grid:has(.opening[hidden]) {
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 64% 10%, #15335388, transparent 61%),
+    radial-gradient(ellipse at 16% 74%, #321f3866, transparent 60%), #030818;
+}
+:root[data-route='today'][data-world] .today-grid .review {
+  padding: calc(var(--bar) + clamp(10px, 4svh, 48px)) 14px calc(94px + env(safe-area-inset-bottom));
+  background: none;
+  max-width: 980px;
+  margin: auto;
+  outline: 0;
+  min-height: 0;
+}
+.today-grid .review .day-heading {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  padding: 0;
+  gap: 4px 16px;
+  margin: 0 auto;
+  max-width: 820px;
+}
+.today-grid .day-heading .review-back {
+  grid-row: 1/3;
+  min-height: 40px;
+  border-radius: 30px;
+  color: var(--gold);
+}
+.today-grid .day-heading h1 {
+  font-size: clamp(23px, 3.5vw, 40px);
+  margin: 0;
+  line-height: 1.05;
+}
+.today-grid .day-heading .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+.today-grid .review-tray {
+  margin: 18px auto 14px;
+  justify-content: flex-start;
+  max-width: 820px;
+}
+.today-grid .review-stage {
+  margin: 0 auto;
+  padding: 0;
+}
+:root[data-route='today'][data-world] .review-stage > details:not([hidden]) {
+  margin: 0 auto;
+  max-width: none;
+  width: 100%;
+  padding: clamp(16px, 3vw, 30px);
+  background: linear-gradient(130deg, #16273edb, #070f20ed 78%);
+  border: 1px solid #bddfff30;
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+}
+.review-stage > details > summary {
+  display: none !important;
+}
+.review-stage > details.practice > .guide-source {
+  display: block !important;
+  pointer-events: none;
+  list-style: none;
+  color: #9de3ff;
+  font-size: 12px;
+  padding: 0;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.review-stage > details.practice > .guide-source::after {
+  display: none;
+}
+.practice .guide-action {
+  font:
+    normal clamp(20px, 2.2vw, 29px) / 1.35 Georgia,
+    serif;
+  margin: 14px 0;
+  color: #fff4db;
+}
+.practice h2 {
+  font-size: 17px;
+  margin: 10px 0;
+}
+.practice .guide-evidence,
+.practice .guide-note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #becfe7;
+  margin: 8px 0;
+}
+.practice .ai-brief-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.practice .ai-brief-actions button {
+  font-size: 13px;
+  padding: 9px 14px;
+  min-height: 38px;
+}
+.guide-spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.guide-pending {
+  visibility: hidden;
+}
+.guide-visible {
+  border-right: 1px solid var(--gold);
+}
+.sanctuary .sanctuary-pulse.is-minimal {
+  padding: 1px 8px;
+  gap: 0;
+}
+.sanctuary .sanctuary-pulse button:is(.guide-why, .guide-count) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #c6dbef;
+  padding: 6px 9px;
+  min-height: 38px;
+  font-size: 12px;
+}
+.sanctuary .sanctuary-pulse button:hover {
+  background: #b6ddff22;
+}
+.sanctuary .sanctuary-pulse .pulse-label {
+  font-size: 12px;
+  color: #ffe3a8;
+}
+.sanctuary .lotus-actions {
+  gap: 4px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.sanctuary .lotus-actions button {
+  padding: 7px 12px;
+  min-height: 38px;
+}
+.sanctuary[data-expanded='true'] .home-next,
+.sanctuary[data-expanded='true'] .sanctuary-pulse {
+  display: none;
+}
+.sanctuary .lotus-heart:hover {
+  outline: 1px solid #ffeac035;
+}
+.sanctuary .lotus-heart::after {
+  content: 'View insight';
+  opacity: 0;
+  transition: opacity 0.3s;
+  color: #fff;
+  background: #051127df;
+  padding: 8px 12px;
+  border-radius: 18px;
+}
+.sanctuary .lotus-heart:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+.sanctuary .lotus-heart[aria-label^='Review']::after {
+  content: 'Review';
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  grid-column: 1/-1;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.pager button {
+  font-size: 12px;
+  padding: 7px 12px;
+  min-height: 36px;
+}
+.pager small {
+  color: #bfd3eb;
+  font-size: 12px;
+}
+.workspace .results,
+.workspace.quick-list .results {
+  max-height: none;
+  overflow: visible;
+  gap: 3px;
+}
+.workspace .results .result {
+  min-height: 42px;
+  padding: 7px 6px;
+}
+.overview:not(.choosing) .commitment-picker,
+.overview.choosing :is(.brief, .brief-evidence) {
+  display: none !important;
+}
+.overview.choosing .priority-list {
+  display: grid;
+  gap: 8px;
+}
+.priority-list::before {
+  content: 'Which one gets your attention?';
+  font:
+    22px Georgia,
+    serif;
+  margin-bottom: 6px;
+}
+.priority-list button.priority-option {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.review-stage .passage:not(:empty),
+.review-stage .passage-stage {
+  height: auto;
+  min-height: 0;
+  position: relative;
+  gap: 12px;
+  padding: 0;
+}
+.review-stage .passage-stage h2 {
+  font-size: 26px;
+  margin: 0;
+}
+.review-stage .metrics {
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.review-stage .metric {
+  padding: 12px;
+  min-width: 0;
+}
+.review-stage .brief-evidence {
+  padding: 0;
+}
+.review-stage .panel .record {
+  padding-block: 9px;
+}
+@media (max-width: 650px) {
+  .today-grid .review-tray {
+    gap: 5px;
+    margin: 12px 0;
+  }
+  .review-tray .tray-pill {
+    font-size: 11px;
+    padding: 5px 9px;
+    min-height: 34px;
+  }
+  .sanctuary .lotus-actions button {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+  .review-stage .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .today-grid .review .day-heading {
+    gap: 4px 8px;
+  }
+  .today-grid .day-heading .eyebrow {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+  .practice .ai-brief-actions button,
+  .pager button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .journey-page .journey-node {
+    padding: 12px 6px;
+    gap: 6px;
+  }
+}
+.canopy-art:has(.grove-3d) .habitat {
+  display: none;
+}
+.grove-3d {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.review:not(.single-step) .review-more,
+.review.single-step .review-tray {
+  display: none !important;
+}
+.review.single-step .day-heading {
+  grid-template-columns: auto 1fr auto;
+  margin-bottom: 18px;
+}
+.review.single-step .day-heading .review-more {
+  grid-column: 3;
+  grid-row: 1/3;
+  color: #bfddff;
+  background: none;
+  border: 0;
+  font-size: 13px;
+}
+.review.single-step .guide-source {
+  cursor: default;
+}
+@media (max-width: 540px) {
+  .review.single-step .day-heading .eyebrow {
+    display: none;
+  }
+  .review.single-step .day-heading h1 {
+    font-size: 21px;
+    grid-row: 1/3;
+  }
+  .review.single-step .day-heading button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  :root[data-route='journal'] #app main > .page.journal-min {
+    gap: 4px;
+  }
+  :root[data-route='journal'] .journal-min .memory {
+    padding: 6px 0;
+  }
+}
+.observatory [hidden] {
+  display: none !important;
+}
+.observatory .pattern-views {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.pattern-views button {
+  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 36px;
+  border-radius: 18px;
+}
+.pattern-views [aria-pressed='true'] {
+  color: #ffe9b5;
+  background: #f5c86b26;
+  border-color: #f5c86b66;
+}
+.observatory .balance-summary summary {
+  padding: 8px 0;
+  color: var(--gold);
+  cursor: pointer;
+}
+.observatory .journey-track:not([data-travel='true']) .journey-stage {
+  height: clamp(230px, 35svh, 410px);
+  min-height: 0;
+}
+.observatory .journey {
+  margin-block: 0;
+}
+.observatory .journey-track:not([data-travel='true']) .journey-sticky {
+  min-height: 0;
+}
+.review-stage .realm-map > button {
+  margin: 4px;
+  font-size: 14px;
+  white-space: normal;
+}
+.wing-colors,
+.activity-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.wing-colors .field {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+}
+.wing-colors input {
+  width: 100%;
+  height: 40px;
+  padding: 4px;
+  cursor: pointer;
+}
+.context-guide {
+  display: grid;
+  gap: 12px;
+  line-height: 1.55;
+}
+.context-guide p {
+  margin: 0;
+}
+.context-star.tool {
+  color: #ffda99;
+}
+[data-glyph] {
+  --tone: #85deff;
+}
+[data-glyph='moon'],
+[data-glyph='lotus'] {
+  --tone: #d6a6ff;
+}
+[data-glyph='book'],
+[data-glyph='newspaper'] {
+  --tone: #ffca83;
+}
+[data-glyph='canopy'],
+[data-glyph='steps'] {
+  --tone: #68e9b9;
+}
+[data-glyph='pulse'],
+[data-glyph='meal'] {
+  --tone: #ff949d;
+}
+[data-glyph] svg:first-child {
+  color: var(--tone);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--tone) 52%, transparent));
+}
+.review-stage .metric[data-glyph] {
+  border: 1px solid;
+  border-radius: 14px;
+  text-align: left;
+  display: grid;
+  gap: 7px;
+  background: linear-gradient(130deg, color-mix(in srgb, var(--tone) 13%, #0a1324), #080f20);
+  border-color: color-mix(in srgb, var(--tone) 31%, transparent);
+}
+.activity-heading .metric-label {
+  padding-right: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.activity-heading {
+  width: 100%;
+  font-weight: 600;
+}
+.activity-heading svg:last-child {
+  margin-left: auto;
+  width: 17px;
+  flex-shrink: 0;
+  color: var(--tone);
+}
+@keyframes greet-icon {
+  from {
+    transform: translateY(2px) scale(0.72);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes leaf-paper {
+  50% {
+    transform: perspective(55px) rotateY(-32deg) rotate(-7deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='false']) [data-glyph] svg:first-child {
+    animation: greet-icon 0.5s ease-out;
+  }
+  :root:not([data-motion='false']) [data-glyph='newspaper'] svg:first-child,
+  :root:not([data-motion='false']) [data-glyph]:is(:hover, :focus-visible) svg:first-child {
+    animation: leaf-paper 1.6s ease-in-out 2;
+  }
+}
+@media (max-width: 460px) {
+  :root[data-route] .top .top-actions {
+    gap: 1px !important;
+    padding-inline: 3px !important;
+  }
+  .top-actions button.tool,
+  .top-actions button.icon-action {
+    width: 37px !important;
+    min-width: 37px !important;
+    padding: 3px !important;
+  }
+  .review-stage .metric[data-glyph] {
+    padding: 9px;
+    gap: 4px;
+    min-height: 94px;
+  }
+  .activity-heading .metric-label {
+    font-size: 12px;
+  }
+  .review-stage .metric small {
+    font-size: 11px;
+  }
+  .activity-heading {
+    gap: 4px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 365px) {
+  .top .kana {
+    display: none;
+  }
+  .top-actions button.tool,
+  .top-actions button.icon-action {
+    width: 34px !important;
+    min-width: 34px !important;
+  }
+}
+@media (max-width: 365px) {
+  .review-stage .metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .review-stage .metric[data-glyph] {
+    grid-template-columns: auto 1fr;
+    min-height: 0;
+    padding: 6px 10px;
+    align-items: center;
+  }
+  .review-stage .activity-heading {
+    grid-column: 1 / -1;
+  }
+  .review-stage .metric strong {
+    font-size: 15px;
+  }
+  .review-stage .metric small {
+    text-align: right;
+  }
+  .review-stage .pager {
+    margin: 0;
+    gap: 6px;
   }
 }

@@ -1,4 +1,4 @@
-import { el, button } from '../../shared/ui/index.mjs';
+import { paginate, el, button } from '../../shared/ui/index.mjs';
 import { taskContext, formatDay } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {()=>void} add @param {(id:string,status:'OPEN'|'COMPLETED',revision:string)=>void} toggle */
 export function lifePage(snapshot, add, toggle) {
@@ -99,6 +99,7 @@ export function lifePage(snapshot, add, toggle) {
       panel.append(row);
     }
 
+    paginate(panel, ':scope > .task', 4, 'Commitments');
     grid.append(panel);
   }
   page.append(grid);

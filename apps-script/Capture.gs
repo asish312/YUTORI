@@ -59,7 +59,7 @@ function safeBridgeEventId_(raw, fallback) {
 function healthDailyMetricsEvents_(c) {
   if (!c.db.getSheetByName('Health_Daily_Metrics')) return [];
   try {
-    const t = table_(c.db, 'Health_Daily_Metrics', ['local_date']);
+    const t = (c.healthTable ||= table_(c.db, 'Health_Daily_Metrics', ['local_date']));
     const mapping = [
       ['sleep_hours', 'SLEEP_LOG', 'HOURS'],
       ['water_litres', 'WATER_INTAKE', 'LITRES'],
@@ -181,7 +181,7 @@ function parseHourlySteps_(raw) {
 function readHealthArc_(c, day) {
   if (!c.db.getSheetByName('Health_Daily_Metrics')) return null;
   try {
-    const t = table_(c.db, 'Health_Daily_Metrics', ['local_date']);
+    const t = (c.healthTable ||= table_(c.db, 'Health_Daily_Metrics', ['local_date']));
     const row = t.rows.find((r) => !yBool_(r.is_test) && date_(r.local_date, c.tz) === day);
     if (!row) return null;
     const nap =
@@ -206,7 +206,7 @@ function readHealthArc_(c, day) {
 function readDigitalSummary_(c, day) {
   if (!c.db.getSheetByName('Digital_Discipline')) return null;
   try {
-    const t = table_(c.db, 'Digital_Discipline', ['local_date']);
+    const t = (c.digitalTable ||= table_(c.db, 'Digital_Discipline', ['local_date']));
     let minutes = 0,
       worthNoCount = 0,
       topApp = '',
@@ -279,7 +279,7 @@ function insertEvent_(c, input, source, id, sourceMeta) {
       : req.domain === 'HEALTH'
         ? 'HEALTH_METRIC'
         : 'ACTIVITY_OBSERVATION';
-  append_(table, {
+  const written = append_(table, {
     event_id: eventId,
     idempotency_key: key,
     occurred_at: now,
@@ -304,9 +304,11 @@ function insertEvent_(c, input, source, id, sourceMeta) {
     schema_version: String(c.cfg.SCHEMA_VERSION || '1.0.0'),
     payload_json: JSON.stringify({ request: req, ...(sourceMeta ? { sourceMeta } : {}) })
   });
-  table.s
-    .getRange(table.s.getLastRow(), table.h.indexOf('local_date') + 1)
-    .setNumberFormat('yyyy-mm-dd');
+  const col = table.h.indexOf('local_date') + 1;
+  (written.getCell
+    ? written.getCell(1, col)
+    : table.s.getRange(table.s.getLastRow(), col)
+  ).setNumberFormat('yyyy-mm-dd');
   SpreadsheetApp.flush();
   return { ok: true, id: eventId, duplicate: false };
 }

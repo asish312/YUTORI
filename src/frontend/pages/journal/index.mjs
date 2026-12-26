@@ -1,5 +1,5 @@
 import { groveState } from '../../entities/day/index.mjs';
-import { el, button } from '../../shared/ui/index.mjs';
+import { paginate, el, button } from '../../shared/ui/index.mjs';
 import { formatDay, shiftDay, formatValue } from '../../shared/presentation/index.mjs';
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {import("../../shared/api/index.mjs").Client} client @param {()=>void} ask */
 export function journalPage(snapshot, capture, client, ask) {
@@ -70,6 +70,7 @@ export function journalPage(snapshot, capture, client, ask) {
       memories.append(el('summary', 'Revisit ' + entries.length + ' entries from this day'));
       for (const entry of entries)
         memories.append(el('blockquote', String(entry.value), 'reflection'));
+      paginate(memories, 'blockquote', 3, 'Reflections');
       panel.append(memories);
     }
     page.append(panel);

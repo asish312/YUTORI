@@ -97,13 +97,15 @@ dialog[data-diving]::backdrop{background:transparent}
 dialog[data-diving] :is(header,#fact,#worlds span,#planets span,#moon){opacity:0!important;transition:opacity .32s ease}
 dialog[data-diving] #worlds a:is(:hover,:focus-visible) span{opacity:1!important}
 dialog[data-diving] #worlds a:is(:hover,:focus-visible){filter:drop-shadow(0 0 10px rgba(255,220,164,.55))}
-dialog[data-diving] #continue::before{content:"Tap any planet to switch";position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;font:400 11px/1 system-ui;letter-spacing:.02em;color:rgba(226,232,240,.62);text-shadow:0 1px 4px #000;pointer-events:none}
-@media(max-width:640px){dialog[data-diving] #continue::before{display:none}}
-dialog[data-diving] footer{opacity:.78;transition:opacity .25s ease}
-dialog[data-diving] footer:hover,dialog[data-diving] footer:focus-within{opacity:1}
-@keyframes ytEnterGlow{0%,100%{opacity:.86;text-shadow:0 0 8px rgba(255,214,148,.22)}50%{opacity:1;text-shadow:0 0 16px rgba(255,214,148,.58)}}
-dialog[data-diving] #continue{position:absolute;background:linear-gradient(rgba(10,16,32,.66),rgba(10,16,32,.66)) padding-box,conic-gradient(from -90deg,#ffdca0 calc(var(--p,0)*360deg),rgba(255,220,164,.16) 0) border-box;border:1.5px solid transparent;border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#f3f6fc;font-weight:500;padding:8px 18px;opacity:.94;animation:ytEnterGlow 2.8s ease-in-out infinite;transition:transform .2s ease,opacity .2s ease}
-dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{opacity:1;transform:translateY(-1px)}
+dialog[data-diving] footer{opacity:.6;left:2%;transform:none}
+@keyframes ytEnterGlow{50%{box-shadow:0 0 32px #ffc26945,inset 0 0 20px #ffdb8940}}
+dialog[data-diving] #continue{bottom:max(5.5vh,env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:14px;white-space:nowrap;background:linear-gradient(120deg,#302337f5,#101625f9) padding-box,conic-gradient(from -90deg,#ffdca0 calc(var(--p,0)*360deg),#a1958260 0) border-box;border:1px solid transparent;border-radius:50px;color:#ffebc4;padding:15px 24px;animation:ytEnterGlow 3.6s ease-in-out infinite;box-shadow:0 0 24px #ffc26929,inset 0 0 18px #ffdb8917;text-shadow:0 0 12px #ffbe7791}
+dialog[data-diving] #continue span{font:normal clamp(17px,2vw,22px)/1.2 Georgia,serif;letter-spacing:.105em}
+dialog[data-diving] #continue small{font:12px system-ui;min-width:23px;color:#d9c49e}
+dialog[data-diving] #continue:before{content:'✧';font-size:23px}
+dialog[data-diving] #continue:hover,dialog[data-diving] #continue:focus-visible{border-color:#ffe6a9}
+@media(max-width:760px){dialog[data-diving] #continue{bottom:max(78px,calc(60px + env(safe-area-inset-bottom)))}dialog[data-diving] footer{left:50%;transform:translateX(-50%)}}
+@media(max-height:460px){dialog[data-diving] #continue{left:auto;right:3%;transform:none;bottom:12px;padding:8px 15px}}
 @media(prefers-reduced-motion:reduce){dialog[data-diving] #continue{animation:none}}
 @media(min-width:641px) and (max-width:720px){footer{left:3%;transform:none}}
 #planets button span{position:absolute;top:calc(50% + var(--d)/2 + 6px);left:50%;transform:translateX(-50%);font:500 11px/1.2 system-ui;letter-spacing:.05em;color:#dee7ff;text-shadow:0 1px 4px #000,0 0 6px black;pointer-events:none}

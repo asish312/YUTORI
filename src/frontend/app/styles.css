@@ -1770,16 +1770,6 @@ nav .nav-link[aria-current='page'] {
   border-radius: 14px;
   padding: 16px;
 }
-.metric::after {
-  content: '+';
-  position: absolute;
-  right: 12px;
-  top: 10px;
-  color: var(--accent);
-}
-.metric-label {
-  padding-right: 20px;
-}
 .metric[data-recorded='true'] .metric-label::before {
   content: '';
   display: inline-block;

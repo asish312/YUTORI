@@ -2,6 +2,8 @@
 
 The public preview uses fictional records. The private build reads Google Sheets. Keep the workbook and provider credentials out of the repository.
 
+[Three-app findings, priorities and acceptance criteria](docs/RELEASE_REVIEW.md)
+
 ## Before enabling private writes
 
 1. Deploy `apps-script/` to an owner-restricted staging project. Set `OWNER_EMAIL`, a staging copy for `WORKBOOK_ID`, `STAGING_ONLY=TRUE` and the intended `WORLD_SYNC_EMAIL`. Run `validateStagingWorkbook` before and after changes.
@@ -12,7 +14,7 @@ The public preview uses fictional records. The private build reads Google Sheets
 ## When enabling optional integrations
 
 - For Gemini, keep `GEMINI_API_KEY` in Script Properties. Leave `GEMINI_ACTIVITY_IDS` blank to preserve grants. A nonempty list replaces existing grants. Test rejection, approval, replay and weekly reflection with fictional evidence first.
-- Verify the NASA response in Settings → Data & Gemini. See [Worlds](docs/WORLDS.md).
+- Verify an owner inbox tick, duplicate protection, and the NASA response in Settings → Data & Gemini. See [Worlds](docs/WORLDS.md).
 - Validate redacted iPhone Shortcut and DataJar payloads before automatic capture. Verify the shared, owner-only progress signal after both YUTORI and Growing Together are deployed. Keep FINORA changes behind its existing release gate.
 
 ## Regression checks

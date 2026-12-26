@@ -126,11 +126,15 @@ try {
   await explore.click();
   await skyPage.getByRole('button', { name: 'Settings', exact: true }).click();
   await skyPage.getByRole('button', { name: /Appearance/ }).click();
+  await skyPage.getByLabel('Opening on next visit').selectOption('skip');
   await skyPage.getByLabel('Horizon').selectOption('natural');
   await skyPage.getByText('Water, wind and performance').click();
+  assert.equal(await skyPage.locator('.wing-colors input').count(), 3);
+  await skyPage.getByLabel('Butterfly 3').fill('#aa5500');
   await skyPage.getByLabel('Particles').selectOption('off');
   await skyPage.getByLabel('Rendering').selectOption('high');
   await skyPage.reload();
+  await skyPage.waitForFunction(() => document.documentElement.dataset.wings?.endsWith('#aa5500'));
   await skyPage.locator('.settings-category').first().waitFor();
   await skyPage.locator('.nav-link[aria-label="Today"]').click();
   await field.waitFor();
@@ -164,8 +168,21 @@ try {
   );
   const visitors = await home.locator('.visitors').elementHandle();
   assert.ok(visitors);
+  assert.equal(
+    await home.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1),
+    true
+  );
+  await home.getByRole('button', { name: 'Guide for this page' }).click();
+  await home.locator('.context-guide').waitFor();
+  await home.keyboard.press('Escape');
+  await home.locator('.guide-count').click();
+  await home.locator('.realm-map[open]').waitFor();
+  await home.locator('.review-back').click();
   await home.locator('.lotus-heart').click();
   await home.locator('.practice[open]').waitFor();
+  await home.locator('.replay-guide').click();
+  await home.locator('.practice .guide-visible').waitFor();
+  await home.getByText('Demo guidance', { exact: true }).waitFor();
   assert.equal(await home.locator('.practice .ai-ask-btn[aria-label]').count(), 1);
   for (const label of ['Journey', 'Life Desk', 'Patterns', 'Journal', 'Today']) {
     await home.locator('.nav-link[aria-label="' + label + '"]').click();
@@ -328,7 +345,7 @@ try {
     } else {
       await page.locator('#primary-navigation').getByRole('button', { name: 'Patterns' }).click();
     }
-    await page.locator('.evidence-map').waitFor();
+    await page.locator('.journey-track').waitFor();
     const timeline = page.getByLabel('Travel through recorded dates');
     await timeline.fill('0');
     const firstDate = await timeline.getAttribute('aria-valuetext');
@@ -346,6 +363,11 @@ try {
       console.log('VISUAL_END ' + width);
     }
     assert.equal(await noOverflow(), true, 'Life Patterns overflow at ' + width);
+    await page.getByRole('button', { name: 'Calendar & review' }).click();
+    await page.locator('.evidence-map').waitFor();
+    await page.locator('summary').filter({ hasText: 'View daily evidence' }).click();
+    await page.locator('.chart .pager button').last().click();
+    await page.locator('.chart .pager').filter({ hasText: '8–14' }).waitFor();
     await page.locator('summary').filter({ hasText: 'Weekly review' }).click();
     await page.getByRole('button', { name: 'Plan one adjustment' }).click();
     await page.locator(':light(dialog)').waitFor();
@@ -356,6 +378,7 @@ try {
     await trace.waitFor();
     assert.match(await trace.locator('option:checked').textContent(), /\d{4}-\d{2}-\d{2}/);
     await trace.getByText('Back to Life Patterns').click();
+    await page.getByRole('button', { name: 'Calendar & review' }).click();
     await page.locator('.evidence-day').last().click();
     await page.locator('.coverage-orbit').waitFor({ state: 'attached' });
 
@@ -509,8 +532,7 @@ try {
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 640 });
-  const focusTab = page.getByRole('tab', { name: /Insight/i });
-  await focusTab.click();
+  await page.locator('.guide-why').click();
   const focusPanel = page.locator('.practice');
   await focusPanel.waitFor();
   assert.match(await focusPanel.innerText(), /Choose a book/);
@@ -521,7 +543,15 @@ try {
         document.documentElement.scrollWidth <= innerWidth
     )
   );
-  await focusTab.click();
+  assert.equal(
+    await page
+      .locator('.guide-source')
+      .innerText()
+      .then((s) => s.toLowerCase()),
+    'local guidance'
+  );
+  assert.equal(await page.locator('.replay-guide').isVisible(), false);
+  await page.locator('.review-back').click();
   await focusPanel.waitFor({ state: 'hidden' });
   await page.locator('[data-worlds]').click();
   await page.locator('#living-universe dialog').waitFor();

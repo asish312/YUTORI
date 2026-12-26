@@ -84,8 +84,10 @@ export function flight(c, w, h, time) {
   }
   c.restore();
   outlines ??= wings.map((d) => new Path2D(d));
-  for (let i = 0; i < (narrow ? 1 : 2); i++) {
-    const t = time * (1 + i * 0.13) + i * 3.74;
+  const colors = prefs.wings?.split(',') || ['#64dfff', '#ed93ff', '#ffb14c'];
+  for (let i = 0; i < 3; i++) {
+    const color = colors[i] || '#64dfff';
+    const t = time * (1 + i * 0.13) + i * 6.54;
     const a = 0.32 * t,
       depth = 0.5 + 0.5 * cos(a + 0.6);
     const x = w * cx + radius * (1.14 * sin(a) + 0.09 * cos(t * 1.57) + 0.035 * sin(t * 2.76));
@@ -111,8 +113,8 @@ export function flight(c, w, h, time) {
         const glint = 0.5 + 0.5 * cos(flap * 2.6 + turn);
         const paint = c.createRadialGradient(3, 0, 0, 5, -2, 18);
         paint.addColorStop(0, '#111035');
-        paint.addColorStop(0.36, i === 1 ? '#8837ae' : '#147fcb');
-        paint.addColorStop(0.66, i === 1 ? '#ffb2fa' : '#96f8ff');
+        paint.addColorStop(0.36, color + 'a8');
+        paint.addColorStop(0.66, color);
         paint.addColorStop(0.81, '#283574');
         paint.addColorStop(1, '#0a1023');
         c.globalAlpha = light * (0.54 + 0.46 * glint);

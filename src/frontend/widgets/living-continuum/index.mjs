@@ -315,7 +315,8 @@ function mountProceduralField(
       disposed ||
       document.hidden ||
       document.documentElement.hasAttribute('data-universe-open') ||
-      !canvas.isConnected
+      !canvas.isConnected ||
+      canvas.closest('.opening[hidden]')
     ) {
       if (!canvas.isConnected) dispose();
       return;
@@ -638,6 +639,9 @@ function mountProceduralField(
     attributes: true,
     attributeFilter: ['data-bloom', 'data-motion', 'data-route', 'data-sky']
   });
+  const visibility = new MutationObserver(onVis);
+  const opening = canvas.parentElement;
+  if (opening) visibility.observe(opening, { attributes: true, attributeFilter: ['data-paused'] });
   const removed = new MutationObserver(() => {
     if (!canvas.isConnected) dispose();
   });
@@ -645,6 +649,7 @@ function mountProceduralField(
   function dispose() {
     if (disposed) return;
     disposed = true;
+    visibility.disconnect();
     removed.disconnect();
     lifetime.abort();
     bloomObserver.disconnect();
@@ -855,106 +860,63 @@ export function livingContinuum(
     const g = snapshot.guide;
     const pill = el('aside', '', 'sanctuary-pulse is-minimal');
     pill.setAttribute('aria-label', g.ai ? 'YUTORI AI' : 'Daily read');
-    const label = el(
-      'span',
-      signals.coverage.observed +
-        '/' +
-        signals.coverage.total +
-        ' · ' +
-        (g.ai ? '✦ ' : '') +
-        (g.goal || 'Next step'),
-      'pulse-label'
+    const explain = () => root.dispatchEvent(new CustomEvent('open-insight', { bubbles: true }));
+    const source = snapshot.mode === 'demo' ? 'Demo' : g.ai ? 'Gemini' : 'Local';
+    const why = button('', explain, 'guide-why');
+    why.append(infinitySvg, el('span', source + ' · Why this?', 'pulse-label'));
+    const count = button(
+      signals.coverage.observed + '/' + signals.coverage.total + ' logged',
+      () => root.dispatchEvent(new CustomEvent('review-count', { bubbles: true })),
+      'guide-count'
     );
-    pill.append(infinitySvg, label);
-    if (g.activity && canWrite) {
-      const actBtn = button('Log', () => capture(g.activity), 'sanctuary-pulse-cta');
-      actBtn.title = g.action;
-      bindGuide(actBtn, g.action);
-      pill.append(actBtn);
-    }
-    const hideBtn = button(
-      '×',
-      () => {
-        pill.hidden = true;
-      },
-      'sanctuary-pulse-close'
-    );
-    hideBtn.setAttribute('aria-label', 'Hide');
-    pill.append(hideBtn);
+    pill.append(why, count);
     pulseCard = pill;
-
-    // First arrival plays the meditative typewriter rewrite; subsequent visits or live log
-    // updates appear immediately (or dissolve crisply when the real-time read changes).
+    const action = g.action.trim();
+    const line =
+      action.length > 115
+        ? action.match(/^.{1,110}?[.!?](?=\s)/)?.[0] ||
+          action.slice(0, 110).replace(/\s+\S*$/, '') + '…'
+        : action;
+    headline.setAttribute('aria-label', line);
+    headline.classList.add('is-ai-typed');
+    headline.textContent = line;
     const quiet =
       document.documentElement.dataset.motion === 'false' ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const initialMotto = headline.textContent || 'Make room for life.';
-    const action = g.action.replace(/Stretch:\s*/i, '');
-    const aiLine =
-      action.length > 105
-        ? action.match(/^.{1,100}?[.!?](?=\s)/)?.[0] ||
-          action.slice(0, 100).replace(/\s+\S*$/, '') + '…'
-        : action;
-    let alreadyTyped = false;
-    try {
-      alreadyTyped = sessionStorage.getItem('yt-hero-typed') === '1';
-    } catch {}
-
-    if (aiLine && !quiet && !alreadyTyped) {
-      try {
-        sessionStorage.setItem('yt-hero-typed', '1');
-      } catch {}
-      let activeTimer = 0;
-      const cancel = () => window.clearTimeout(activeTimer);
-      lifetime.signal.addEventListener('abort', cancel, { once: true });
-
-      /** Slow, calm meditative cadence so every word is effortlessly readable.
-       * @param {string} ch */
-      const charDelay = (ch) => {
-        if (/[.!?]/.test(ch)) return 540;
-        if (/[,;—–·:]/.test(ch)) return 290;
-        if (ch === ' ') return 110 + Math.random() * 35;
-        return 52 + Math.random() * 30;
-      };
-
-      const startRewrite = () => {
-        if (!headline.isConnected || lifetime.signal.aborted) return;
-        headline.setAttribute('aria-label', aiLine);
-        headline.classList.add('is-typing');
-        let backLen = initialMotto.length;
-        const stepBackspace = () => {
-          if (!headline.isConnected || lifetime.signal.aborted) return;
-          backLen = Math.max(0, backLen - 1);
-          headline.textContent = initialMotto.slice(0, backLen);
-          if (backLen > 0) {
-            activeTimer = window.setTimeout(stepBackspace, 30 + Math.random() * 14);
+      matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (!quiet) {
+      // Start only when the actual home scene is visible, after the map.
+      const chars = Array.from(line);
+      const begin = () => {
+        if (
+          document.documentElement.hasAttribute('data-universe-open') ||
+          !headline.isConnected ||
+          lifetime.signal.aborted
+        )
+          return;
+        const text = el('span', '', 'guide-visible'),
+          rest = el('span', line, 'guide-pending');
+        headline.replaceChildren(text, rest);
+        const start = performance.now();
+        function write() {
+          if (lifetime.signal.aborted || !headline.isConnected || !text.isConnected) return;
+          const n = Math.floor((performance.now() - start) / 36) + 1;
+          if (
+            n >= chars.length ||
+            headline.closest('[hidden]') ||
+            document.documentElement.dataset.motion === 'false' ||
+            matchMedia('(prefers-reduced-motion: reduce)').matches
+          ) {
+            headline.textContent = line;
             return;
           }
-          headline.classList.add('is-ai-typed');
-          let idx = 0;
-          const stepType = () => {
-            if (!headline.isConnected || lifetime.signal.aborted) return;
-            idx += 1;
-            const ch = aiLine[idx - 1] || '';
-            headline.textContent = aiLine.slice(0, idx);
-            if (idx < aiLine.length) {
-              activeTimer = window.setTimeout(stepType, charDelay(ch));
-            } else {
-              activeTimer = window.setTimeout(() => {
-                if (headline.isConnected) headline.classList.remove('is-typing');
-              }, 1400);
-            }
-          };
-          activeTimer = window.setTimeout(stepType, 420);
-        };
-        stepBackspace();
+          text.textContent = chars.slice(0, n).join('');
+          rest.textContent = chars.slice(n).join('');
+          window.setTimeout(write, 35);
+        }
+        write();
       };
-
-      activeTimer = window.setTimeout(startRewrite, 2600);
-    } else if (aiLine) {
-      headline.textContent = aiLine;
-      headline.setAttribute('aria-label', aiLine);
-      headline.classList.add('is-ai-typed');
+      requestAnimationFrame(begin);
+      document.addEventListener('universechange', begin, { signal: lifetime.signal });
     }
   }
 

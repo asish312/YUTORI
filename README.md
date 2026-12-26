@@ -1,6 +1,6 @@
 # YUTORI
 
-[One Ordinary Day (The Story)](STORY.md) · [Plain-language guide](docs/GUIDE.md) · [Personal goals setup](docs/PERSONAL_GUIDE.md) · [Now & Next TODO](TODO.md)
+[One Ordinary Day (The Story)](STORY.md) · [Plain-language guide](docs/GUIDE.md) · [Personal goals setup](docs/PERSONAL_GUIDE.md) · [Release checks](TODO.md) · [Three-app review](docs/RELEASE_REVIEW.md)
 
 **A universe that grows with you.**
 
@@ -19,7 +19,7 @@ Imagine traveling through your recorded days in a field of light. Configured lif
 - [Open Today](https://asish312.github.io/YUTORI/?view=today) to skip the opening flight. Dust gathers around the lotus. Tap its centre to see what led to the suggestion, or review observations when no guide is available.
 - Use **Explore today** to choose a domain or capture an activity. Press **C** for quick capture. An accepted entry sends a spark to the lotus. Retry reuses the original request if the connection drops.
 - **Journey** connects capture, **Patterns**, **Life Desk** and **Journal**. Pick a recorded date in Patterns to inspect the source entries. A saved reflection lights a branch in Journal even while the flowers disperse.
-- Use the orbit icon for the Solar Atlas and Rewind. Settings controls motion, particle density and world links. The demo uses local rules for suggestions. Gemini remains optional in the private app.
+- Use the star for guidance on each main page and the orbit icon for the Solar Atlas and Rewind. In Settings → Appearance, choose a 30-second flight, an 8-second flight or direct entry. Water, wind and performance includes butterfly colours, mandala, water and particles. The demo uses local rules for suggestions. Gemini remains optional in the private app.
 
 The preview uses fictional, session-only records. Real-device and private workbook checks remain open.
 
@@ -27,9 +27,9 @@ The preview uses fictional, session-only records. Real-device and private workbo
 
 One life, three focused apps — linked via the Galaxy Hub (`?intent=`), redacted owner-only `Life Pulse` signals (`WORLD_SYNC_EMAIL`), and shared design tokens (`universe/tokens.css`):
 
-| Repo | Role | Canonical Owner | Status Today (2026-12-21) |
+| Repo | Role | Canonical Owner | Release state |
 | --- | --- | --- | --- |
-| **[YUTORI](https://github.com/asish312/YUTORI)** | **HOW** — daily evidence, habits, patterns, reflection | Activity records, `universe/` Galaxy Hub & `tokens.css` | **Active (`main`)** · Interactive lotus on Today, floating pill dock, Rewind multi-world timeline, unused deity assets removed |
+| **[YUTORI](https://github.com/asish312/YUTORI)** | **HOW** — daily evidence, habits, patterns, reflection | Activity records, `universe/` Galaxy Hub & `tokens.css` | **Active (`main`)** · Guided Today, compact review, sky and water, 3D Journal |
 | **[GrowingTogether](https://github.com/asish312/GrowingTogether)** | **WHY** — relationships, family care, memories | **`Life Threads`**, `FAMILY_MEMBERS`, `Shared_Moments`, `Ask Lumi` | **Active (`main`)** · Box-free Living Observatory, cell-to-tree growth story (`How we grow`), linked cards, proactive section `Ask Lumi` |
 | **[FINORA](https://github.com/asish312/FINORA-Living-World)** | **FUEL** — ledger, budgets, transactions, integrity | Canonical financial ledger & ingestion API (`v1.0.0`) | **Frozen behind Gate 0** · Source finalized; live staging acceptance open |
 

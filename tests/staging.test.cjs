@@ -109,7 +109,24 @@ let id = 0,
   active = 'owner@example.test';
 const cache = new Map();
 const calls = [];
+const triggers = [];
 const api = {
+  ScriptApp: {
+    getProjectTriggers: () => triggers.slice(),
+    newTrigger: (name) => ({
+      timeBased: () => ({
+        everyMinutes: (minutes) => ({
+          create: () => {
+            const uid = 'clock' + ++id;
+            const t = { minutes, getHandlerFunction: () => name, getUniqueId: () => uid };
+            triggers.push(t);
+            return t;
+          }
+        })
+      })
+    }),
+    deleteTrigger: (t) => triggers.splice(triggers.indexOf(t), 1)
+  },
   UrlFetchApp: {
     fetch: (_, o) => {
       calls.push(o.payload);
@@ -124,7 +141,9 @@ const api = {
       };
     }
   },
-  CacheService: { getUserCache: () => ({ get: (k) => cache.get(k) ?? null }) },
+  CacheService: {
+    getUserCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v) })
+  },
   PropertiesService: {
     getScriptProperties: () => ({
       getProperty: (k) => props[k] ?? null,
@@ -134,6 +153,7 @@ const api = {
     })
   },
   Session: {
+    getEffectiveUser: () => ({ getEmail: () => active }),
     getActiveUser: () => ({ getEmail: () => active }),
     getScriptTimeZone: () => 'Asia/Kolkata'
   },
@@ -157,7 +177,7 @@ const api = {
 const app = new Function(
   ...Object.keys(api),
   src +
-    '\nreturn {checkNasaConnection,greetingName_,getAstronomyFact,alignStagingActivities,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
+    '\nreturn {guidePerspective,configureInboxSchedule,runScheduledInbox_,localNext_,checkNasaConnection,greetingName_,getAstronomyFact,alignStagingActivities,prepareStagingWorkbook,validateStagingWorkbook,saveActivity,saveTask,setTaskStatus,getState,reconcileInbox,proposeCapture,confirmOperations,rhythmEvidence_,yutoriRpc,yutoriRpcJson};'
 )(...Object.values(api));
 const set = (k, v) => {
   config.find((r) => r[0] === k)[1] = v;
@@ -252,6 +272,9 @@ props.STAGING_ONLY = 'TRUE';
 const snapshot = rpc('today.get', { day: null });
 assert.equal(snapshot.ok, true);
 assert.equal(snapshot.data.mode, 'live');
+assert.equal(snapshot.data.guide.ai, false);
+assert.match(snapshot.data.guide.why, /entries today|entry today/);
+assert.doesNotMatch(snapshot.data.guide.action, /Choose one or two priorities/);
 const wire = app.yutoriRpcJson({ version: '1', route: 'today.get', input: { day: null } });
 assert.equal(typeof wire, 'string');
 assert.deepEqual(JSON.parse(wire).data, snapshot.data);
@@ -338,6 +361,7 @@ sheets.Personal_Guide.data.push([
 ]);
 const guidance = () => rpc('today.get', { day: null }).data.guide;
 assert.equal(guidance().goal, 'SECRET_GOAL');
+assert.match(guidance().action, /What made it possible/);
 assert.match(guidance().why, /logged on 1 of/);
 assert.equal(guidance().ai, false);
 assert.equal(app.getState('2026-12-12').guide, null);
@@ -351,7 +375,74 @@ assert.match(calls[0], /daysLogged/);
 sheets.Personal_Guide.data[1][4] = 'rest';
 assert.equal(guidance().ai, false);
 assert.equal(calls.length, 1);
+assert.equal(app.guidePerspective('journal'), 'Try one idea today.');
+assert.equal(app.guidePerspective('journal'), 'Try one idea today.');
+assert.equal(calls.length, 2);
+assert.doesNotMatch(calls[1], /SECRET_|READING|example.test|Synthetic task/);
+assert.equal(
+  app.guidePerspective('rhythm'),
+  '',
+  'Quota exhaustion must leave local controls usable'
+);
+assert.equal(calls.length, 2);
 delete props.DAILY_GUIDANCE_CONSENT;
+assert.equal(app.guidePerspective('journal'), '');
+const windowContext = {
+  cfg: { FEATURE_TASKS_FOCUS_ENABLED: true },
+  today: '2026-12-13',
+  activities: [
+    {
+      id: 'READING',
+      quick: true,
+      name: 'Read',
+      days: '7',
+      startMinute: 480,
+      endMinute: 570,
+      grace: 10
+    }
+  ]
+};
+assert.equal(app.localNext_(windowContext, [], [], 470), null);
+assert.match(app.localNext_(windowContext, [], [], 575).action, /only if/);
+assert.equal(app.localNext_(windowContext, [], [], 590), null);
+assert.equal(
+  app.localNext_(
+    windowContext,
+    [{ local_date: windowContext.today, activity_id: 'READING', event_type: 'ACTIVITY_MISSED' }],
+    [],
+    550
+  ),
+  null
+);
+assert.equal(
+  app.localNext_(windowContext, [], [{ status: 'OPEN', date: '2026-12-14' }], 590),
+  null
+);
+assert.equal(
+  app.localNext_(windowContext, [], [{ status: 'OPEN', date: '2026-12-12' }], 590).urgent,
+  true
+);
+const ready = {
+  ...draftRow,
+  entry_id: 'manual-scheduled-001',
+  source: 'MANUAL',
+  submission_status: 'READY'
+};
+manual.push(h.map((k) => ready[k] ?? ''));
+app.configureInboxSchedule();
+const old = props.YUTORI_INBOX_TRIGGER;
+app.configureInboxSchedule();
+assert.equal(triggers.length, 1);
+assert.equal(triggers[0].minutes, 15);
+assert.equal(app.runScheduledInbox_({ triggerUid: old }), undefined);
+const event = { triggerUid: props.YUTORI_INBOX_TRIGGER };
+assert.equal(app.runScheduledInbox_(event).accepted, 1);
+assert.equal(app.runScheduledInbox_(event).accepted, 0);
+assert.equal(manual[2][h.indexOf('submission_status')], 'READY', 'Gemini rows never auto-approve');
+props.INBOX_INTERVAL_MINUTES = '0';
+app.configureInboxSchedule();
+assert.equal(triggers.length, 0);
+console.log('Time windows, consent, quota fallback, schedule replacement and inbox replay passed');
 active = 'other@example.test';
 assert.equal(rpc('today.get', { day: null }).error.code, 'UNAUTHORIZED');
 assert.throws(() => app.getState());
@@ -447,6 +538,27 @@ assert.deepEqual(app.checkNasaConnection(), {
 });
 delete props.NASA_API_TOKEN;
 delete props.NASA_API_KEY;
+props.NASA_API_TOKEN = 'synthetic-only';
+const feeds = [];
+api.UrlFetchApp.fetch = (url) => {
+  feeds.push(url);
+  return url.includes('/apod')
+    ? { getResponseCode: () => 503 }
+    : {
+        getResponseCode: () => 200,
+        getContentText: () => JSON.stringify({ near_earth_objects: { [utcDay]: [] } })
+      };
+};
+assert.deepEqual(app.checkNasaConnection(), {
+  source: 'NASA_API_TOKEN',
+  endpoint: '/neo/rest/v1/feed',
+  status: 200,
+  verified: true,
+  primaryStatus: 503
+});
+assert.equal(feeds.length, 2);
+assert.ok(feeds.every((u) => u.includes('api_key=synthetic-only')));
+delete props.NASA_API_TOKEN;
 assert.equal(app.checkNasaConnection().source, 'DEMO_KEY');
 assert.equal(
   app.greetingName_({

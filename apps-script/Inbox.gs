@@ -1,4 +1,65 @@
 /** Owns Manual_Entry. Only explicit READY rows enter the capture command. */
+// Only the owner can install a clock. Replacing this clock leaves unrelated triggers untouched.
+function configureInboxSchedule() {
+  return locked_(() => {
+    const props = owner_();
+    if (!isInboxOwner_(props) || props.getProperty('STAGING_ONLY') !== 'TRUE')
+      throw Error('Owner only.');
+    const raw = String(props.getProperty('INBOX_INTERVAL_MINUTES') || '15').trim();
+    if (!['0', '5', '10', '15', '30'].includes(raw)) throw Error('Use 0, 5, 10, 15 or 30 minutes.');
+    const prior = ScriptApp.getProjectTriggers().filter(
+      (t) => t.getHandlerFunction() === 'runScheduledInbox_'
+    );
+    const trigger =
+      raw === '0'
+        ? null
+        : ScriptApp.newTrigger('runScheduledInbox_').timeBased().everyMinutes(Number(raw)).create();
+    props.setProperty('YUTORI_INBOX_TRIGGER', trigger ? String(trigger.getUniqueId()) : '');
+    for (const t of prior) ScriptApp.deleteTrigger(t);
+    const state = trigger ? 'Scheduled every ' + raw + ' minutes' : 'Paused';
+    props.setProperty('YUTORI_INBOX_STATUS', state);
+    return state;
+  });
+}
+function isInboxOwner_(props) {
+  const mail = String(Session.getEffectiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  return (
+    !!mail &&
+    mail ===
+      String(props.getProperty('OWNER_EMAIL') || '')
+        .trim()
+        .toLowerCase()
+  );
+}
+function runScheduledInbox_(event) {
+  const props = PropertiesService.getScriptProperties();
+  if (
+    !event?.triggerUid ||
+    String(event.triggerUid) !== props.getProperty('YUTORI_INBOX_TRIGGER') ||
+    !isInboxOwner_(props)
+  )
+    return;
+  const stamp = new Date().toISOString();
+  try {
+    const result = reconcileInbox();
+    props.setProperty(
+      'YUTORI_INBOX_STATUS',
+      stamp + ' · ' + result.accepted + ' accepted · ' + result.rejected + ' need review'
+    );
+    return result;
+  } catch (error) {
+    props.setProperty(
+      'YUTORI_INBOX_STATUS',
+      stamp + ' · Could not process inbox. Check access and write settings.'
+    );
+    throw error;
+  }
+}
+function inboxScheduleStatus() {
+  return owner_().getProperty('YUTORI_INBOX_STATUS') || 'Manual only';
+}
 function reconcileInbox() {
   return mutation_('inbox.reconcile', (c) => {
     const table = table_(c.db, 'Manual_Entry', [

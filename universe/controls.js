@@ -106,6 +106,11 @@ let requested = false;
 const query = new URLSearchParams(location.search);
 // Apps Script passes the launch route through the template, not the iframe URL.
 const entry = demo ? query.get('view') || (query.has('world') ? 'today' : '') : host.dataset.view || '';
+let opening = {};
+if(here==='yutori' && !standalone) {
+  try { opening = JSON.parse(localStorage.getItem('yutori-v2-prefs')) || {}; } catch {}
+}
+const flightDuration = opening.opening === 'short' ? 8 : 30;
 const cinema = typeof cinematicEntry === 'function' && ['', 'cinema', 'cinematic'].includes(entry);
 const portal = (cinema ? cinematicEntry : entryPortal)(resume, dialog, () => still(), leave);
 function stay() {
@@ -911,4 +916,4 @@ document.addEventListener('click', (e) => {
 
 if (here==='yutori' && entry==='atlas') {enter();get('#explore').click();}
 else if (standalone || (here === 'yutori' && entry === 'universe')) enter();
-else if (here === 'yutori' && (entry === '' || cinema)) launch();
+else if (here === 'yutori' && (entry === '' || cinema) && (entry || (opening.opening !== 'skip' && opening.motion !== false))) launch();

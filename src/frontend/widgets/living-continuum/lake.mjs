@@ -2,15 +2,78 @@
 // same reflections also work on mobile devices without WebGL.
 import { scatter } from './first-light.mjs';
 
-// Two wind directions sample the same tile at different scales and speeds.
-const samples = Float32Array.from({ length: 65536 }, (_, i) => scatter(i) * 2 - 1);
+// A periodic 32 x 32 spectrum. Project the real component after an inverse
+// FFT along each axis. Zoomed copies supply the finer waves between crests.
+const N = 32,
+  samples = new Float32Array(N * N),
+  imag = new Float32Array(N * N);
+const modes = Array.from(samples, (_, i) => {
+  const x = (((i % N) + N / 2) % N) - N / 2,
+    y = ((Math.floor(i / N) + N / 2) % N) - N / 2;
+  const k = Math.hypot(x, y);
+  return {
+    a: k ? (0.17 * (0.2 + Math.abs(0.45 * x + 0.89 * y) / k)) / k ** 1.38 : 0,
+    phase: scatter(i * 3.71) * Math.PI * 2,
+    speed: Math.sqrt(9.81 * k * 0.09)
+  };
+});
+/** @param {number} offset @param {number} stride */
+function inverse(offset, stride) {
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >> 1;
+    while (j & bit) {
+      j ^= bit;
+      bit >>= 1;
+    }
+    j ^= bit;
+    if (i < j) {
+      const a = offset + i * stride,
+        b = offset + j * stride;
+      const r = samples[a],
+        q = imag[a];
+      samples[a] = samples[b];
+      imag[a] = imag[b];
+      samples[b] = r;
+      imag[b] = q;
+    }
+  }
+  for (let span = 2; span <= N; span *= 2) {
+    const half = span / 2;
+    for (let j = 0; j < half; j++) {
+      const angle = (2 * Math.PI * j) / span,
+        cs = Math.cos(angle),
+        sn = Math.sin(angle);
+      for (let i = j; i < N; i += span) {
+        const a = offset + i * stride,
+          b = a + half * stride;
+        const r = samples[b] * cs - imag[b] * sn,
+          q = samples[b] * sn + imag[b] * cs;
+        samples[b] = samples[a] - r;
+        imag[b] = imag[a] - q;
+        samples[a] += r;
+        imag[a] += q;
+      }
+    }
+  }
+}
+/** Frequency amplitudes are already in surface units. @param {number} time */
+function spectrum(time) {
+  for (let i = 0; i < modes.length; i++) {
+    const m = modes[i],
+      a = m.phase + time * m.speed;
+    samples[i] = m.a * Math.cos(a);
+    imag[i] = m.a * Math.sin(a);
+  }
+  for (let j = 0; j < N; j++) inverse(j * N, 1);
+  for (let j = 0; j < N; j++) inverse(j, N);
+}
 function swell(/** @type {number} */ x, /** @type {number} */ z) {
   const ix = Math.floor(x),
     iz = Math.floor(z);
-  const l = ix & 255,
-    r = (ix + 1) & 255,
-    a = (iz & 255) << 8,
-    b = ((iz + 1) & 255) << 8;
+  const l = ix & (N - 1),
+    r = (ix + 1) & (N - 1),
+    a = (iz & (N - 1)) * N,
+    b = ((iz + 1) & (N - 1)) * N;
   const f = x - ix,
     g = z - iz;
   const top = samples[a + l] + f * (samples[a + r] - samples[a + l]);
@@ -33,6 +96,8 @@ let cache;
 let frame;
 /** @type {Path2D|undefined} */
 let forest;
+let lastPaint = -Infinity,
+  lastPhase = '';
 
 /** Soft, natural alpine shoreline contours with layered depth haze (zero spiky cutout trees).
  * @param {CanvasRenderingContext2D} c @param {number} w @param {number} h
@@ -106,18 +171,26 @@ export function reflectLake(c, w, h, line, t, phase, light, ripples) {
   }
   const lakeH = h - line;
   const economy = document.documentElement.dataset.quality === 'economy' || w < 600;
-  const W = Math.max(1, Math.min(Math.round(w), economy ? 390 : 820));
-  const H = Math.max(1, Math.min(Math.round(lakeH), economy ? 144 : 220));
+  const W = Math.max(1, Math.min(Math.round(w), economy ? 224 : 448));
+  const H = Math.max(1, Math.min(Math.round(lakeH), economy ? 72 : 112));
   if (!frame || frame.width !== W || frame.height !== H) {
     source.width = surface.width = W;
     source.height = surface.height = H;
     frame = brush.createImageData(W, H);
+    lastPaint = -Infinity;
   }
+  if (phase === lastPhase && t >= lastPaint && t - lastPaint < (economy ? 0.083 : 0.049)) {
+    c.drawImage(surface, 0, line, w, lakeH);
+    return;
+  }
+  lastPaint = t;
+  lastPhase = phase;
+  spectrum(t);
   const tr = c.getTransform();
   mirror.save();
   mirror.clearRect(0, 0, W, H);
   // Softly blur the captured sky/mountain source so ripples never tear sharp dark silhouettes into shards.
-  if ('filter' in mirror) mirror.filter = 'blur(4px)';
+  if ('filter' in mirror) mirror.filter = 'blur(1px)';
   mirror.drawImage(c.canvas, tr.e, tr.f, w * tr.a, line * tr.d, 0, 0, W, H);
   mirror.restore();
   const sky = mirror.getImageData(0, 0, W, H).data;
@@ -131,9 +204,9 @@ export function reflectLake(c, w, h, line, t, phase, light, ripples) {
     const d = j / H,
       perspective = 1 / (0.34 + d * 1.25);
     const z = perspective * 22;
-    const amplitude = (0.004 + 0.011 * d) * Math.min(1, d * 16);
+    const amplitude = (0.024 + 0.085 * d) * Math.min(1, d * 16);
     const fresnel = (0.64 - 0.42 * d) * (0.9 + 0.1 * Math.sin(j * 0.15 + t * 0.5));
-    const reach = 0.52 * d;
+    const reach = 0.6 * d;
     const y = line + lakeH * d;
     const rings = wakes.filter((r) => Math.abs(r.y - y) < 35);
     for (let i = 0; i < W; i++, k += 4) {
@@ -142,7 +215,7 @@ export function reflectLake(c, w, h, line, t, phase, light, ripples) {
       const a = swell(x * 0.42 + t * 0.16, z * 0.72 - t * 0.34);
       const b = swell(x * 0.96 - t * 0.28, z * 1.55 + t * 0.48 + a * 0.24);
       const fine = swell(x * 1.65 + t * 0.22, z * 2.8 - t * 0.64 + b * 0.2);
-      let slope = 0.52 * a + 0.32 * b + 0.16 * fine;
+      let slope = 0.84 * a + 0.45 * b + 0.26 * fine;
       for (const r of rings) {
         const age = t - r.born;
         const dist = Math.sqrt((u * w - r.x) ** 2 + ((y - r.y) * 4.2) ** 2);
@@ -161,9 +234,9 @@ export function reflectLake(c, w, h, line, t, phase, light, ripples) {
       const sg = (sky[pL + 1] + sky[p + 1] * 2 + sky[pR + 1]) * 0.25;
       const sb = (sky[pL + 2] + sky[p + 2] * 2 + sky[pR + 2]) * 0.25;
       const dx = (u * w - light) / ((0.075 + 0.17 * d) * h) + a * 0.16;
-      const shine = Math.max(0, 1 - dx * dx * 0.52) * (0.72 + 0.28 * Math.max(0, slope));
+      const shine = Math.max(0, 1 - dx * dx * 0.52) * (0.38 + 0.98 * Math.max(0, slope));
       const flash = shine * shine * (night ? 92 : 112) * Math.min(1, d * 12) * (1 - 0.65 * d);
-      const glint = Math.max(0, slope - 0.28) ** 2 * 18;
+      const glint = Math.max(0, slope - 0.28) ** 2 * 64;
       const depthTint = 1 - fresnel;
       pixels[k] = sr * fresnel + tint[0] * depthTint + flash + glint;
       pixels[k + 1] = sg * fresnel + tint[1] * depthTint + flash * (warm ? 0.84 : 0.96) + glint;

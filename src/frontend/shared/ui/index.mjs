@@ -58,6 +58,11 @@ export function glyph(name) {
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   const paths = {
+    newspaper: 'M5 19V4h16v14q0 3-3 3H5q-3 0-3-3V8h3M9 8h8M9 12h3v4H9zM15 12h3m-3 4h3',
+    water: 'M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13ZM8 15q0 3 3 3',
+    moon: 'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',
+    steps: 'M13 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM5 12l3-4 5-1 3 5h4M13 7l-3 8 5 2 1 5M10 15l-3 5H3',
+    meal: 'M3 12h18a9 9 0 0 1-18 0ZM8 8Q5 6 8 3m4 5q-3-2 0-5m4 5q-3-2 0-5',
     horizon:
       'M2 15H22M5 18H19M9 21H15M6 15a6 6 0 0 1 12 0M12 2V5M3 6l2 2M21 6l-2 2M1 11l2 .5M23 11l-2 .5',
     canopy:
@@ -88,4 +93,58 @@ export function glyph(name) {
   path.setAttribute('d', paths[/** @type {keyof typeof paths} */ (name)] || paths.sun);
   svg.append(path);
   return svg;
+}
+
+/** Page a list without losing item state or re-querying the workbook.
+ * @param {HTMLElement} host @param {string} selector @param {number} size @param {string} name */
+export function paginate(host, selector, size, name) {
+  const rows = Array.from(host.querySelectorAll(selector)).filter(
+    (row) => row instanceof HTMLElement
+  );
+  if (rows.length <= size) return;
+  let start = 0;
+  const controls = el('div', '', 'pager');
+  controls.setAttribute('role', 'group');
+  controls.setAttribute('aria-label', name);
+  const count = el('small');
+  count.setAttribute('aria-live', 'polite');
+  const prev = button('Previous', () => show(start - size));
+  const next = button('Next', () => show(start + size));
+  function show(/** @type {number} */ offset) {
+    start = offset;
+    rows.forEach((row, i) => {
+      row.hidden = i < start || i >= start + size;
+    });
+    prev.disabled = start === 0;
+    next.disabled = start + size >= rows.length;
+    count.textContent =
+      start + 1 + '–' + Math.min(start + size, rows.length) + ' of ' + rows.length;
+  }
+  controls.append(prev, count, next);
+  host.append(controls);
+  show(0);
+}
+
+/** @param {string} name @param {string} type */
+export function activityGlyph(name, type) {
+  const id = /newspaper|paper delivery/i.test(name)
+    ? 'newspaper'
+    : /sleep|night/i.test(name)
+      ? 'moon'
+      : /water|hydrat/i.test(name)
+        ? 'water'
+        : /walk|step|workout|exercise|movement/i.test(name)
+          ? 'steps'
+          : /meal|fruit|lunch|food|dinner/i.test(name)
+            ? 'meal'
+            : /meditat|breath/i.test(name)
+              ? 'lotus'
+              : /plant/i.test(name)
+                ? 'canopy'
+                : type === 'TEXT' || /read/i.test(name)
+                  ? 'book'
+                  : /morning/i.test(name)
+                    ? 'sun'
+                    : 'pulse';
+  return id;
 }

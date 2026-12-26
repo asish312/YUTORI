@@ -1,5 +1,5 @@
 import { historicalJourney } from '../../widgets/evidence-journey/index.mjs';
-import { el, button } from '../../shared/ui/index.mjs';
+import { paginate, el, button } from '../../shared/ui/index.mjs';
 /** @typedef {import('../../../contracts/api.mjs').Output<'observatory.get'>} Series */
 /** Descriptive comparison only. Keep each cutoff on the paired sample.
  * @param {{date:string,value:number|null}[]} first @param {{date:string,value:number|null}[]} second */
@@ -227,6 +227,7 @@ function chart(data, openDay, plan, canPlan) {
         'record'
       )
     );
+  paginate(detail, '.record', 7, 'Daily evidence');
   wrap.append(detail);
   return wrap;
 }
@@ -246,6 +247,7 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
   }
   let currentMetric = activities.some((a) => a.id === selected) ? selected : activities[0].id;
   let currentRange = 30;
+  let evidenceMode = false;
   /** @param {string} id */
   const nameOf = (id) => activities.find((a) => a.id === id)?.name || id;
 
@@ -392,7 +394,11 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
     return wrap;
   }
   const harmony = harmonyRing();
-  if (harmony) page.append(harmony);
+  if (harmony) {
+    const balance = el('details', '', 'balance-summary');
+    balance.append(el('summary', 'Today’s balance'), harmony);
+    page.append(balance);
+  }
   page.append(controls, guideHint, result);
   let generation = 0;
   async function load() {
@@ -410,15 +416,27 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
       if (current === generation && result.isConnected) {
         const domain =
           activities.find((activity) => activity.id === currentMetric)?.dimension || '';
-        result.replaceChildren(
-          historicalJourney(data, domain, openDay),
-          chart(
-            data,
-            openDay,
-            () => plan('Make time for ' + nameOf(currentMetric)),
-            snapshot.writesEnabled && snapshot.tasksEnabled
-          )
+        const travel = historicalJourney(data, domain, openDay);
+        const records = chart(
+          data,
+          openDay,
+          () => plan('Make time for ' + nameOf(currentMetric)),
+          snapshot.writesEnabled && snapshot.tasksEnabled
         );
+        const switcher = el('div', '', 'pattern-views');
+        const time = button('Timeline', () => choose(false)),
+          calendar = button('Calendar & review', () => choose(true));
+        function choose(/** @type {boolean} */ showCalendar) {
+          evidenceMode = showCalendar;
+          travel.hidden = evidenceMode;
+          records.hidden = !evidenceMode;
+          time.setAttribute('aria-pressed', String(!evidenceMode));
+          calendar.setAttribute('aria-pressed', String(evidenceMode));
+          guideHint.hidden = evidenceMode;
+        }
+        switcher.append(time, calendar);
+        result.replaceChildren(switcher, travel, records);
+        choose(evidenceMode);
         if (data.reflections.length) {
           const panel = el('details', '', 'panel daily-detail');
           panel.append(
@@ -426,6 +444,7 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
             el('small', '7 days ending ' + data.points[data.points.length - 1].date)
           );
           for (const reflection of data.reflections) panel.append(el('p', reflection));
+          paginate(panel, 'p', 4, 'Life signals');
           result.append(panel);
         }
         if (activities.length > 1) {
@@ -508,7 +527,7 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
             compareBar,
             answer
           );
-          result.insertBefore(panel, result.querySelector('.chart'));
+          result.append(panel);
         }
       }
     } catch (_) {

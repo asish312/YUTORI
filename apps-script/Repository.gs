@@ -30,7 +30,8 @@ function db_() {
 function table_(db, name, required = []) {
   const s = db.getSheetByName(name);
   if (!s) throw Error('Missing sheet: ' + name);
-  const h = s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0].map(String);
+  const grid = s.getRange(1, 1, Math.max(1, s.getLastRow()), s.getLastColumn()).getValues();
+  const h = grid[0].map(String);
   while (h.length && h[h.length - 1] === '') h.pop();
   if (
     !h.length ||
@@ -40,10 +41,9 @@ function table_(db, name, required = []) {
   )
     throw Error('Invalid headers: ' + name);
   const rows =
-    s.getLastRow() > 1
-      ? s
-          .getRange(2, 1, s.getLastRow() - 1, h.length)
-          .getValues()
+    grid.length > 1
+      ? grid
+          .slice(1)
           .map((r, i) =>
             Object.assign({ _row: i + 2 }, Object.fromEntries(h.map((k, j) => [k, r[j]])))
           )
@@ -55,6 +55,7 @@ function append_(t, obj) {
     range = t.s.getRange(t.s.getLastRow() + 1, 1, 1, row.length);
   if (range.getFormulas()[0].some(Boolean)) throw Error('Write would overwrite a formula.');
   range.setValues([row]);
+  return range;
 }
 function patch_(t, row, obj) {
   const targets = Object.entries(obj).map(([key, value]) => {

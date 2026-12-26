@@ -1,5 +1,5 @@
 import { ApiError } from '../api/index.mjs';
-/** @typedef {{withSuccessHandler:(fn:(result:unknown)=>void)=>GasRun,withFailureHandler:(fn:(error:unknown)=>void)=>GasRun,yutoriRpcJson:(request:unknown)=>void,checkNasaConnection:()=>void}} GasRun */
+/** @typedef {{withSuccessHandler:(fn:(result:unknown)=>void)=>GasRun,withFailureHandler:(fn:(error:unknown)=>void)=>GasRun,yutoriRpcJson:(request:unknown)=>void,checkNasaConnection:()=>void,inboxScheduleStatus:()=>void,guidePerspective:(page:string)=>void}} GasRun */
 /** @returns {import('../api/index.mjs').Transport} */
 export function privateTransport() {
   return (request) =>
@@ -56,16 +56,22 @@ export function verifyAstronomy() {
       .withSuccessHandler((value) => {
         clearTimeout(timer);
         const result =
-          /** @type {{source:string,endpoint:string,status:number,verified:boolean}} */ (value);
+          /** @type {{source:string,endpoint:string,status:number,verified:boolean,primaryStatus?:number}} */ (
+            value
+          );
         if (!result?.endpoint)
           return resolve('Check NASA_BASE_URL and NASA_ENDPOINT in Script Properties.');
         const message = result.verified
-          ? 'Verified'
+          ? result.primaryStatus
+            ? 'Verified fallback (APOD HTTP ' + result.primaryStatus + ')'
+            : 'Verified'
           : result.status === 429
             ? 'Rate limited'
             : [401, 403].includes(result.status)
               ? 'Key rejected'
-              : 'No usable response';
+              : result.status >= 500
+                ? 'NASA temporarily unavailable. Local sky remains available.'
+                : 'No usable response';
         resolve(
           [
             result.source,
@@ -77,4 +83,27 @@ export function verifyAstronomy() {
       })
       .checkNasaConnection();
   });
+}
+
+/** @param {string} page */
+export function guideRequest(page) {
+  return new Promise(
+    /** @param {(value:string)=>void} resolve */ (resolve) => {
+      const run = /** @type {Window & {google?:{script?:{run?:GasRun}}}} */ (window).google?.script
+        ?.run;
+      if (!run || !(page ? run.guidePerspective : run.inboxScheduleStatus)) return resolve('');
+      const timer = setTimeout(() => resolve(''), 20000);
+      const call = run
+        .withFailureHandler(() => {
+          clearTimeout(timer);
+          resolve('');
+        })
+        .withSuccessHandler((v) => {
+          clearTimeout(timer);
+          resolve(typeof v === 'string' ? v : '');
+        });
+      if (page) call.guidePerspective(page);
+      else call.inboxScheduleStatus();
+    }
+  );
 }

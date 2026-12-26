@@ -4,7 +4,7 @@ Use your existing PLIS/YUTORI workbook design. Keep a private backup and use a c
 
 ## 1. Install all files
 
-Open script.google.com and create a standalone Apps Script project. Copy **all files** in [apps-script/](../apps-script/), using the same names. All .gs files are Script files; Index.html is an HTML file named Index. Show appsscript.json in Project Settings and replace its contents with the supplied manifest.
+Open the existing YUTORI project at script.google.com. For a first installation only, create a standalone project. Copy **all files** in [apps-script/](../apps-script/), using the same names. All .gs files are Script files; Index.html is an HTML file named Index. Show appsscript.json in Project Settings and replace its contents with the supplied manifest.
 
 Do not copy src/, scripts/, docs/ or tests/. No npm, CLI or build is needed for this manual installation. Generated Index.html and Gateway.gs are already present. If upgrading an older project, remove the obsolete NextIndex HTML file and replace existing script files rather than duplicate functions.
 
@@ -29,13 +29,17 @@ Test read-only launch first. Then, only on the trial workbook, set SYSTEM_ENABLE
 
 For updates, replace all changed files from the same commit, then Deploy > Manage deployments > Edit > New version. Roll back to a previous matching Apps Script version if necessary. This does not roll back spreadsheet data; preserve backups. The retired UI is available in Git history at 03c48682090612c766b9d606708673c6837c2bb4.
 
-## Later
+## Optional automation
 
-[Gemini workflow](GEMINI_DRAFT_WORKFLOW.md) uses the existing Manual_Entry sheet. Shortcuts and automated ingestion are deferred. No schedules are installed.
+Set Script Property `INBOX_INTERVAL_MINUTES` to 5, 10, 15 (default) or 30. Run `configureInboxSchedule` once as owner in the editor and authorize the clock. Run it again after changing the interval. Set it to 0 and rerun to pause. Installation replaces only the owner's YUTORI inbox clock. No trigger is installed by opening the app.
+
+The clock uses the existing write checks, batch limit and idempotency keys. Only manual rows marked READY are processed. Accepted rows become SUBMITTED and invalid rows become NEEDS_REVIEW. [Gemini drafts](GEMINI_DRAFT_WORKFLOW.md) still need explicit approval. Check Settings → Data & Gemini after a tick. Leave the generated YUTORI_INBOX_TRIGGER and YUTORI_INBOX_STATUS properties alone.
+
+Use [Personal guidance](PERSONAL_GUIDE.md) for Gemini and [Worlds](WORLDS.md) for NASA. Keep these keys out of HTML and the workbook. Review [all three release paths](RELEASE_REVIEW.md) before updating private versions.
 
 ## Development and public preview
 
-Run npm run build to regenerate the three artifacts; npm run validate checks types, boundaries, behavior and artifact parity. GitHub CI also runs Chromium browser smoke tests. For GitHub Pages, use main /docs. The single demo is https://asish312.github.io/YUTORI/ and the previous /next/ URL redirects there. The public preview cannot access private Sheets.
+Run npm run build to regenerate the four artifacts; npm run validate checks types, boundaries, behavior and artifact parity. GitHub CI also runs Chromium browser smoke tests. For GitHub Pages, use main /docs. The single demo is https://asish312.github.io/YUTORI/ and the previous /next/ URL redirects there. The public preview cannot access private Sheets.
 
 Actual owner authentication, live workbook formula behavior and iOS Safari still need private trial verification. STAGING_ONLY is a guard, not proof that the workbook is a copy.
 

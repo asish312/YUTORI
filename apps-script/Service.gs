@@ -80,18 +80,25 @@ function getAstronomyFact() {
 // A manual check always makes a fresh request. Never return the request URL,
 // provider error body, key or cache identifier to the browser.
 function checkNasaConnection() {
-  const { source, endpoint, status, fact } = astronomyRequest_(true);
-  return { source, endpoint, status, verified: !!fact };
+  const { source, endpoint, status, fact, primaryStatus } = astronomyRequest_(true);
+  return {
+    source,
+    endpoint,
+    status,
+    verified: !!fact,
+    ...(primaryStatus ? { primaryStatus } : {})
+  };
 }
 
-function astronomyRequest_(fresh) {
+function astronomyRequest_(fresh, alternate = false) {
   const props = owner_();
   if (props.getProperty('STAGING_ONLY') !== 'TRUE') throw Error('This build is staging-only.');
   const base = (props.getProperty('NASA_BASE_URL') || 'https://api.nasa.gov')
     .trim()
     .replace(/\/+$/, '');
-  const path =
-    '/' + (props.getProperty('NASA_ENDPOINT') || 'planetary/apod').trim().replace(/^\/+/, '');
+  const path = alternate
+    ? '/neo/rest/v1/feed'
+    : '/' + (props.getProperty('NASA_ENDPOINT') || 'planetary/apod').trim().replace(/^\/+/, '');
   // Keep credentials on the NASA origin. Only request schemas we can display.
   if (base !== 'https://api.nasa.gov' || !['/planetary/apod', '/neo/rest/v1/feed'].includes(path))
     return { source: '', endpoint: '', status: 0, fact: null };
@@ -123,6 +130,13 @@ function astronomyRequest_(fresh) {
       { muteHttpExceptions: true, followRedirects: false }
     );
     receipt.status = response.getResponseCode();
+    if (!rocks && receipt.status >= 500 && receipt.status < 600) {
+      const recovery = astronomyRequest_(fresh, true);
+      if (recovery.fact) {
+        cache.put(slot, JSON.stringify(recovery.fact), 900);
+        return { ...recovery, primaryStatus: receipt.status };
+      }
+    }
     if (receipt.status !== 200) return receipt;
     const data = JSON.parse(response.getContentText());
     if (rocks) {

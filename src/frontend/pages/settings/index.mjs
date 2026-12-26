@@ -1,4 +1,4 @@
-import { verifyAstronomy } from '../../shared/transport/index.mjs';
+import { guideRequest, verifyAstronomy } from '../../shared/transport/index.mjs';
 import { el, button, field } from '../../shared/ui/index.mjs';
 let sessionEffects = false;
 /** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {import('../../shared/preferences/index.mjs').Preferences} prefs @param {(patch:Partial<import('../../shared/preferences/index.mjs').Preferences>)=>void} change @param {()=>void} reconcile @param {()=>void} gemini @param {string} selected @param {(id:string)=>void} select */
@@ -96,7 +96,7 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
     location.append(button('Clear coordinates', () => change({ location: null })));
   const effects = el('details');
   effects.append(el('summary', 'Water, wind and performance'));
-  /** @param {string} label @param {'sky'|'quality'|'particles'} key @param {string[][]} options */
+  /** @param {string} label @param {'opening'|'sky'|'quality'|'particles'} key @param {string[][]} options */
   function preference(label, key, options) {
     const select = el('select');
     for (const [id, name] of options) {
@@ -109,6 +109,7 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
     return field(label, select);
   }
   for (const [key, name] of /** @type {const} */ ([
+    ['mandala', 'Lotus mandala'],
     ['water', 'Water movement'],
     ['organic', 'Wind and sky currents']
   ])) {
@@ -118,7 +119,20 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
     toggle.setAttribute('aria-pressed', String(prefs[key]));
     effects.append(toggle);
   }
+  const colors = el('div', '', 'wing-colors');
+  prefs.wings.forEach((color, index) => {
+    const pick = el('input');
+    pick.type = 'color';
+    pick.value = color;
+    pick.onchange = () => {
+      const wings = prefs.wings.slice();
+      wings[index] = pick.value;
+      change({ wings });
+    };
+    colors.append(field('Butterfly ' + (index + 1), pick));
+  });
   effects.append(
+    colors,
     preference('Particles', 'particles', [
       ['off', 'Off'],
       ['soft', 'Subtle'],
@@ -143,6 +157,11 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
   };
   appearance.append(
     field('Theme', theme),
+    preference('Opening on next visit', 'opening', [
+      ['full', 'Full flight · 30 seconds'],
+      ['short', 'Short flight · 8 seconds'],
+      ['skip', 'Go straight to Today']
+    ]),
     motion,
     warp,
     el('p', 'Only when opening the Solar Atlas from Today. Requires motion.', 'sub'),
@@ -150,11 +169,7 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
       ['natural', 'Natural Sky · Auto'],
       ['cinematic', 'Cinematic · First Light']
     ]),
-    el(
-      'p',
-      'Natural Sky follows local time. First Light keeps a twilight sky with a ringed planet.',
-      'sub'
-    ),
+    el('p', 'Natural Sky follows local time. First Light keeps a warm twilight sky.', 'sub'),
     effects,
     location
   );
@@ -197,11 +212,33 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
         snapshot.mode +
         ' · writes ' +
         (snapshot.writesEnabled ? 'enabled' : 'disabled') +
-        ' · AI ' +
-        (snapshot.ai ? 'enabled' : 'disabled'),
+        ' · AI capture ' +
+        (snapshot.mode === 'demo' ? 'simulated' : snapshot.ai ? 'enabled' : 'disabled'),
       'notice'
     )
   );
+  const guidance =
+    snapshot.mode === 'demo'
+      ? 'Demo guidance'
+      : snapshot.day !== snapshot.today
+        ? 'Only shown for today'
+        : prefs.priority === 'off'
+          ? 'Hidden on this device'
+          : snapshot.guide?.ai
+            ? 'Gemini'
+            : 'Local guidance';
+  data.append(el('p', 'Today · ' + guidance, 'sub'));
+  if (guidance === 'Local guidance') {
+    data.append(
+      el(
+        'small',
+        snapshot.guide?.goal
+          ? 'Daily Gemini guidance requires consent, a model, a key and available quota. A change in today’s activity can also switch the suggestion back to local guidance.'
+          : 'In Personal_Guide, set active to TRUE on one row and enter a goal to enable personal guidance.',
+        'sub'
+      )
+    );
+  }
   const sheetInfo = el('details', '', 'daily-detail sheet-status');
   sheetInfo.append(
     el('summary', 'Workbook diagnostics · ' + snapshot.activities.length + ' activities')
@@ -210,7 +247,11 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
   for (const [k, v, ok] of [
     ['Writes', snapshot.writesEnabled ? 'Active' : 'Disabled / Dry-run', snapshot.writesEnabled],
     ['Tasks', snapshot.tasksEnabled ? 'Enabled' : 'Off', snapshot.tasksEnabled],
-    ['Gemini AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
+    [
+      'AI capture',
+      snapshot.mode === 'demo' ? 'Simulated' : snapshot.ai ? 'Enabled' : 'Off',
+      snapshot.ai
+    ],
     [
       'Health Metrics',
       snapshot.healthArc ? 'Data present' : 'No entry today',
@@ -234,6 +275,11 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
     )
   );
   if (snapshot.mode === 'live') {
+    const schedule = el('p', 'Checking manual inbox schedule…', 'sub');
+    data.append(schedule);
+    void guideRequest('').then((s) => {
+      schedule.textContent = 'Manual inbox · ' + (s || 'Schedule unavailable');
+    });
     const inbox = button('Process READY manual inbox', reconcile);
     inbox.disabled = !snapshot.writesEnabled;
     const result = el(
