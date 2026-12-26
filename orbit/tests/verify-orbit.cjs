@@ -362,13 +362,34 @@ assert.strictEqual(y.deltaVsPrevWeek, 6); // 6 active logs in last 7d vs 0 prior
 assert.strictEqual(y.todayState, 'flowing');
 assert.ok(Array.isArray(y.remainingActivities) && y.remainingActivities.includes('Meditate'), 'Must return exact remaining unlogged habits!');
 
-// Test 3b: Deterministic Action Queue priority & zero double-negatives
+// Test 3b: Deterministic Action Queue priority & zero double-negatives / double words
 const queue = ctx1.buildActionQueue_(f, g, y);
 assert.ok(Array.isArray(queue) && queue.length >= 1 && queue.length <= 3);
 assert.strictEqual(queue[0].world, 'GROWING', 'Overdue care visit must top the action queue!');
 queue.forEach((a) => {
   assert.ok(!/-₹/.test(a.text), 'No double-negative -₹ amounts allowed in action queue: ' + a.text);
+  assert.ok(!/pace\s+over\s+pace/i.test(a.text), 'No duplicate word "Pace over pace": ' + a.text);
 });
+
+// Test 3c: GrowingTogether shortVaccineName_ & wordEllipsis_ & inactive status rules
+assert.strictEqual(ctx1.shortVaccineName_('DTWp-1 / DTaP-1 + IPV-1 + Hib-1 (or 6-in-1 Hexavalent)'), 'DTWp-1 +2');
+assert.strictEqual(ctx1.wordEllipsis_('Complete PFIS v1.0.2 dashboard verification', 34), 'Complete PFIS v1.0.2 dashboard…');
+const immCheck = ctx1.summarizeImmunisations_([
+  { 'Vaccine Name': 'BCG', 'Done': false, 'Given Date': '2026-11-15', '🔒 Status': 'Pending' }, // Given Date => Done!
+  { 'Vaccine Name': 'Alt-Brand', 'Done': false, '🔒 Status': 'Superseded' }, // Inactive!
+  { 'Vaccine Name': 'Optional-X', 'Done': false, '🔒 Status': 'Optional' }, // Inactive!
+  { 'Vaccine Name': 'Skipped-Y', 'Done': false, '🔒 Status': 'Upcoming', 'Opted Channel': 'Skipped / N/A' }, // Inactive!
+  { 'Vaccine Name': 'Cond-Z', 'Done': false, '🔒 Status': 'Conditional' }, // Inactive!
+  { 'Vaccine Name': 'DTWp-1 / DTaP-1 + IPV-1 + Hib-1 (or 6-in-1 Hexavalent)', 'Done': false, '🔒 Due Date': '2026-12-29', '🔒 Status': 'Upcoming' }
+], '2026-12-26', 'Asia/Kolkata', false);
+assert.strictEqual(immCheck.total, 2, 'Inactive/superseded/conditional/optional/skipped vaccines must be excluded!');
+assert.strictEqual(immCheck.done, 1, 'Non-empty Given Date must count as done!');
+assert.strictEqual(immCheck.nextVisit.summaryTitle, 'DTWp-1 +2');
+
+// Test 3d: Never produce "Pace over pace" when paceState === 'over'
+const overFinora = Object.assign({}, f, { pendingReviewCount: 0, paceState: 'over', moodLabel: 'Over pace', projectedDelta: -403757 });
+const overQueue = ctx1.buildActionQueue_(overFinora, { ok: true, overdueCount: 0, daysUntil: 30 }, { ok: true, completedToday: 5, dailyGoal: 5, dueTodayTasks: 0 });
+assert.ok(overQueue[0].text.startsWith('Over pace —'), 'Expected "Over pace —", got: ' + overQueue[0].text);
 
 // Test 4: Privacy flags (PFIS_HIDE_INCOME + HIDE_PERSONAL_DATA) redact server-side!
 const ctxPriv = createBridgeContext(baseProps, buildTestWorkbooks({ hideIncome: true, hidePersonal: true }));

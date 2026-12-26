@@ -21,7 +21,7 @@
  *   brief-text:private  Masked action-first text summary
  */
 
-const SCHEMA_VERSION = '3.3.1';
+const SCHEMA_VERSION = '3.3.2';
 const CACHE_FILENAME = 'orbit-v2-cache.json';
 const WIDGET_TIMEOUT_SEC = 10;
 const APP_TIMEOUT_SEC = 30;
@@ -699,19 +699,21 @@ function renderFamilyCanvas(W, H, g, theme) {
     drawCircle(dc, sx, sy, 1.4, hex(i % 3 === 0 ? PALETTE.gold : theme.particle, 0.30));
   }
 
-  // Discrete segmented dose bar with glowing current-dose marker!
-  const total = Math.max(1, Math.min(16, Number(g.totalVaccines || 14)));
+  // Discrete proportional segmented dose bar (never misleads when total > 14!)
+  const total = Math.max(1, Number(g.totalVaccines || 14));
   const done = Math.max(0, Math.min(total, Number(g.doneVaccines || 0)));
+  const segCount = Math.max(1, Math.min(14, total));
+  const lit = done === 0 ? 0 : Math.min(segCount, Math.max(1, Math.round((done / total) * segCount)));
   const barX = W * 0.08;
   const totalW = W * 0.84;
   const gap = 4;
-  const segW = Math.max(4, (totalW - gap * (total - 1)) / total);
+  const segW = Math.max(4, (totalW - gap * (segCount - 1)) / segCount);
   const segY = H * 0.902;
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; i < segCount; i++) {
     const sx = barX + i * (segW + gap);
-    if (i < done) {
+    if (i < lit) {
       drawRoundedFill(dc, sx, segY, segW, 6, 3, hex(theme.accent, 0.95));
-      if (i === done - 1) drawGlow(dc, sx + segW / 2, segY + 3, 12, theme.accent, 0.50);
+      if (i === lit - 1) drawGlow(dc, sx + segW / 2, segY + 3, 12, theme.accent, 0.50);
     } else {
       drawRoundedFill(dc, sx, segY, segW, 6, 3, hex('#FFFFFF', 0.15));
     }
@@ -825,21 +827,23 @@ function renderYutoriCanvas(W, H, theme, now, done, goal, skipped) {
     drawAuroraRibbon(dc, W, H, '#34F5C5', '#6CE0FF', 0.14, -0.02);
   }
 
-  // Restrained corner lunar phase / sun glow
-  const mx = W * 0.84;
-  const my = H * 0.29;
-  const mr = Math.min(W, H) * 0.062;
-  drawGlow(dc, mx, my, mr * 3.0, theme.orb, 0.28);
-  drawCircle(dc, mx, my, mr, hex(theme.orb, 0.92));
+  // Subtle tucked crescent moon in lower-right clear zone (NEVER overlaps habit text!)
+  const mx = W * 0.855;
+  const my = H * 0.695;
+  const mr = Math.min(W, H) * 0.048;
+  drawGlow(dc, mx, my, mr * 2.6, theme.orb, 0.16);
+  drawCircle(dc, mx, my, mr, hex(theme.orb, 0.68));
   if (theme.mode === 'night' || theme.mode === 'dusk') {
     const phase = getMoonPhase(now);
     if (Math.abs(phase - 0.5) > 0.08) {
-      drawCircle(dc, mx + Math.sin(phase * Math.PI * 2) * mr * 1.4, my, mr * 0.96, hex(theme.stops[0], 0.92));
+      drawCircle(dc, mx + Math.sin(phase * Math.PI * 2) * mr * 1.4, my, mr * 0.96, hex(theme.stops[0], 0.94));
     }
   }
 
-  // Rich tactile N-segment checklist bar (done glowing, skipped slate, remaining crisp outline)
+  // Proportional N-segment checklist bar (done glowing, skipped slate, remaining crisp outline)
   const count = Math.max(1, Math.min(8, goal));
+  const litDone = done === 0 ? 0 : (done >= goal ? count : Math.min(count, Math.max(1, Math.round((done / goal) * count))));
+  const litSkip = skipped === 0 ? 0 : Math.min(count - litDone, Math.max(1, Math.round((skipped / goal) * count)));
   const barX = W * 0.08;
   const totalW = W * 0.84;
   const gap = 8;
@@ -847,11 +851,11 @@ function renderYutoriCanvas(W, H, theme, now, done, goal, skipped) {
   const segY = H * 0.896;
   for (let i = 0; i < count; i++) {
     const sx = barX + i * (segW + gap);
-    if (i < done) {
+    if (i < litDone) {
       const c = done >= goal ? PALETTE.mint : PALETTE.gold;
       drawGlow(dc, sx + segW / 2, segY + 3.5, segW * 0.65, c, 0.28);
       drawRoundedFill(dc, sx, segY, segW, 7, 3.5, hex(c, 0.98));
-    } else if (i < done + skipped) {
+    } else if (i < litDone + litSkip) {
       drawRoundedFill(dc, sx, segY, segW, 7, 3.5, hex('#94A3B8', 0.36));
     } else {
       const p = new Path(); p.addRoundedRect(new Rect(sx, segY, segW, 7), 3.5, 3.5);

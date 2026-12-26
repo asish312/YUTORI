@@ -948,10 +948,24 @@ function summarizeImmunisations_(rows, todayIso, tz, hidePersonal) {
     if (!name) return;
     const rawStatus = String(r['🔒 Status'] || r.Status || '').trim();
     const stLower = rawStatus.toLowerCase();
-    // Skip inactive / N/A / optional-declined rows
-    if (/inactive|not applicable|skipped|n\/a/i.test(stLower)) return;
-    const doneVal = r['Done'];
-    const done = isTrue_(doneVal) || stLower === 'completed' || stLower === 'done' || stLower === 'given';
+    const optedLower = String(r['Opted Channel'] || '').trim().toLowerCase();
+
+    // Mirror GrowingTogether/src/DataService.gs isImmunisationDone_ & isImmunisationInactive_ exactly!
+    let done = isTrue_(r['Done']) || stLower === 'completed' || stLower === 'done' || stLower === 'given';
+    if (!done && r['Given Date'] !== undefined && r['Given Date'] !== null && String(r['Given Date']).trim() !== '') {
+      done = true;
+    }
+    if (!done) {
+      if (
+        stLower === 'superseded' || stLower === 'not in mode' || stLower === 'conditional' ||
+        stLower === 'skipped / n/a' || stLower === 'skipped' || stLower === 'n/a' ||
+        stLower === 'optional' || /inactive|not applicable/i.test(stLower) ||
+        optedLower === 'skipped / n/a' || optedLower === 'skipped'
+      ) {
+        return;
+      }
+    }
+
     const dueRaw = r['🔒 Due Date'] || r['Due Date'] || '';
     const dueIso = toIsoDate_(dueRaw, tz);
     const daysUntil = dueIso ? diffDays_(todayIso, dueIso) : null;
@@ -960,8 +974,13 @@ function summarizeImmunisations_(rows, todayIso, tz, hidePersonal) {
     const notesStr = String(r['Notes / Reminders'] || r.Notes || '').trim();
     const isBooked = /\b(booked|confirmed|appointment|slot confirmed)\b/i.test(notesStr);
     const timeMatch = /\b(\d{1,2}:\d{2}\s*(?:am|pm)?)\b/i.exec(notesStr);
+    const rawOff = r['Offset (Days)'];
+    const offsetSort = (rawOff !== undefined && rawOff !== null && rawOff !== '' && Number.isFinite(Number(rawOff)))
+      ? Number(rawOff)
+      : null;
+
     items.push({
-      vaccineName: name,
+      vaccineName: shortVaccineName_(name),
       ageStage: hidePersonal ? '' : String(r['Age Stage'] || r['Stage'] || '').trim(),
       dueDateIso: dueIso,
       daysUntil: daysUntil,
@@ -970,12 +989,16 @@ function summarizeImmunisations_(rows, todayIso, tz, hidePersonal) {
       isDueSoon: isDueSoon,
       isBooked: isBooked,
       bookedHint: timeMatch ? timeMatch[1].toUpperCase() : '',
+      offsetSort: offsetSort,
       sortKey: dueIso || ('9999-99-99-' + String(idx).padStart(4, '0'))
     });
   });
 
   const doneItems = items.filter(function (x) { return x.done; });
   const pending = items.filter(function (x) { return !x.done; }).sort(function (a, b) {
+    if (a.offsetSort !== null && b.offsetSort !== null && a.offsetSort !== b.offsetSort) {
+      return a.offsetSort - b.offsetSort;
+    }
     return a.sortKey.localeCompare(b.sortKey);
   });
 
@@ -1081,7 +1104,7 @@ function readYutori_(props, tz, now) {
   const excludeTests = cfg.EXCLUDE_TEST_RECORDS === undefined ? true : isTrue_(cfg.EXCLUDE_TEST_RECORDS);
   const intention = String(cfg.DAILY_INTENTION || 'Make room for life.').trim();
 
-  // Enabled activities from Activity_Config (keep friendly name for actionable widget checklist!)
+  const todayWeekday = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(todayIso + 'T00:00:00Z').getUTCDay()];
   const actRows = fetchHeaderRows_(ss, 'Activity_Config', 1, 2);
   const enabledActivities = [];
   actRows.forEach(function (r) {
@@ -1089,17 +1112,23 @@ function readYutori_(props, tz, now) {
     if (!id) return;
     if (r.enabled !== '' && !isTrue_(r.enabled)) return;
     if (r.feature_flag && !isTrue_(cfg[String(r.feature_flag).trim()])) return;
+    const daysRaw = String(r.applicable_days || '').trim().toUpperCase();
+    const appliesToday = !daysRaw || daysRaw === 'ALL' || daysRaw === 'DAILY' || daysRaw.indexOf(todayWeekday) !== -1;
     enabledActivities.push({
       id: id,
       name: shortActivityName_(r.activity_name || id),
-      unit: String(r.target_unit || '')
+      unit: String(r.target_unit || ''),
+      appliesToday: appliesToday
     });
   });
   const enabledSet = {};
   enabledActivities.forEach(function (a) { enabledSet[a.id] = true; });
+  const dailyApplicable = enabledActivities.filter(function (a) { return a.appliesToday; });
 
   const goalOverride = parseInt(props.getProperty('YUTORI_GOAL') || props.getProperty('GOAL') || '', 10);
-  const dailyGoal = goalOverride > 0 ? goalOverride : Math.max(1, enabledActivities.length || 5);
+  const dailyGoal = goalOverride > 0
+    ? goalOverride
+    : Math.max(1, Math.min(8, dailyApplicable.length || enabledActivities.length || 5));
 
   // Build 14-day window (oldest -> today) for honest 7-day wave + week-over-week momentum & streak
   const windowKeys = [];
@@ -1193,13 +1222,13 @@ function readYutori_(props, tz, now) {
     if (!d || d <= todayIso) {
       dueTodayTasks++;
       const tTitle = String(r.title || '').trim();
-      if (tTitle && dueTaskTitles.length < 3) dueTaskTitles.push(tTitle.slice(0, 32));
+      if (tTitle && dueTaskTitles.length < 3) dueTaskTitles.push(wordEllipsis_(tTitle, 34));
     }
   });
 
-  // Identify exact remaining (unlogged) habits for today so widget tells you WHAT to do tonight!
+  // Identify exact remaining (unlogged) habits applicable TODAY so widget tells you WHAT to do tonight!
   const todayDoneMap = windowDone[todayIso] || {};
-  const remainingActivities = enabledActivities
+  const remainingActivities = (dailyApplicable.length ? dailyApplicable : enabledActivities)
     .filter(function (a) { return !todayDoneMap[a.id]; })
     .map(function (a) { return a.name; })
     .slice(0, 4);
@@ -1307,14 +1336,15 @@ function buildActionQueue_(finora, family, yutori) {
         text: 'Review ' + finora.pendingReviewCount + ' uncategorized txn' + (finora.pendingReviewCount === 1 ? '' : 's') + topNote
       });
     }
-    if (!finora.hidden && typeof finora.projectedDelta === 'number' && finora.projectedDelta < 0) {
-      const overAmt = Math.abs(Math.round(finora.projectedDelta));
-      actions.push({
-        world: 'FINORA',
-        urgency: finora.paceState === 'over' ? 'high' : 'normal',
-        text: 'Pace ' + finora.moodLabel.toLowerCase() + ' — ₹' + overAmt.toLocaleString('en-IN') + ' proj. over'
-      });
-    }
+  // Fix double-word bug: never produce "Pace over pace"
+  if (!finora.hidden && typeof finora.projectedDelta === 'number' && finora.projectedDelta < 0) {
+    const overAmt = Math.abs(Math.round(finora.projectedDelta));
+    actions.push({
+      world: 'FINORA',
+      urgency: finora.paceState === 'over' ? 'high' : 'normal',
+      text: finora.moodLabel + ' — ₹' + overAmt.toLocaleString('en-IN') + ' proj. over'
+    });
+  }
   }
 
   // 4. Upcoming care visit within 7 days (actionable prep, NOT "keep today light"!)
@@ -1570,6 +1600,30 @@ function formatShortDateWithDay_(iso) {
   const d = new Date(iso + 'T00:00:00Z');
   const p = iso.split('-');
   return days[d.getUTCDay()] + ' ' + Number(p[2]) + ' ' + (months[Number(p[1]) - 1] || '');
+}
+
+function shortVaccineName_(raw) {
+  let s = String(raw || '').trim();
+  // Remove long parenthetical alternatives like "(or 6-in-1 Hexavalent)"
+  s = s.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  // If slash-separated list like "DTWp-1 / DTaP-1 + IPV-1 + Hib-1", keep first concise pair
+  if (s.length > 22) {
+    const parts = s.split(/\s*[+,]\s*/).filter(Boolean);
+    if (parts.length > 1) {
+      const lead = parts[0].split(/\s*\/\s*/)[0].trim();
+      return lead + ' +' + (parts.length - 1);
+    }
+    return wordEllipsis_(s, 22);
+  }
+  return s;
+}
+
+function wordEllipsis_(str, maxLen) {
+  const s = String(str || '').trim();
+  if (s.length <= maxLen) return s;
+  const cut = s.slice(0, maxLen - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > maxLen * 0.55 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:—-]+$/, '').trim() + '…';
 }
 
 function shortActivityName_(raw) {
