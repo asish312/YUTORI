@@ -1,10 +1,21 @@
-/** Private owner-only workbook adapter. Never deploy as Anyone. */
+/** Private workbook adapter supporting OWNER_EMAIL and optional ALLOWED_USERS. */
 function owner_() {
   const p = PropertiesService.getScriptProperties();
-  const owner = p.getProperty('OWNER_EMAIL'),
-    active = Session.getActiveUser().getEmail();
-  if (!owner || !active || active.toLowerCase() !== owner.toLowerCase())
+  const owner = String(p.getProperty('OWNER_EMAIL') || '')
+    .trim()
+    .toLowerCase();
+  const active = String(Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  const policy = parseWorldEmails_(p.getProperty('ALLOWED_USERS'));
+  if (!policy.valid || !active) throw Error('Owner-only access.');
+  const isOwner = Boolean(owner && active === owner);
+  const isAllowed = policy.restricted && policy.users.includes(active);
+  if (policy.restricted) {
+    if (!isOwner && !isAllowed) throw Error('Owner-only access.');
+  } else if (!isOwner) {
     throw Error('Owner-only access.');
+  }
   requireWorldAccess_();
   return p;
 }

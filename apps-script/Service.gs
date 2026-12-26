@@ -1,10 +1,14 @@
-/** Single owner-only pilot entry point. */
+/** Private YUTORI entry point (supports OWNER_EMAIL and optional ALLOWED_USERS). */
 function greetingName_(props) {
-  const preferred = (props.getProperty('OWNER_DISPLAY_NAME') || '').trim();
-  const first = Session.getActiveUser()
-    .getEmail()
-    .split('@')[0]
-    .match(/^[a-zA-Z]{2,32}(?=[.\d_+\-]|$)/);
+  const active = String(Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  const owner = String(props.getProperty('OWNER_EMAIL') || '')
+    .trim()
+    .toLowerCase();
+  const preferred =
+    owner && active === owner ? (props.getProperty('OWNER_DISPLAY_NAME') || '').trim() : '';
+  const first = active.split('@')[0].match(/^[a-zA-Z]{2,32}(?=[.\d_+\-]|$)/);
   return Array.from(
     preferred || (first ? first[0][0].toUpperCase() + first[0].slice(1).toLowerCase() : '')
   )
@@ -28,7 +32,7 @@ function doGet(e) {
       hint:
         code === 'YT-AUTH-03'
           ? 'This Google account does not have access to this world.'
-          : 'This private YUTORI workspace is restricted to its owner.',
+          : 'This private YUTORI workspace is restricted to authorized accounts.',
       code,
       fallbackUrl: 'https://asish312.github.io/YUTORI/',
       accent: '#FFE1A4',
@@ -144,4 +148,52 @@ function astronomyRequest_(fresh) {
   } catch (_) {
     return receipt;
   }
+}
+
+/**
+ * Editor helper (no trailing underscore so it appears in the Run dropdown).
+ * Validates OWNER_EMAIL, ALLOWED_USERS, WORLD_ALLOWED_USERS, and redirect URL.
+ * Never logs secrets, API keys, or workbook IDs.
+ */
+function checkAccessConfig() {
+  const props = PropertiesService.getScriptProperties();
+  const active = String(Session.getActiveUser().getEmail() || '')
+    .trim()
+    .toLowerCase();
+  const owner = String(props.getProperty('OWNER_EMAIL') || '')
+    .trim()
+    .toLowerCase();
+  if (!owner || !active || active !== owner) {
+    throw Error('Run checkAccessConfig from the Apps Script editor as OWNER_EMAIL.');
+  }
+  const allowedPolicy = parseWorldEmails_(props.getProperty('ALLOWED_USERS'));
+  const worldPolicy = parseWorldEmails_(props.getProperty('WORLD_ALLOWED_USERS'));
+  const issues = [];
+  if (!allowedPolicy.valid) issues.push('ALLOWED_USERS is invalid.');
+  if (!worldPolicy.valid) issues.push('WORLD_ALLOWED_USERS is invalid.');
+  if (props.getProperty('STAGING_ONLY') !== 'TRUE') issues.push('STAGING_ONLY is not TRUE.');
+  if (!String(props.getProperty('WORKBOOK_ID') || '').trim()) issues.push('WORKBOOK_ID is empty.');
+  if (worldPolicy.restricted && !worldPolicy.users.includes(owner)) {
+    issues.push('OWNER_EMAIL is missing from WORLD_ALLOWED_USERS.');
+  }
+  if (worldPolicy.restricted && allowedPolicy.restricted) {
+    for (const email of allowedPolicy.users) {
+      if (!worldPolicy.users.includes(email)) {
+        issues.push('Allowed user missing from WORLD_ALLOWED_USERS: ' + email);
+      }
+    }
+  }
+  const report = {
+    owner,
+    allowedCount: allowedPolicy.users.length,
+    worldAllowedCount: worldPolicy.users.length,
+    ownerAllowed: !worldPolicy.restricted || worldPolicy.users.includes(owner),
+    stagingEnabled: props.getProperty('STAGING_ONLY') === 'TRUE',
+    workbookConfigured: Boolean(String(props.getProperty('WORKBOOK_ID') || '').trim()),
+    redirectUrl: worldUnauthRedirectUrl_('https://asish312.github.io/YUTORI/'),
+    issues,
+    status: issues.length ? 'FIX_ISSUES' : 'OK'
+  };
+  console.log('checkAccessConfig: ' + JSON.stringify(report, null, 2));
+  return report;
 }

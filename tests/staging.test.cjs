@@ -448,7 +448,12 @@ assert.deepEqual(app.checkNasaConnection(), {
 delete props.NASA_API_TOKEN;
 delete props.NASA_API_KEY;
 assert.equal(app.checkNasaConnection().source, 'DEMO_KEY');
-assert.equal(app.greetingName_({ getProperty: () => '  みら  ' }), 'みら');
+assert.equal(
+  app.greetingName_({
+    getProperty: (k) => (k === 'OWNER_EMAIL' ? 'owner@example.test' : '  みら  ')
+  }),
+  'みら'
+);
 assert.equal(app.greetingName_({ getProperty: () => '' }), 'Owner');
 
 // Live ingestion bridge: Health_Daily_Metrics, Newspaper_Delivery_Log, Digital_Discipline
@@ -652,3 +657,24 @@ assert.deepEqual(
     .map((r) => r[0]),
   ['READING']
 );
+
+// Optional ALLOWED_USERS multi-user access (reuses parseWorldEmails_)
+const prevActive = active;
+props.ALLOWED_USERS = 'Member@example.test, second@example.test';
+active = 'member@example.test';
+assert.equal(rpc('today.get', { day: null }).ok, true);
+assert.equal(
+  app.greetingName_({
+    getProperty: (k) => (k === 'OWNER_DISPLAY_NAME' ? 'Owner' : props[k] || null)
+  }),
+  'Member'
+);
+active = 'stranger@example.test';
+assert.equal(rpc('today.get', { day: null }).error.code, 'UNAUTHORIZED');
+active = 'owner@example.test';
+assert.equal(rpc('today.get', { day: null }).ok, true);
+props.ALLOWED_USERS = 'not-an-email';
+assert.equal(rpc('today.get', { day: null }).error.code, 'UNAUTHORIZED');
+delete props.ALLOWED_USERS;
+active = prevActive;
+console.log('Optional ALLOWED_USERS multi-user checks passed');
