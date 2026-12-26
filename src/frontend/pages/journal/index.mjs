@@ -7,7 +7,27 @@ export function journalPage(snapshot, capture, client, ask) {
   const grove = groveState(snapshot);
   const listener = el('section', '', 'living-listener is-visual');
   const halo = el('div', '', 'listener-halo');
-  halo.append(el('i'), el('i'), el('span', '✦'));
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('class', 'listener-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const circleD = 'M60,12 A48,48 0 1,1 59.99,12 Z';
+  const track = document.createElementNS(ns, 'path');
+  track.setAttribute('d', circleD);
+  track.setAttribute('class', 'breath-track');
+  const beamA = document.createElementNS(ns, 'path');
+  beamA.setAttribute('d', circleD);
+  beamA.setAttribute('pathLength', '1');
+  beamA.setAttribute('class', 'breath-beam is-cyan');
+  beamA.style.strokeDasharray = '0.28 0.72';
+  const beamB = document.createElementNS(ns, 'path');
+  beamB.setAttribute('d', circleD);
+  beamB.setAttribute('pathLength', '1');
+  beamB.setAttribute('class', 'breath-beam is-gold');
+  beamB.style.strokeDasharray = '0.20 0.80';
+  svg.append(track, beamA, beamB);
+  halo.append(svg, el('span', '✦'));
   listener.append(
     halo,
     el('h1', snapshot.ai ? 'Listening.' : 'Reflect.'),

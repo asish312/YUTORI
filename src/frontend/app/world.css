@@ -4312,6 +4312,74 @@ select option {
   line-height: 1.38;
   color: rgba(215, 226, 250, 0.78);
 }
+/* Motion-style SVG pathLength=1 + continuous pathOffset loop (pure CSS, 0 dependencies) */
+.sanctuary-breath-loop {
+  width: min(210px, 52vw);
+  height: auto;
+  overflow: visible;
+  margin: -4px auto 2px;
+  pointer-events: none;
+  opacity: 0.88;
+}
+.breath-track {
+  fill: none;
+  stroke: rgba(162, 214, 255, 0.1);
+  stroke-width: 2.2;
+}
+.breath-beam {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  animation: yPathOffsetLoop 7.5s linear infinite;
+}
+.breath-beam.is-gold {
+  stroke: #f5c86b;
+  filter: drop-shadow(0 0 8px rgba(245, 200, 107, 0.65));
+}
+.breath-beam.is-cyan {
+  stroke: #67d1ff;
+  filter: drop-shadow(0 0 7px rgba(103, 209, 255, 0.55));
+  animation-duration: 10.5s;
+  animation-direction: reverse;
+}
+@keyframes yPathOffsetLoop {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+.listener-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.listener-svg .breath-beam {
+  animation-duration: 4.5s;
+}
+.listener-svg .breath-beam.is-gold {
+  animation-duration: 6.2s;
+}
+.journey-flow-svg {
+  width: min(240px, 68vw);
+  height: auto;
+  overflow: visible;
+}
+.journey-flow-svg .breath-beam {
+  animation-duration: 3.6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .breath-beam {
+    animation: none !important;
+  }
+}
+:root[data-motion='false'] .breath-beam {
+  animation: none !important;
+}
+
 /* Silky slow cross-dissolve across routes (zero skewed 3D rotation) */
 ::view-transition-group(root) {
   perspective: none;

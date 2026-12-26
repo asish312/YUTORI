@@ -7072,6 +7072,74 @@ select option {
   line-height: 1.38;
   color: rgba(215, 226, 250, 0.78);
 }
+/* Motion-style SVG pathLength=1 + continuous pathOffset loop (pure CSS, 0 dependencies) */
+.sanctuary-breath-loop {
+  width: min(210px, 52vw);
+  height: auto;
+  overflow: visible;
+  margin: -4px auto 2px;
+  pointer-events: none;
+  opacity: 0.88;
+}
+.breath-track {
+  fill: none;
+  stroke: rgba(162, 214, 255, 0.1);
+  stroke-width: 2.2;
+}
+.breath-beam {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  animation: yPathOffsetLoop 7.5s linear infinite;
+}
+.breath-beam.is-gold {
+  stroke: #f5c86b;
+  filter: drop-shadow(0 0 8px rgba(245, 200, 107, 0.65));
+}
+.breath-beam.is-cyan {
+  stroke: #67d1ff;
+  filter: drop-shadow(0 0 7px rgba(103, 209, 255, 0.55));
+  animation-duration: 10.5s;
+  animation-direction: reverse;
+}
+@keyframes yPathOffsetLoop {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+.listener-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.listener-svg .breath-beam {
+  animation-duration: 4.5s;
+}
+.listener-svg .breath-beam.is-gold {
+  animation-duration: 6.2s;
+}
+.journey-flow-svg {
+  width: min(240px, 68vw);
+  height: auto;
+  overflow: visible;
+}
+.journey-flow-svg .breath-beam {
+  animation-duration: 3.6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .breath-beam {
+    animation: none !important;
+  }
+}
+:root[data-motion='false'] .breath-beam {
+  animation: none !important;
+}
+
 /* Silky slow cross-dissolve across routes (zero skewed 3D rotation) */
 ::view-transition-group(root) {
   perspective: none;
@@ -16197,7 +16265,27 @@ function journalPage(snapshot, capture, client, ask) {
   const grove = groveState(snapshot);
   const listener = el('section', '', 'living-listener is-visual');
   const halo = el('div', '', 'listener-halo');
-  halo.append(el('i'), el('i'), el('span', '✦'));
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('class', 'listener-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const circleD = 'M60,12 A48,48 0 1,1 59.99,12 Z';
+  const track = document.createElementNS(ns, 'path');
+  track.setAttribute('d', circleD);
+  track.setAttribute('class', 'breath-track');
+  const beamA = document.createElementNS(ns, 'path');
+  beamA.setAttribute('d', circleD);
+  beamA.setAttribute('pathLength', '1');
+  beamA.setAttribute('class', 'breath-beam is-cyan');
+  beamA.style.strokeDasharray = '0.28 0.72';
+  const beamB = document.createElementNS(ns, 'path');
+  beamB.setAttribute('d', circleD);
+  beamB.setAttribute('pathLength', '1');
+  beamB.setAttribute('class', 'breath-beam is-gold');
+  beamB.style.strokeDasharray = '0.20 0.80';
+  svg.append(track, beamA, beamB);
+  halo.append(svg, el('span', '✦'));
   listener.append(
     halo,
     el('h1', snapshot.ai ? 'Listening.' : 'Reflect.'),
@@ -16358,9 +16446,25 @@ function journeyPage(snapshot, navigate, capture, ask) {
     (reflections.length > 0 ? 1 : 0);
 
   const hero = el('section', '', 'journey-hero-min');
+  const ns = 'http://www.w3.org/2000/svg';
+  const flow = document.createElementNS(ns, 'svg');
+  flow.setAttribute('viewBox', '0 0 240 28');
+  flow.setAttribute('class', 'journey-flow-svg');
+  flow.setAttribute('aria-hidden', 'true');
+  const waveD = 'M8,14 Q64,2 120,14 T232,14';
+  const wTrack = document.createElementNS(ns, 'path');
+  wTrack.setAttribute('d', waveD);
+  wTrack.setAttribute('class', 'breath-track');
+  const wBeam = document.createElementNS(ns, 'path');
+  wBeam.setAttribute('d', waveD);
+  wBeam.setAttribute('pathLength', '1');
+  wBeam.setAttribute('class', 'breath-beam is-gold');
+  const litShare = Math.max(0.14, doneCount / 4);
+  wBeam.style.strokeDasharray = litShare.toFixed(2) + ' ' + (1 - litShare).toFixed(2);
+  flow.append(wTrack, wBeam);
   const meter = el('div', '', 'journey-meter');
   for (let i = 0; i < 4; i++) meter.append(el('i', '', i < doneCount ? 'is-lit' : ''));
-  hero.append(el('h1', 'Journey'), meter);
+  hero.append(el('h1', 'Journey'), flow, meter);
   page.append(hero);
 
   const track = el('div', '', 'journey-cards is-visual');
@@ -19514,9 +19618,37 @@ function livingContinuum(
     }
   }
 
+  // Luminous SVG path-offset Infinity Breath Loop (Motion-style pathLength=1, zero dependencies)
+  const ratio = Math.max(0.14, signals.coverage.observed / Math.max(1, signals.coverage.total));
+  const segLen = Number((0.12 + ratio * 0.24).toFixed(3));
+  const gapLen = Number((1 - segLen).toFixed(3));
+  const ns = 'http://www.w3.org/2000/svg';
+  const infinitySvg = document.createElementNS(ns, 'svg');
+  infinitySvg.setAttribute('viewBox', '0 0 480 240');
+  infinitySvg.setAttribute('class', 'sanctuary-breath-loop');
+  infinitySvg.setAttribute('aria-hidden', 'true');
+  const loopD =
+    'M48,120 C48,24 168,24 240,120 C312,216 432,216 432,120 C432,24 312,24 240,120 C168,216 48,216 48,120 Z';
+  const trackPath = document.createElementNS(ns, 'path');
+  trackPath.setAttribute('d', loopD);
+  trackPath.setAttribute('class', 'breath-track');
+  const goldBeam = document.createElementNS(ns, 'path');
+  goldBeam.setAttribute('d', loopD);
+  goldBeam.setAttribute('pathLength', '1');
+  goldBeam.setAttribute('class', 'breath-beam is-gold');
+  goldBeam.style.strokeDasharray = segLen + ' ' + gapLen;
+  const cyanBeam = document.createElementNS(ns, 'path');
+  cyanBeam.setAttribute('d', loopD);
+  cyanBeam.setAttribute('pathLength', '1');
+  cyanBeam.setAttribute('class', 'breath-beam is-cyan');
+  cyanBeam.style.strokeDasharray =
+    (segLen * 0.72).toFixed(3) + ' ' + (1 - segLen * 0.72).toFixed(3);
+  infinitySvg.append(trackPath, cyanBeam, goldBeam);
+
   hero.append(
     meta,
     greeting,
+    infinitySvg,
     headline,
     storyWhisper,
     ...(pulseCard ? [pulseCard] : []),

@@ -966,9 +966,37 @@ export function livingContinuum(
     }
   }
 
+  // Luminous SVG path-offset Infinity Breath Loop (Motion-style pathLength=1, zero dependencies)
+  const ratio = Math.max(0.14, signals.coverage.observed / Math.max(1, signals.coverage.total));
+  const segLen = Number((0.12 + ratio * 0.24).toFixed(3));
+  const gapLen = Number((1 - segLen).toFixed(3));
+  const ns = 'http://www.w3.org/2000/svg';
+  const infinitySvg = document.createElementNS(ns, 'svg');
+  infinitySvg.setAttribute('viewBox', '0 0 480 240');
+  infinitySvg.setAttribute('class', 'sanctuary-breath-loop');
+  infinitySvg.setAttribute('aria-hidden', 'true');
+  const loopD =
+    'M48,120 C48,24 168,24 240,120 C312,216 432,216 432,120 C432,24 312,24 240,120 C168,216 48,216 48,120 Z';
+  const trackPath = document.createElementNS(ns, 'path');
+  trackPath.setAttribute('d', loopD);
+  trackPath.setAttribute('class', 'breath-track');
+  const goldBeam = document.createElementNS(ns, 'path');
+  goldBeam.setAttribute('d', loopD);
+  goldBeam.setAttribute('pathLength', '1');
+  goldBeam.setAttribute('class', 'breath-beam is-gold');
+  goldBeam.style.strokeDasharray = segLen + ' ' + gapLen;
+  const cyanBeam = document.createElementNS(ns, 'path');
+  cyanBeam.setAttribute('d', loopD);
+  cyanBeam.setAttribute('pathLength', '1');
+  cyanBeam.setAttribute('class', 'breath-beam is-cyan');
+  cyanBeam.style.strokeDasharray =
+    (segLen * 0.72).toFixed(3) + ' ' + (1 - segLen * 0.72).toFixed(3);
+  infinitySvg.append(trackPath, cyanBeam, goldBeam);
+
   hero.append(
     meta,
     greeting,
+    infinitySvg,
     headline,
     storyWhisper,
     ...(pulseCard ? [pulseCard] : []),

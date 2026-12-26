@@ -18,9 +18,25 @@ export function journeyPage(snapshot, navigate, capture, ask) {
     (reflections.length > 0 ? 1 : 0);
 
   const hero = el('section', '', 'journey-hero-min');
+  const ns = 'http://www.w3.org/2000/svg';
+  const flow = document.createElementNS(ns, 'svg');
+  flow.setAttribute('viewBox', '0 0 240 28');
+  flow.setAttribute('class', 'journey-flow-svg');
+  flow.setAttribute('aria-hidden', 'true');
+  const waveD = 'M8,14 Q64,2 120,14 T232,14';
+  const wTrack = document.createElementNS(ns, 'path');
+  wTrack.setAttribute('d', waveD);
+  wTrack.setAttribute('class', 'breath-track');
+  const wBeam = document.createElementNS(ns, 'path');
+  wBeam.setAttribute('d', waveD);
+  wBeam.setAttribute('pathLength', '1');
+  wBeam.setAttribute('class', 'breath-beam is-gold');
+  const litShare = Math.max(0.14, doneCount / 4);
+  wBeam.style.strokeDasharray = litShare.toFixed(2) + ' ' + (1 - litShare).toFixed(2);
+  flow.append(wTrack, wBeam);
   const meter = el('div', '', 'journey-meter');
   for (let i = 0; i < 4; i++) meter.append(el('i', '', i < doneCount ? 'is-lit' : ''));
-  hero.append(el('h1', 'Journey'), meter);
+  hero.append(el('h1', 'Journey'), flow, meter);
   page.append(hero);
 
   const track = el('div', '', 'journey-cards is-visual');
