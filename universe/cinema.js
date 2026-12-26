@@ -1,7 +1,7 @@
 // Opt-in storyboard for the public sandbox. Use the map's own scene clock,
 // world coordinates and texture renderer throughout the flight.
 function cinematicEntry(button, dialog, still, finish) {
-  const controls = [...dialog.querySelectorAll('#space, header, #fact')];
+  const controls = [...dialog.querySelectorAll('header, #fact')];
   const layer = buffer(1);
   const bloomMap = buffer(1);
   const soft = bloomMap.getContext('2d');

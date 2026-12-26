@@ -599,6 +599,8 @@ function choose(i, event) {
   chime(i);
   const currentWorld = keys[i] === here && !standalone;
   const url = currentWorld ? '' : anchors[i].getAttribute('href');
+  // Stop any running intro countdown before navigating to another world.
+  if (!currentWorld) stay();
   // Apps Script embeds the app in a sandbox. Use the original trusted
   // anchor activation for top-level navigation while it still has a gesture.
   if (url && anchors[i].target === '_top') return;
