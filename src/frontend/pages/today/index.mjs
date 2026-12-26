@@ -4,7 +4,7 @@ import { dayBrief } from '../../widgets/day-brief/index.mjs';
 
 import { el, button } from '../../shared/ui/index.mjs';
 import { formatValue, applicable, formatDay } from '../../shared/presentation/index.mjs';
-/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] */
+/** @param {import('../../../contracts/api.mjs').Snapshot} snapshot @param {(id:string)=>void} capture @param {()=>void} desk @param {import('../../shared/preferences/index.mjs').Preferences['priority']} priority @param {(id:string)=>void} correct @param {()=>void} explore @param {(id:string,revision:string)=>void} complete @param {()=>void} journal @param {{latitude:number,longitude:number}|null} [location] @param {'off'|'soft'|'full'} [particles] @param {(initial?:string)=>void} [ask] */
 export function todayPage(
   snapshot,
   capture,
@@ -15,7 +15,8 @@ export function todayPage(
   complete,
   journal,
   location = null,
-  particles = 'full'
+  particles = 'full',
+  ask = () => {}
 ) {
   const page = el('div', '', 'page today-grid');
   page.addEventListener('open-desk', desk);
@@ -46,8 +47,33 @@ export function todayPage(
     item.disabled = log.disabled;
     domains.append(item);
   }
+  const tray = el('div', '', 'review-tray');
+  tray.setAttribute('role', 'tablist');
+  tray.setAttribute('aria-label', 'Explore sections');
+  const stageHost = el('div', '', 'review-stage');
+
+  /** @type {Array<{id:string,label:string,accent?:boolean,panel:HTMLElement,onOpen?:()=>void}>} */
+  const sections = [];
+  let activeId = '';
+
+  /** @param {string} id */
+  function selectSection(id) {
+    activeId = activeId === id ? '' : id;
+    for (const s of sections) {
+      const show = s.id === activeId;
+      s.panel.hidden = !show;
+      if (s.panel instanceof HTMLDetailsElement) s.panel.open = show;
+      const pill = tray.querySelector('[data-sec="' + s.id + '"]');
+      if (pill) {
+        pill.classList.toggle('is-active', show);
+        pill.setAttribute('aria-selected', String(show));
+      }
+      if (show) s.onOpen?.();
+    }
+  }
+
   page.addEventListener('goal-map', () => {
-    domains.open = true;
+    selectSection('domains');
     domains.scrollIntoView({ block: 'start' });
     domains.querySelector('button')?.focus({ preventScroll: true });
   });
@@ -88,10 +114,12 @@ export function todayPage(
       )
     );
   }
+  const guide = snapshot.guide;
   const openDue = snapshot.tasks.filter((t) => t.status === 'OPEN').length;
   const overview = el('details', '', 'daily-detail panel overview');
   overview.append(el('summary', 'Your focus · ' + openDue + ' open'), brief);
   if (summary) overview.append(summary);
+
   const memories = el('details', '', 'panel daily-detail canopy-path');
   const textEvents = snapshot.events.filter(
     (event) => snapshot.activities.find((a) => a.id === event.activity)?.type === 'TEXT'
@@ -106,18 +134,47 @@ export function todayPage(
   );
   for (const event of textEvents) memories.append(el('p', String(event.value)));
   memories.append(button('Open Journal', journal));
-  review.append(intro, memories);
-  const guide = snapshot.guide;
+
+  review.append(intro, tray, stageHost);
+
+  const card = el('details', '', 'panel daily-detail practice');
   if (guide) {
-    const card = el('details', '', 'panel daily-detail practice');
-    card.append(el('summary', (guide.ai ? '✦ AI Coach' : 'Daily read') + ' · ' + guide.why));
+    card.append(el('summary', (guide.ai ? '✦ AI Day Brief' : 'Daily read') + ' · ' + guide.why));
     if (guide.goal) card.append(el('h2', guide.goal));
     card.append(el('p', guide.action));
+    // Live signals strip grounded directly in Health_Daily_Metrics & Digital_Discipline
+    const signalsStrip = el('div', '', 'ai-signals');
+    if (snapshot.digitalSummary) {
+      signalsStrip.append(
+        el(
+          'span',
+          Math.round(snapshot.digitalSummary.minutes) +
+            'm screen · ' +
+            snapshot.digitalSummary.worthNoCount +
+            ' low-worth',
+          'ai-sig-chip'
+        )
+      );
+    }
+    if (snapshot.healthArc?.hourlySteps?.length) {
+      const stepsSum = snapshot.healthArc.hourlySteps.reduce((a, b) => a + b.steps, 0);
+      signalsStrip.append(el('span', stepsSum.toLocaleString() + ' steps today', 'ai-sig-chip'));
+    }
+    if (signalsStrip.childElementCount) card.append(signalsStrip);
+    const aiActions = el('div', '', 'ai-brief-actions');
     if (guide.activity && snapshot.writesEnabled)
-      card.append(button('Take this challenge', () => capture(guide.activity), 'primary'));
-    review.append(card);
+      aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
+    if (snapshot.ai && snapshot.writesEnabled) {
+      aiActions.append(
+        button('✦ Log with AI', () => ask(''), 'ai-ask-btn'),
+        button('Compare days', explore, 'ai-ask-btn')
+      );
+    }
+    card.append(aiActions);
+    stageHost.append(card);
+    sections.push({ id: 'brief', label: '✦ AI Brief', accent: true, panel: card });
   }
-  review.append(overview);
+  stageHost.append(overview);
   page.append(opening, review);
 
   const recordedCount = snapshot.activities.filter(
@@ -156,7 +213,19 @@ export function todayPage(
   const all = log;
   all.disabled = !snapshot.writesEnabled || snapshot.day > snapshot.today;
   section.append(all);
-  review.append(section);
+  stageHost.append(section);
+  sections.push({
+    id: 'observations',
+    label: 'Observations · ' + recordedCount + '/' + quickTotal,
+    panel: section
+  });
+  sections.push({ id: 'focus', label: 'Focus · ' + openDue, panel: overview });
+  stageHost.append(memories);
+  sections.push({
+    id: 'reflections',
+    label: 'Reflections · ' + textEvents.length,
+    panel: memories
+  });
   const history = el('details', '', 'panel history-panel daily-detail');
   history.append(
     el('summary', 'Recent records · ' + snapshot.events.length, 'detail-title'),
@@ -217,6 +286,7 @@ export function todayPage(
       domainOption.selected = true;
     }
     renderEvents();
+    selectSection('records');
     history.scrollIntoView({ block: 'start' });
     // Bring the closed summary into view before revealing its contents on touch.
     requestAnimationFrame(() => {
@@ -254,7 +324,32 @@ export function todayPage(
   renderEvents();
   if (snapshot.events.length === 80)
     history.append(el('p', 'Showing the latest 80 accepted observations for this date.', 'sub'));
-  review.append(domains, history);
+  stageHost.append(domains, history);
+  sections.push({ id: 'domains', label: 'Domains', panel: domains });
+  sections.push({
+    id: 'records',
+    label: 'Records · ' + snapshot.events.length,
+    panel: history
+  });
+  // Register optional Week drawer slot so index.mjs can attach lazy week() without cluttering Today
+  const weekSlot = el('details', '', 'panel daily-detail week-slot');
+  weekSlot.append(el('summary', 'Past 7 days'));
+  weekSlot.hidden = true;
+  stageHost.append(weekSlot);
+  sections.push({ id: 'week', label: 'Week · 7d', panel: weekSlot });
+
+  for (const s of sections) {
+    s.panel.hidden = true;
+    const pill = button(
+      s.label,
+      () => selectSection(s.id),
+      'tray-pill' + (s.accent ? ' is-ai' : '')
+    );
+    pill.dataset.sec = s.id;
+    pill.setAttribute('role', 'tab');
+    pill.setAttribute('aria-selected', 'false');
+    tray.append(pill);
+  }
   return page;
 }
 

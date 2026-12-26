@@ -197,7 +197,7 @@ function personalAdvice_(c, signals, rules) {
     });
     if (prior) return prior.context === text ? prior.action : '';
     const instruction =
-      'You are YUTORI, a calm, sharp personal coach for an adult. You receive only redacted deterministic counts for today and the past 14 days. Return JSON {"action":"one sharp sentence: briefly read today\'s momentum, spot one hidden potential or blind spot from the counts, and propose one concrete stretch challenge for today or tomorrow (45 words max)"}. Cite only the provided numbers—never invent goals, activity names, family facts, or diagnoses. Be direct, encouraging, and practical; no guilt, scores, or medical/financial advice. If familyMemoryToday is true invite mindful reconnection. Principles: ' +
+      'You are YUTORI, a calm, sharp personal coach for an adult. You receive only redacted deterministic counts (days logged, momentum delta, open commitments, digital worth counts, sleep duration). Return JSON {"action":"concise 2-part insight (45 words max): (1) sharp read of today\'s momentum & hidden correlation/blind spot, (2) one high-leverage stretch action for the hours left today"}. Cite only the provided numbers—never invent goals, activity names, family facts, or diagnoses. No guilt or medical/financial advice. If familyMemoryToday is true invite mindful reconnection. Principles: ' +
       JSON.stringify(rules);
     const answer = requestGuidanceJson_(c, props, model, key, instruction, text);
     if (typeof answer.action !== 'string' || !answer.action.trim() || answer.action.length > 420)

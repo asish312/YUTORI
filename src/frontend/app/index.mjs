@@ -707,7 +707,8 @@ export function mount(transport, launchView = async () => '') {
             },
             () => navigate('journal'),
             prefs.location,
-            prefs.particles
+            prefs.particles,
+            (initial) => openAsk(initial)
           )
         : route === 'journey'
           ? journeyPage(s, navigate, capture, () => openAsk())
@@ -749,16 +750,18 @@ export function mount(transport, launchView = async () => '') {
                       render();
                     }
                   );
-    if (route === 'today' && ready)
-      view.append(
-        week(
-          s,
-          client,
-          (day, id) => follow(day, id),
-          task,
-          (id) => navigate('rhythm', id)
-        )
+    if (route === 'today' && ready) {
+      const slot = view.querySelector('.week-slot');
+      const wView = week(
+        s,
+        client,
+        (day, id) => follow(day, id),
+        task,
+        (id) => navigate('rhythm', id)
       );
+      if (slot) slot.append(wView);
+      else view.append(wView);
+    }
     if (!ready) {
       for (const b of Array.from(view.querySelectorAll('button,input,select,textarea')))
         if (
