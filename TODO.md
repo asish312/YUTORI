@@ -8,16 +8,22 @@
 - **Today (`First Light` + `Living Continuum`)**: procedural ringed planet, calm twilight sky, perspective lake shimmer, one floating lantern per recorded activity, dynamic 1-row quick-capture bar (`snapshot.activities` + `+ More`), dark-mode `<select>` styling, and Canvas 2D fallback (reduced-motion & hidden-tab safe).
 - **Shared `universe/` hub**: `tokens.css`, Galaxy Zoom-Out, multi-world `Rewind` SVG timeline, and owner-only `worldPulse_()` bridge (`yutori`, `family`, `finora` stub).
 - **Standalone Ingestion Engine (`ingestion/`, v2.4.0)**: receives iPhone Shortcut JSON (`walking_steps` hourly string → total/active_hours/peak_hour/peak_steps, `sleep_log` timestamps, `habit_log`, `digital_discipline` with case-insensitive keys, `meal_log`, `task_commitment`), deduplicates safely, neutralizes `=+@-` formulas, and passes `node tests/ingestion.test.cjs`.
-- **Core views**: `Today`, `Life Desk`, `Observatory`, `Journal`, collapsed `Settings`, quick `+ Capture` (`C`), and quiet dismissible **Transparent Context Lens**.
-- One procedural Today scene. The nine WebP plates have been retired. Settings → Appearance offers Warp Portal for explicit Atlas entry only. It defaults off and respects reduced motion.
-- Life Desk and Flow read optional time estimates, time spent, carry source and notes. Observatory shows the seven days ending on the selected date, independent of chart range.
+- **Core views & Stardust Sanctuary**: `Today` (3D particle sphere & lotus + collapsible capsule & pill tray), `Journey` (4-chapter visual constellation + collapsible `Workbook` status chips), `Life Desk`, `Patterns` (Radial Balance Mandala + Evidence Calendar), `Journal` (stippled Tree of Life + SVG halo), collapsed `Settings`, quick `+ Capture` (`C`), and minimalist `✦` intelligence badge.
+- One canonical Solar Atlas / Universe trigger (`[data-worlds]` orbit button in top bar) with live `Care soon` / `FINORA` ecosystem status mirrored onto it; duplicate top-right `✦ Flow · 2` drawer, duplicate header logo Universe click, hero `sky-replay` click, and `Galaxy` horizon bead removed.
+- One procedural Today scene. The nine WebP plates have been retired.
+- Life Desk reads optional time estimates, time spent, carry source and notes. Observatory shows the seven days ending on the selected date, independent of chart range.
 - Commit the lockfile alongside dependency changes. Use Node 22+ and `npm ci` for clean installs.
 - Cross-repo ecosystem links to `GrowingTogether` (`?intent=threads`) and `FINORA` (deferred behind Gate 0).
 
 - The first entry countdown and the stardust transition are confined to the opening map. The Journal tree lights branches for saved reflections.
 - The private app has a fresh NASA check under Settings → Data & Gemini. See [WORLDS.md](docs/WORLDS.md) for the key priority and the optional owner greeting.
 
-## Next (what we will build)
+## Next (what we will build & finish)
+- **Cross-app deduplication follow-up**:
+  1. Review the remaining navigation/action overlaps inside `Explore today` (`nexusArc` buttons `Life Desk`, `Patterns`, `Journal` mirror the persistent bottom dock, and `Present` / `+ Capture` / `Daily observations` `+ Log activity` overlap) and decide whether `nexusArc` should show only domain orbs + direct quick capture.
+  2. Review `Today` collapsible hero capsule (`✦ ... Go`) vs `Today` tray (`✦` tab `Take challenge` & `✦` button) vs optional floating `✦` companion FAB (`app/index.mjs`) so there is zero duplicated AI entry point.
+  3. Visually verify all updated screens (`Today`, `Journey`, `Patterns`, `Journal`, `Life Desk`, `Settings`) in Playwright/browser after the `✦` and single-Solar-Atlas cleanup (plus run `tests/browser-smoke.mjs` with Playwright in CI or locally).
+- **Private deployment & staging**:
 - On the private deployment, check the NASA property name and a verified response, then confirm the owner greeting and switch between dates to review activity lanterns.
 1. **Live staging & phone check** — verify 1-row capture, retry, outdoor contrast, reduced motion, and frame pacing on a private Apps Script deployment & physical phone.
 2. **Private workbook acceptance** — set Script Properties `OWNER_EMAIL`, `WORKBOOK_ID` (staging copy), `STAGING_ONLY=TRUE` and `WORLD_SYNC_EMAIL`. Confirm the deployment is restricted to the owner. Run `validateStagingWorkbook` before and after staging changes. On an existing configured copy, use `alignStagingActivities` to fill blank dimensions from known domains and enable test exclusion. Inspect unresolved IDs and verify the original 12 rows. Avoid rerunning the full setup on configured copies because it resets feature switches.

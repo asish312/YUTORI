@@ -66,7 +66,7 @@ export function journeyPage(snapshot, navigate, capture, ask) {
       num: '04',
       title: 'Reflect',
       state: reflections.length > 0 ? 'done' : 'next',
-      metric: snapshot.ai ? '✦ YUTORI AI' : 'Journal',
+      metric: snapshot.ai ? '✦' : 'Journal',
       run: () => (snapshot.ai && snapshot.writesEnabled ? ask() : navigate('journal'))
     }
   ];
@@ -101,7 +101,7 @@ export function journeyPage(snapshot, navigate, capture, ask) {
       snapshot.mode === 'live'
     ],
     ['Writes', snapshot.writesEnabled ? 'Active' : 'Locked', snapshot.writesEnabled],
-    ['YUTORI AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
+    ['✦', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
     ['Activities', snapshot.activities.length + ' configured', snapshot.activities.length > 0],
     [
       'Health Bridge',

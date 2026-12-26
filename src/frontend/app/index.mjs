@@ -83,13 +83,13 @@ export function mount(transport, launchView = async () => '') {
   brand.tabIndex = 0;
   brand.style.cursor = 'pointer';
   brand.setAttribute('role', 'button');
-  brand.setAttribute('aria-label', 'YUTORI universe home');
-  brand.title = 'YUTORI universe home';
-  brand.onclick = universe;
+  brand.setAttribute('aria-label', 'YUTORI Today');
+  brand.title = 'YUTORI Today';
+  brand.onclick = () => navigate('today');
   brand.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      universe();
+      navigate('today');
     }
   };
   const clock = el('span', '', 'local-time');
@@ -155,14 +155,6 @@ export function mount(transport, launchView = async () => '') {
     }
   });
   const actions = el('div', '', 'top-actions');
-  const settings = button('', () => navigate('settings'), 'icon-action');
-  settings.append(glyph('settings'));
-  settings.setAttribute('aria-label', 'Settings');
-  settings.title = 'Settings';
-  function menu(open = false) {
-    nav.hidden = false;
-    void open;
-  }
   const sidebar = button(
     '',
     () => {
@@ -629,8 +621,6 @@ export function mount(transport, launchView = async () => '') {
     document.documentElement.dataset.route = route;
     document.documentElement.dataset.compactNav = String(prefs.compactNav);
     sidebar.setAttribute('aria-expanded', String(!prefs.compactNav));
-    settings.setAttribute('aria-current', route === 'settings' ? 'page' : 'false');
-    settings.disabled = !ready;
     dates.hidden = route === 'settings';
     dates.disabled = !ready;
     scope.disabled = !ready;
@@ -646,8 +636,6 @@ export function mount(transport, launchView = async () => '') {
     nav.hidden = false;
     sidebar.setAttribute('aria-current', route === 'settings' ? 'page' : 'false');
     sidebar.disabled = !ready;
-    void settings;
-    void menu;
     reset.disabled = !ready;
     if (!s) {
       main.inert = false;

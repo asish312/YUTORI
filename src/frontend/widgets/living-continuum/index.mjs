@@ -1,13 +1,11 @@
-import { getWarpPortal } from './warp-portal.mjs';
 import { landscape } from './landscape.mjs';
-import { el, button, glyph } from '../../shared/ui/index.mjs';
+import { el, button } from '../../shared/ui/index.mjs';
 import { formatDay, formatValue } from '../../shared/presentation/index.mjs';
 
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
  * Minimalistic hidden world: open living sky on arrival, every detail tucked
- * cleanly inside collapsible glass orbs, a horizon nexus arc, and an on-demand
- * Flow drawer.
+ * cleanly inside collapsible glass orbs and a horizon nexus arc.
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
@@ -33,7 +31,7 @@ function skyLabel(sky) {
 /** @param {number} v */
 const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 
-/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLButtonElement} replay
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLElement} replay
  * @param {HTMLElement[]} orbs @param {LivingSignals} signals @param {SkyState} initialSky
  * @param {'off'|'soft'|'full'} particles @param {Snapshot['healthArc']} healthArc
  * @param {AbortController} lifetime @param {HTMLElement} root */
@@ -618,10 +616,7 @@ function mountProceduralField(
       const next = /** @type {CustomEvent<SkyState>} */ (event).detail;
       sky = next;
       const label = skyLabel(next);
-      if (replay.textContent !== label) {
-        replay.textContent = label;
-        replay.setAttribute('aria-label', label + ' · Open the solar system');
-      }
+      if (replay.textContent !== label) replay.textContent = label;
       onVis();
     },
     { signal: lifetime.signal }
@@ -737,27 +732,9 @@ export function livingContinuum(
 
   const stage = el('div', '', 'continuum-stage sanctuary-stage');
 
-  // Quiet top identity whisper (opens Solar Atlas)
+  // Quiet top identity whisper (passive phase/moon status — Solar Atlas lives uniquely in header)
   const meta = el('div', '', 'continuum-meta');
-  const openGalaxy = () => {
-    const open = () => document.dispatchEvent(new Event('universeopen'));
-    if (
-      document.documentElement.dataset.warp === 'true' &&
-      document.documentElement.dataset.motion === 'true' &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      getWarpPortal().trigger({
-        direction: -1,
-        duration: 520,
-        onPeak: () => {
-          if (root.isConnected) open();
-        }
-      });
-    else open();
-  };
-  const replay = button(skyLabel(sky), openGalaxy, 'continuum-sky sky-replay');
-  replay.title = 'Open Solar Atlas & Galaxy';
-  replay.setAttribute('aria-label', skyLabel(sky) + ' · Open the solar system');
+  const replay = el('span', skyLabel(sky), 'continuum-sky sky-replay');
   meta.append(
     el(
       'span',
@@ -792,7 +769,6 @@ export function livingContinuum(
     node.addEventListener('pointerleave', leave);
     node.addEventListener('blur', leave);
   }
-  bindGuide(replay, 'Open the Solar Atlas to switch apps.');
 
   // Subtle breathing headline + minimal Explore trigger (starts collapsed & serene!)
   const hero = el('div', '', 'continuum-hero sanctuary-hero');
@@ -1221,12 +1197,18 @@ export function livingContinuum(
     () => journal(),
     'Journal — quiet water for honest reflection and looking back.'
   );
+  // Mirror any fresh owner-only ecosystem pulse onto the single top-bar Solar Atlas trigger
   const { family, finora } = readEcosystemData();
-  const galaxyHint = family || (finora ? 'FINORA · ' + finora : 'Solar Atlas');
-  const galaxyOrb = button('', openGalaxy, 'arc-bead');
-  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', galaxyHint));
-  bindGuide(galaxyOrb, 'Galaxy — zoom out to the Solar Atlas, GrowingTogether & FINORA.');
-  nexusArc.append(galaxyOrb);
+  const worldsBtn = document.querySelector('[data-worlds]');
+  if (worldsBtn instanceof HTMLElement) {
+    const liveHint = family || (finora ? 'FINORA · ' + finora : '');
+    worldsBtn.dataset.pulse = liveHint;
+    worldsBtn.setAttribute(
+      'aria-label',
+      liveHint ? liveHint + ' · YUTORI universe' : 'YUTORI universe'
+    );
+    worldsBtn.title = liveHint ? liveHint + ' · Return to the universe' : 'Return to the universe';
+  }
 
   // Subtle compact capture strip (1 row, unobtrusive)
   const quick = el('div', '', 'continuum-quick sanctuary-quick');

@@ -139,7 +139,7 @@ export function todayPage(
 
   const card = el('details', '', 'panel daily-detail practice');
   if (guide) {
-    card.append(el('summary', (guide.ai ? '✦ YUTORI AI' : 'Daily read') + ' · ' + guide.why));
+    card.append(el('summary', (guide.ai ? '✦' : 'Daily read') + ' · ' + guide.why));
     if (guide.goal) card.append(el('h2', guide.goal));
     card.append(el('p', guide.action));
     // Live signals strip grounded directly in Health_Daily_Metrics & Digital_Discipline
@@ -179,14 +179,14 @@ export function todayPage(
     if (guide.activity && snapshot.writesEnabled)
       aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
     if (snapshot.ai && snapshot.writesEnabled) {
-      aiActions.append(
-        button('✦ Ask YUTORI AI', () => ask(''), 'ai-ask-btn'),
-        button('Compare days', explore, 'ai-ask-btn')
-      );
+      const askBtn = button('✦', () => ask(''), 'ai-ask-btn');
+      askBtn.setAttribute('aria-label', 'Ask AI');
+      askBtn.title = 'Ask';
+      aiActions.append(askBtn, button('Compare days', explore, 'ai-ask-btn'));
     }
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: '✦ YUTORI AI', accent: true, panel: card });
+    sections.push({ id: 'brief', label: '✦', accent: true, panel: card });
   }
   // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
   if (snapshot.healthArc || snapshot.digitalSummary) {

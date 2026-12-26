@@ -6313,27 +6313,11 @@ select option {
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
-  padding: 10px 4px;
-  margin: -10px 0;
-  border: 0;
-  background: transparent;
-}
-.sky-replay:not(:disabled)::after {
-  content: '↻';
-  font: 16px/1 sans-serif;
-}
-.sky-replay:disabled {
-  opacity: 1;
-  cursor: default;
-}
-.sky-replay:not(:disabled):is(:hover, :focus-visible) {
-  color: #fff3cb;
-  text-shadow: 0 0 12px #ffbf49;
-  background: none;
+  padding: 2px 4px;
 }
 
 /* =====================================================================
-   LIVING SANCTUARY · HIDDEN WORLD ORBS, FLOW DRAWER
+   LIVING SANCTUARY · HIDDEN WORLD ORBS
    ===================================================================== */
 .warp-portal {
   position: fixed;
@@ -14758,13 +14742,13 @@ function mount(transport, launchView = async () => '') {
   brand.tabIndex = 0;
   brand.style.cursor = 'pointer';
   brand.setAttribute('role', 'button');
-  brand.setAttribute('aria-label', 'YUTORI universe home');
-  brand.title = 'YUTORI universe home';
-  brand.onclick = universe;
+  brand.setAttribute('aria-label', 'YUTORI Today');
+  brand.title = 'YUTORI Today';
+  brand.onclick = () => navigate('today');
   brand.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      universe();
+      navigate('today');
     }
   };
   const clock = el('span', '', 'local-time');
@@ -14830,14 +14814,6 @@ function mount(transport, launchView = async () => '') {
     }
   });
   const actions = el('div', '', 'top-actions');
-  const settings = button('', () => navigate('settings'), 'icon-action');
-  settings.append(glyph('settings'));
-  settings.setAttribute('aria-label', 'Settings');
-  settings.title = 'Settings';
-  function menu(open = false) {
-    nav.hidden = false;
-    void open;
-  }
   const sidebar = button(
     '',
     () => {
@@ -15304,8 +15280,6 @@ function mount(transport, launchView = async () => '') {
     document.documentElement.dataset.route = route;
     document.documentElement.dataset.compactNav = String(prefs.compactNav);
     sidebar.setAttribute('aria-expanded', String(!prefs.compactNav));
-    settings.setAttribute('aria-current', route === 'settings' ? 'page' : 'false');
-    settings.disabled = !ready;
     dates.hidden = route === 'settings';
     dates.disabled = !ready;
     scope.disabled = !ready;
@@ -15321,8 +15295,6 @@ function mount(transport, launchView = async () => '') {
     nav.hidden = false;
     sidebar.setAttribute('aria-current', route === 'settings' ? 'page' : 'false');
     sidebar.disabled = !ready;
-    void settings;
-    void menu;
     reset.disabled = !ready;
     if (!s) {
       main.inert = false;
@@ -16373,7 +16345,7 @@ function journeyPage(snapshot, navigate, capture, ask) {
       num: '04',
       title: 'Reflect',
       state: reflections.length > 0 ? 'done' : 'next',
-      metric: snapshot.ai ? '✦ YUTORI AI' : 'Journal',
+      metric: snapshot.ai ? '✦' : 'Journal',
       run: () => (snapshot.ai && snapshot.writesEnabled ? ask() : navigate('journal'))
     }
   ];
@@ -16408,7 +16380,7 @@ function journeyPage(snapshot, navigate, capture, ask) {
       snapshot.mode === 'live'
     ],
     ['Writes', snapshot.writesEnabled ? 'Active' : 'Locked', snapshot.writesEnabled],
-    ['YUTORI AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
+    ['✦', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
     ['Activities', snapshot.activities.length + ' configured', snapshot.activities.length > 0],
     [
       'Health Bridge',
@@ -17478,7 +17450,7 @@ function todayPage(
 
   const card = el('details', '', 'panel daily-detail practice');
   if (guide) {
-    card.append(el('summary', (guide.ai ? '✦ YUTORI AI' : 'Daily read') + ' · ' + guide.why));
+    card.append(el('summary', (guide.ai ? '✦' : 'Daily read') + ' · ' + guide.why));
     if (guide.goal) card.append(el('h2', guide.goal));
     card.append(el('p', guide.action));
     // Live signals strip grounded directly in Health_Daily_Metrics & Digital_Discipline
@@ -17518,14 +17490,14 @@ function todayPage(
     if (guide.activity && snapshot.writesEnabled)
       aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
     if (snapshot.ai && snapshot.writesEnabled) {
-      aiActions.append(
-        button('✦ Ask YUTORI AI', () => ask(''), 'ai-ask-btn'),
-        button('Compare days', explore, 'ai-ask-btn')
-      );
+      const askBtn = button('✦', () => ask(''), 'ai-ask-btn');
+      askBtn.setAttribute('aria-label', 'Ask AI');
+      askBtn.title = 'Ask';
+      aiActions.append(askBtn, button('Compare days', explore, 'ai-ask-btn'));
     }
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: '✦ YUTORI AI', accent: true, panel: card });
+    sections.push({ id: 'brief', label: '✦', accent: true, panel: card });
   }
   // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
   if (snapshot.healthArc || snapshot.digitalSummary) {
@@ -18530,15 +18502,13 @@ function halo(c, x, y, rx, ry, color) {
 return Object.freeze({scatter,disc,halo});
 });
 define("src/frontend/widgets/living-continuum/index.mjs",function(load){
-const { getWarpPortal } = load("src/frontend/widgets/living-continuum/warp-portal.mjs");
 const { landscape } = load("src/frontend/widgets/living-continuum/landscape.mjs");
-const { el, button, glyph } = load("src/frontend/shared/ui/index.mjs");
+const { el, button } = load("src/frontend/shared/ui/index.mjs");
 const { formatDay, formatValue } = load("src/frontend/shared/presentation/index.mjs");
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
  * Minimalistic hidden world: open living sky on arrival, every detail tucked
- * cleanly inside collapsible glass orbs, a horizon nexus arc, and an on-demand
- * Flow drawer.
+ * cleanly inside collapsible glass orbs and a horizon nexus arc.
  */
 
 /** @typedef {import('../../../contracts/api.mjs').Snapshot} Snapshot */
@@ -18564,7 +18534,7 @@ function skyLabel(sky) {
 /** @param {number} v */
 const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
 
-/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLButtonElement} replay
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} light @param {HTMLElement} replay
  * @param {HTMLElement[]} orbs @param {LivingSignals} signals @param {SkyState} initialSky
  * @param {'off'|'soft'|'full'} particles @param {Snapshot['healthArc']} healthArc
  * @param {AbortController} lifetime @param {HTMLElement} root */
@@ -19149,10 +19119,7 @@ function mountProceduralField(
       const next = /** @type {CustomEvent<SkyState>} */ (event).detail;
       sky = next;
       const label = skyLabel(next);
-      if (replay.textContent !== label) {
-        replay.textContent = label;
-        replay.setAttribute('aria-label', label + ' · Open the solar system');
-      }
+      if (replay.textContent !== label) replay.textContent = label;
       onVis();
     },
     { signal: lifetime.signal }
@@ -19268,27 +19235,9 @@ function livingContinuum(
 
   const stage = el('div', '', 'continuum-stage sanctuary-stage');
 
-  // Quiet top identity whisper (opens Solar Atlas)
+  // Quiet top identity whisper (passive phase/moon status — Solar Atlas lives uniquely in header)
   const meta = el('div', '', 'continuum-meta');
-  const openGalaxy = () => {
-    const open = () => document.dispatchEvent(new Event('universeopen'));
-    if (
-      document.documentElement.dataset.warp === 'true' &&
-      document.documentElement.dataset.motion === 'true' &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      getWarpPortal().trigger({
-        direction: -1,
-        duration: 520,
-        onPeak: () => {
-          if (root.isConnected) open();
-        }
-      });
-    else open();
-  };
-  const replay = button(skyLabel(sky), openGalaxy, 'continuum-sky sky-replay');
-  replay.title = 'Open Solar Atlas & Galaxy';
-  replay.setAttribute('aria-label', skyLabel(sky) + ' · Open the solar system');
+  const replay = el('span', skyLabel(sky), 'continuum-sky sky-replay');
   meta.append(
     el(
       'span',
@@ -19323,7 +19272,6 @@ function livingContinuum(
     node.addEventListener('pointerleave', leave);
     node.addEventListener('blur', leave);
   }
-  bindGuide(replay, 'Open the Solar Atlas to switch apps.');
 
   // Subtle breathing headline + minimal Explore trigger (starts collapsed & serene!)
   const hero = el('div', '', 'continuum-hero sanctuary-hero');
@@ -19752,12 +19700,18 @@ function livingContinuum(
     () => journal(),
     'Journal — quiet water for honest reflection and looking back.'
   );
+  // Mirror any fresh owner-only ecosystem pulse onto the single top-bar Solar Atlas trigger
   const { family, finora } = readEcosystemData();
-  const galaxyHint = family || (finora ? 'FINORA · ' + finora : 'Solar Atlas');
-  const galaxyOrb = button('', openGalaxy, 'arc-bead');
-  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', galaxyHint));
-  bindGuide(galaxyOrb, 'Galaxy — zoom out to the Solar Atlas, GrowingTogether & FINORA.');
-  nexusArc.append(galaxyOrb);
+  const worldsBtn = document.querySelector('[data-worlds]');
+  if (worldsBtn instanceof HTMLElement) {
+    const liveHint = family || (finora ? 'FINORA · ' + finora : '');
+    worldsBtn.dataset.pulse = liveHint;
+    worldsBtn.setAttribute(
+      'aria-label',
+      liveHint ? liveHint + ' · YUTORI universe' : 'YUTORI universe'
+    );
+    worldsBtn.title = liveHint ? liveHint + ' · Return to the universe' : 'Return to the universe';
+  }
 
   // Subtle compact capture strip (1 row, unobtrusive)
   const quick = el('div', '', 'continuum-quick sanctuary-quick');

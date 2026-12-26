@@ -112,7 +112,7 @@ try {
   assert.equal(await intro.isVisible(), false);
   await skyPage.emulateMedia({ reducedMotion: 'no-preference' });
   await skyPage.goto(url + '?view=today');
-  const replay = skyPage.locator('.sky-replay');
+  const replay = skyPage.locator('[data-worlds]');
   const field = skyPage.locator('.continuum-light');
   const pixels = () =>
     field.evaluate((canvas) => {
@@ -238,14 +238,14 @@ try {
   await tour.locator('.continuum-canvas').waitFor();
   const expandToday = tour.locator('.sanctuary-explore-btn');
   await expandToday.tap();
-  assert.equal(await tour.locator('.arc-bead').count(), 5);
+  assert.equal(await tour.locator('.arc-bead').count(), 4);
   assert.equal(await tour.evaluate(() => document.documentElement.scrollWidth), 390);
   await tour.locator('.continuum-cta').tap();
   await tour.locator('.quick-list').waitFor();
   await tour.keyboard.press('Escape');
   await tour.touchscreen.tap(8, 160);
   if ((await expandToday.getAttribute('aria-expanded')) === 'false') await expandToday.tap();
-  await tour.locator('.arc-bead').filter({ hasText: 'Galaxy' }).tap();
+  await tour.locator('[data-worlds]').tap();
   await galaxy.locator('#rewind').tap();
   await galaxy.locator('#star').tap();
   const range = galaxy.locator('#date');
@@ -273,7 +273,7 @@ try {
   await tour.locator('main[data-day="2026-01-01"]').waitFor();
   assert.equal(tour.url(), url + '/?view=universe');
   if ((await expandToday.getAttribute('aria-expanded')) === 'false') await expandToday.tap();
-  await tour.locator('.arc-bead').filter({ hasText: 'Galaxy' }).tap();
+  await tour.locator('[data-worlds]').tap();
   await galaxy.locator('#close').tap();
   await galaxy.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
@@ -545,7 +545,7 @@ try {
   );
   await focusTab.click();
   await focusPanel.waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: /Galaxy/i }).click();
+  await page.locator('[data-worlds]').click();
   await page.locator('#living-universe dialog').waitFor();
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -587,8 +587,8 @@ try {
     );
     await page.goto(url + '/private');
     assert.match(
-      await page.getByRole('button', { name: /Galaxy/i }).innerText(),
-      fresh ? /Care soon/i : /Solar Atlas/i
+      (await page.locator('[data-worlds]').getAttribute('aria-label')) || '',
+      fresh ? /Care soon/i : /YUTORI universe/i
     );
     assert.equal(
       await page

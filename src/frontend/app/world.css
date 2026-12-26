@@ -3553,27 +3553,11 @@ select option {
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
-  padding: 10px 4px;
-  margin: -10px 0;
-  border: 0;
-  background: transparent;
-}
-.sky-replay:not(:disabled)::after {
-  content: '↻';
-  font: 16px/1 sans-serif;
-}
-.sky-replay:disabled {
-  opacity: 1;
-  cursor: default;
-}
-.sky-replay:not(:disabled):is(:hover, :focus-visible) {
-  color: #fff3cb;
-  text-shadow: 0 0 12px #ffbf49;
-  background: none;
+  padding: 2px 4px;
 }
 
 /* =====================================================================
-   LIVING SANCTUARY · HIDDEN WORLD ORBS, FLOW DRAWER
+   LIVING SANCTUARY · HIDDEN WORLD ORBS
    ===================================================================== */
 .warp-portal {
   position: fixed;
