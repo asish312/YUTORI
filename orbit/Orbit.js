@@ -21,7 +21,7 @@
  *   brief-text:private  Masked action-first text summary
  */
 
-const SCHEMA_VERSION = '3.3.2';
+const SCHEMA_VERSION = '3.4';
 const CACHE_FILENAME = 'orbit-v2-cache.json';
 const WIDGET_TIMEOUT_SEC = 10;
 const APP_TIMEOUT_SEC = 30;
@@ -387,6 +387,9 @@ function buildFinoraMedium(w, snap, state, isPrivate) {
   if (f.pendingReviewCount > 0) {
     top.addSpacer(7);
     addPill(top, f.pendingReviewCount + ' unreviewed', PALETTE.amber);
+  } else if (!hide && f.passThroughOpen > 0) {
+    top.addSpacer(7);
+    addPill(top, formatInrCompact(f.passThroughOpen) + ' owed', PALETTE.lavender);
   }
   top.addSpacer();
   if (!hide && typeof f.burnDeltaPct === 'number') {
@@ -424,19 +427,23 @@ function buildFinoraMedium(w, snap, state, isPrivate) {
     hide
       ? (remPct + '% left · ' + (f.daysLeft || 0) + 'd left')
       : (isMonthEnd && typeof f.projectedDelta === 'number'
-        ? ('Projected close: ' + formatInrCompact(Math.abs(f.projectedDelta)) + (f.projectedDelta >= 0 ? ' left' : ' over'))
+        ? ('Spent ' + formatInrCompact(f.spent) + ' · ' + formatInrCompact(f.budgetCap) + ' cap')
         : (formatInr(f.safeToSpend) + ' left · ' + (f.daysLeft || 0) + 'd'))
   );
-  sub.font = Font.semiboldSystemFont(10.2);
+  sub.font = Font.semiboldSystemFont(10);
   sub.textColor = hex(PALETTE.textPrimary, 0.90);
   sub.lineLimit = 1;
+  sub.minimumScaleFactor = 0.8;
 
   if (!hide && typeof f.projectedDelta === 'number') {
     left.addSpacer(2);
     const projAbs = formatInrCompact(Math.abs(f.projectedDelta));
     const burnText = f.avgDailySpend ? ('Burn ' + formatInrCompact(f.avgDailySpend) + '/d · ') : '';
-    const pt = left.addText(burnText + projAbs + (f.projectedDelta >= 0 ? ' proj. left' : ' proj. over'));
-    pt.font = Font.mediumSystemFont(9.5);
+    const thirdLine = (f.passThroughOpen > 0 && f.pendingReviewCount > 0)
+      ? (burnText + formatInrCompact(f.passThroughOpen) + ' pass-thru')
+      : (burnText + projAbs + (f.projectedDelta >= 0 ? ' proj. left' : ' proj. over'));
+    const pt = left.addText(thirdLine);
+    pt.font = Font.mediumSystemFont(9.4);
     pt.textColor = hex(f.projectedDelta >= 0 ? PALETTE.mint : theme.accent, 0.96);
     pt.lineLimit = 1;
     pt.minimumScaleFactor = 0.8;
@@ -445,11 +452,12 @@ function buildFinoraMedium(w, snap, state, isPrivate) {
   body.addSpacer();
   w.addSpacer();
 
+  // Bottom line gives the true composition picture (Top category, or Income / SIP / EMI if clean)
   const topCat = (!hide && f.topCategory && f.topCategory.name)
     ? (' · Top: ' + f.topCategory.name + (f.topCategory.sharePct ? (' ' + f.topCategory.sharePct + '%') : ''))
     : '';
   const fl = w.addText(remPct + '% left (' + expRemPct + '% exp)' + topCat);
-  fl.font = Font.mediumSystemFont(9.8);
+  fl.font = Font.mediumSystemFont(9.6);
   fl.textColor = hex(PALETTE.textSecondary, 0.94);
   fl.lineLimit = 1;
   w.addSpacer(10);

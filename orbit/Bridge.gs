@@ -372,29 +372,38 @@ function readFinora_(props, tz, now) {
 
   const monthlyCapOverride = parseNum_(props.getProperty('FINORA_MONTHLY_CAP') || props.getProperty('LIMIT'));
   const unpaidCommitments = Math.max(0, parseNum_(props.getProperty('FINORA_UNPAID_COMMITMENTS')) || 0);
+  const excludeIdsRaw = String(props.getProperty('FINORA_EXCLUDE_TXN_IDS') || '').trim();
+  const excludeIdSet = {};
+  if (excludeIdsRaw) {
+    excludeIdsRaw.split(/[,;\s]+/).forEach(function (id) {
+      const k = String(id || '').trim().toUpperCase();
+      if (k) excludeIdSet[k] = true;
+    });
+  }
 
   // Read Monthly Summary for canonical totals & category breakdown
   const msInfo = readFinoraMonthlySummary_(ss, period, tz);
-  // Read Transaction Log for honest MTD burn-down curve + pending review count
-  const txInfo = readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz);
+  // Read Transaction Log for honest MTD burn-down curve + pass-through isolation + income/SIP/EMI
+  const txInfo = readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, excludeIdSet);
 
-  // Determine effective budget pool:
-  // Priority 1: Explicit FINORA_MONTHLY_CAP override (safe discretionary/total cap)
-  // Priority 2: Monthly Summary Budget Income / Income (only if not hidden)
+  const monthIncome = txInfo.hasAnyRows ? txInfo.mtdIncome : (msInfo ? (msInfo.budgetIncome || msInfo.income || 0) : 0);
+  const monthInvestments = txInfo.mtdInvestments || 0;
+  const monthDebtService = txInfo.mtdDebtService || 0;
+
+  // Determine effective PERSONAL spending pool:
+  // Priority 1: Explicit FINORA_MONTHLY_CAP override
+  // Priority 2: Disposable pool = Budget Income − Investments/SIPs − Debt Service/EMIs (only if not hidden)
   let budgetCap = 0;
   let capSource = 'none';
   if (monthlyCapOverride > 0) {
     budgetCap = monthlyCapOverride;
     capSource = 'cap';
-  } else if (!hideIncome && msInfo && msInfo.budgetIncome > 0) {
-    budgetCap = msInfo.budgetIncome;
-    capSource = 'budget_income';
-  } else if (!hideIncome && msInfo && msInfo.income > 0) {
-    budgetCap = msInfo.income;
-    capSource = 'income';
+  } else if (!hideIncome && monthIncome > 0) {
+    budgetCap = Math.max(0, round2_(monthIncome - monthInvestments - monthDebtService));
+    capSource = 'disposable_income';
   }
 
-  // Prefer live Transaction Log MTD spend if available, else Monthly Summary Budget Expenses / Expenses
+  // Prefer live Transaction Log MTD personal spend (net of refunds & pass-throughs)
   let spent = 0;
   if (txInfo.hasRows) {
     spent = txInfo.mtdConsumption;
@@ -403,6 +412,8 @@ function readFinora_(props, tz, now) {
   }
   spent = round2_(Math.max(0, spent));
 
+  // Track open pass-through / reimbursable gap separately (e.g. paid on behalf of family minus repayments & refunds)
+  const passThroughOpen = round2_(Math.max(0, txInfo.passThroughOut - txInfo.passThroughIn));
   const effectiveOut = round2_(spent + unpaidCommitments);
   const safeToSpend = budgetCap > 0 ? round2_(budgetCap - effectiveOut) : 0;
   const usedPct = budgetCap > 0 ? Math.max(0, Math.round((effectiveOut / budgetCap) * 100)) : 0;
@@ -410,13 +421,12 @@ function readFinora_(props, tz, now) {
   const dailyAllowance = budgetCap > 0 ? Math.round(Math.max(0, safeToSpend) / daysLeft) : 0;
 
   // Pace state: deterministic & NEVER lies to peripheral vision!
-  // remainingPct / expectedRemainingPct keep framing consistent ("left") everywhere.
   const remainingPct = budgetCap > 0 ? Math.max(0, 100 - usedPct) : 0;
   const expectedRemainingPct = Math.max(0, 100 - expectedPct);
-  const burnDeltaPct = budgetCap > 0 ? (expectedPct - usedPct) : 0; // positive = under pace, negative = burning fast
+  const burnDeltaPct = budgetCap > 0 ? (expectedPct - usedPct) : 0;
   const avgDailySpend = dayOfMonth > 0 ? Math.round(spent / dayOfMonth) : 0;
   const projectedMonthEnd = dayOfMonth > 0 ? Math.round((spent / dayOfMonth) * daysInMonth + unpaidCommitments) : Math.round(effectiveOut);
-  const projectedDelta = budgetCap > 0 ? Math.round(budgetCap - projectedMonthEnd) : 0; // positive = surplus, negative = overrun
+  const projectedDelta = budgetCap > 0 ? Math.round(budgetCap - projectedMonthEnd) : 0;
   const runwayDays = (!hideIncome && avgDailySpend > 0 && safeToSpend > 0)
     ? Math.min(99, Math.floor(safeToSpend / avgDailySpend))
     : null;
@@ -436,8 +446,7 @@ function readFinora_(props, tz, now) {
     moodLabel = 'Ahead';
   }
 
-  // Downward spending burn-down curve (NOT an upward stock chart!)
-  // Plot actual remaining balance per day up to dayOfMonth, plus ideal linear pace line.
+  // Downward spending burn-down curve (personal living spend only!)
   const burnSeries = [];
   const idealSeries = [];
   if (!hideIncome && budgetCap > 0) {
@@ -449,7 +458,6 @@ function readFinora_(props, tz, now) {
         if (txInfo.hasRows) {
           cum += txInfo.dailySpend[d] || 0;
         } else {
-          // Honest straight interpolation when Transaction Log is absent
           cum = (spent * d) / dayOfMonth;
         }
         burnSeries.push(Math.round(budgetCap - cum));
@@ -459,7 +467,6 @@ function readFinora_(props, tz, now) {
     }
   }
 
-  // Top spending category (deterministic!)
   const topCategory = txInfo.topCategory || (msInfo ? msInfo.topCategory : null);
 
   return {
@@ -472,7 +479,12 @@ function readFinora_(props, tz, now) {
     daysLeft: daysLeft,
     capSource: capSource,
     budgetCap: hideIncome ? null : round2_(budgetCap),
+    income: hideIncome ? null : round2_(monthIncome),
+    investments: hideIncome ? null : round2_(monthInvestments),
+    debtService: hideIncome ? null : round2_(monthDebtService),
     spent: hideIncome ? null : spent,
+    passThroughOpen: hideIncome ? null : passThroughOpen,
+    passThroughCount: txInfo.passThroughCount || 0,
     unpaidCommitted: hideIncome ? null : unpaidCommitments,
     safeToSpend: hideIncome ? null : safeToSpend,
     usedPct: hideIncome ? null : usedPct,
@@ -519,8 +531,9 @@ function readFinoraMonthlySummary_(ss, period, tz) {
   const cMonth = findCol_(idx, ['month', 'period', 'budget month'], 0, n);
   const cInc = findCol_(idx, ['income', 'total income', 'eligible income'], 1, n);
   const cExp = findCol_(idx, ['expenses', 'total expenses', 'net consumption'], 2, n);
-  const cBudInc = findCol_(idx, ['budget income', 'budgeted income', 'budget month income', 'income budget'], n > 24 ? 24 : -1, n);
-  const cBudExp = findCol_(idx, ['budget expenses', 'budget expense', 'budgeted expenses', 'budget month expenses', 'expense budget'], n > 25 ? 25 : -1, n);
+  // Real Monthly Summary schema: Col 24 = Budget Month Salary, Col 25 = Budget Month Other Income, Col 26 = Total Budget Income
+  const cBudInc = findCol_(idx, ['total budget income', 'budget income', 'budgeted income', 'budget month income', 'income budget'], n > 26 ? 26 : (n > 24 ? 24 : -1), n);
+  const cBudExp = findCol_(idx, ['budget expenses', 'budget expense', 'budgeted expenses', 'budget month expenses', 'expense budget'], -1, n);
 
   const catCols = [
     { name: 'Housing', aliases: ['housing & utilities', 'housing'], fallback: 5 },
@@ -557,11 +570,18 @@ function readFinoraMonthlySummary_(ss, period, tz) {
   return null;
 }
 
-function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
+function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, excludeIdSet) {
   const sheet = ss.getSheetByName('Transaction Log');
   const empty = {
     hasRows: false,
+    hasAnyRows: false,
     mtdConsumption: 0,
+    mtdIncome: 0,
+    mtdInvestments: 0,
+    mtdDebtService: 0,
+    passThroughOut: 0,
+    passThroughIn: 0,
+    passThroughCount: 0,
     dailySpend: {},
     pendingReviewCount: 0,
     topCategory: null,
@@ -575,6 +595,7 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
   const headers = values[0];
   const idx = buildHeaderIndex_(headers);
   const n = headers.length;
+  const cId = findCol_(idx, ['transaction id', 'txn id', 'id'], 0, n);
   const cDate = findCol_(idx, ['datetime', 'date time', 'timestamp', 'date'], 1, n);
   const cAmt = findCol_(idx, ['amount', 'txn amount', 'signed amount'], 2, n);
   const cMerch = findCol_(idx, ['merchant', 'raw merchant'], 5, n);
@@ -590,18 +611,27 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
   const cIsCardPay = findCol_(idx, ['is card payment', 'card payment'], 36, n);
   const cBudM = findCol_(idx, ['budget month'], 39, n);
 
+  const exIds = excludeIdSet || {};
   const dailySpend = {};
   const catSums = {};
   const excludedReasons = {};
   const bump = function (k) { excludedReasons[k] = (excludedReasons[k] || 0) + 1; };
   let mtdConsumption = 0;
+  let mtdIncome = 0;
+  let mtdInvestments = 0;
+  let mtdDebtService = 0;
+  let passThroughOut = 0;
+  let passThroughIn = 0;
+  let passThroughCount = 0;
   let pendingReviewCount = 0;
   let mtdCount = 0;
+  let hasAnyRows = false;
 
   for (let r = 1; r < values.length; r++) {
     const row = values[r];
     if (!row || row.every(function (v) { return v === '' || v === null; })) continue;
 
+    const txnId = cId !== -1 ? String(row[cId] || '').trim().toUpperCase() : '';
     const txnType = cType !== -1 ? String(row[cType] || '').trim().toLowerCase() : '';
     const revStatus = cRev !== -1 ? String(row[cRev] || '').trim().toUpperCase() : '';
     const flag = cFlag !== -1 ? String(row[cFlag] || '').trim().toUpperCase() : '';
@@ -626,38 +656,67 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
     if (rowPeriod !== period) continue;
 
     if (isExcluded) { bump('flag_' + (flag || revStatus || txnType || 'excluded')); continue; }
+    hasAnyRows = true;
 
-    // Mirror FINORA MobileDataService.gs classifyTransaction_ flags & category checks!
+    const amtRaw = cAmt !== -1 ? parseNum_(row[cAmt]) : 0;
+    if (!amtRaw) continue;
+
     const catRaw = cCat !== -1 ? String(row[cCat] || '').trim() : '';
     const catKey = catRaw.toLowerCase();
+    const merchTxt = String((cMerchClean !== -1 && row[cMerchClean]) || (cMerch !== -1 && row[cMerch]) || '');
+    const notesTxt = cNotes !== -1 ? String(row[cNotes] || '') : '';
+    const fullTxt = merchTxt + ' ' + notesTxt;
+
+    // Pass-through / reimbursable isolation: keeps CC liabilities intact in sheet while
+    // keeping personal Living Spend & Safe/Day honest!
+    // Trigger via Script Property FINORA_EXCLUDE_TXN_IDS OR [PASS-THROUGH] / [REIMBURSABLE] tag in User Notes.
+    const isPassThrough = (txnId && Boolean(exIds[txnId])) || /\[(pass[\s-]*through|reimbursable)\]/i.test(notesTxt);
+    if (isPassThrough) {
+      if (amtRaw < 0) passThroughOut += Math.abs(amtRaw);
+      else passThroughIn += Math.abs(amtRaw);
+      passThroughCount++;
+      bump('pass_through');
+      continue;
+    }
+
+    // Mirror FINORA MobileDataService.gs classifyTransaction_ flags & category checks!
     const isCardPay = (cIsCardPay !== -1 && isTrue_(row[cIsCardPay])) || txnType === 'card_payment' || catKey === 'credit card payments';
     if (isCardPay) { bump('card_settlement'); continue; }
 
     const isInv = (cIsInv !== -1 && isTrue_(row[cIsInv])) || txnType === 'investment' || catKey === 'investment & savings';
-    if (isInv) { bump('investment'); continue; }
+    if (isInv) {
+      mtdInvestments += (amtRaw < 0 ? Math.abs(amtRaw) : -Math.abs(amtRaw));
+      bump('investment');
+      continue;
+    }
 
-    const merchTxt = String((cMerchClean !== -1 && row[cMerchClean]) || (cMerch !== -1 && row[cMerch]) || '');
-    const notesTxt = cNotes !== -1 ? String(row[cNotes] || '') : '';
-    const transferText = merchTxt + ' ' + notesTxt;
-    const hasNegatedTransfer = /\bnot\s+(?:an?\s+)?(?:self|internal|own[\s-]*account)\s*transfer\b/i.test(transferText);
-    const isSelfTransferText = !hasNegatedTransfer && /\b(self\s*transfer|internal\s*transfer|own\s*account\s*transfer)\b/i.test(transferText);
+    const hasNegatedTransfer = /\bnot\s+(?:an?\s+)?(?:self|internal|own[\s-]*account)\s*transfer\b/i.test(fullTxt);
+    const isSelfTransferText = !hasNegatedTransfer && /\b(self\s*transfer|internal\s*transfer|own\s*account\s*transfer)\b/i.test(fullTxt);
     const isIntTrans = (cIntTrans !== -1 && isTrue_(row[cIntTrans])) ||
       isSelfTransferText ||
       catKey === 'transfers' || catKey === 'transfer' ||
       (txnType === 'transfer' && (!catKey || catKey === 'uncategorized' || catKey === 'transfers' || catKey === 'transfer' || catKey === 'opening balance'));
     if (isIntTrans) { bump('internal_transfer'); continue; }
 
-    if (txnType === 'income') { bump('income'); continue; }
-
-    const amtRaw = cAmt !== -1 ? parseNum_(row[cAmt]) : 0;
-    if (!amtRaw) continue;
+    if (txnType === 'income') {
+      if (amtRaw > 0) mtdIncome += amtRaw;
+      bump('income');
+      continue;
+    }
 
     // Expenses & refunds (matching MobileDataService.gs strictly!)
     let delta = 0;
     if (txnType === 'refund' || (txnType === 'expense' && amtRaw > 0)) delta = -Math.abs(amtRaw);
-    else if (txnType === 'transfer' && amtRaw > 0) { bump('other_inflow'); continue; }
-    else if (txnType === 'expense' || (txnType === 'transfer' && amtRaw < 0)) {
-      if (catKey === 'debt service') { bump('debt_service'); continue; }
+    else if (txnType === 'transfer' && amtRaw > 0) {
+      // Repayment/reimbursement inflow (not tagged pass-through) stays outside income/consumption
+      bump('other_inflow');
+      continue;
+    } else if (txnType === 'expense' || (txnType === 'transfer' && amtRaw < 0)) {
+      if (catKey === 'debt service') {
+        mtdDebtService += Math.abs(amtRaw);
+        bump('debt_service');
+        continue;
+      }
       delta = Math.abs(amtRaw);
     } else {
       bump('other_type_' + (txnType || 'blank'));
@@ -695,7 +754,14 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
 
   return {
     hasRows: mtdCount > 0,
+    hasAnyRows: hasAnyRows,
     mtdConsumption: round2_(Math.max(0, mtdConsumption)),
+    mtdIncome: round2_(Math.max(0, mtdIncome)),
+    mtdInvestments: round2_(Math.max(0, mtdInvestments)),
+    mtdDebtService: round2_(Math.max(0, mtdDebtService)),
+    passThroughOut: round2_(passThroughOut),
+    passThroughIn: round2_(passThroughIn),
+    passThroughCount: passThroughCount,
     dailySpend: dailySpend,
     pendingReviewCount: pendingReviewCount,
     topCategory: topCategory,
@@ -722,16 +788,26 @@ function debugFinora() {
   if (!id) { console.log('Missing FINORA_SHEET_ID'); return; }
   const ss = SpreadsheetApp.openById(id);
   const ms = readFinoraMonthlySummary_(ss, period, tz);
-  const tx = readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz);
+  const exRaw = String(props.getProperty('FINORA_EXCLUDE_TXN_IDS') || '').trim();
+  const exSet = {};
+  if (exRaw) exRaw.split(/[,;\s]+/).forEach(function (t) { const k = t.trim().toUpperCase(); if (k) exSet[k] = true; });
+  const tx = readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exSet);
   const res = readFinora_(props, tz, now);
   console.log(JSON.stringify({
     period: period,
     capSource: res.capSource,
     budgetCap: res.budgetCap,
+    income: res.income,
+    investments: res.investments,
+    debtService: res.debtService,
+    personalSpent: res.spent,
+    passThroughOpen: res.passThroughOpen,
+    passThroughCount: res.passThroughCount,
     unpaidCommitted: res.unpaidCommitted,
+    safeToSpend: res.safeToSpend,
+    dailyAllowance: res.dailyAllowance,
     monthlySummaryExpenses: ms ? (ms.budgetExpenses !== null ? ms.budgetExpenses : ms.expenses) : null,
-    txComputedConsumption: tx.mtdConsumption,
-    txCountIncluded: tx.mtdCount,
+    txCountIncluded: res.txCount,
     categoryTotals: tx.catBreakdown,
     excludedReasons: tx.excludedReasons,
     pendingReviewCount: tx.pendingReviewCount

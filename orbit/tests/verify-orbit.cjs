@@ -389,7 +389,48 @@ assert.strictEqual(immCheck.nextVisit.summaryTitle, 'DTWp-1 +2');
 // Test 3d: Never produce "Pace over pace" when paceState === 'over'
 const overFinora = Object.assign({}, f, { pendingReviewCount: 0, paceState: 'over', moodLabel: 'Over pace', projectedDelta: -403757 });
 const overQueue = ctx1.buildActionQueue_(overFinora, { ok: true, overdueCount: 0, daysUntil: 30 }, { ok: true, completedToday: 5, dailyGoal: 5, dueTodayTasks: 0 });
-assert.ok(overQueue[0].text.startsWith('Over pace —'), 'Expected "Over pace —", got: ' + overQueue[0].text);
+assert.strictEqual(overQueue[0].text.startsWith('Over pace —'), true, 'Expected "Over pace —", got: ' + overQueue[0].text);
+
+// Test 3e: Pass-through isolation ([PASS-THROUGH] tag & FINORA_EXCLUDE_TXN_IDS) + disposable_income cap!
+const ptProps = Object.assign({}, baseProps, { FINORA_MONTHLY_CAP: '', FINORA_UNPAID_COMMITMENTS: '0', FINORA_EXCLUDE_TXN_IDS: 'PT-OUT-1,PT-IN-1' });
+const ptCtx = createBridgeContext(ptProps, {
+  FINORA_ID: makeWorkbook({
+    'Config': [['Key', 'Value'], ['PFIS_HIDE_INCOME', 'FALSE']],
+    'Monthly Summary': [['Month', 'Income', 'Expenses'], ['2026-12', 100000, 40000]],
+    'Transaction Log': (() => {
+      const h = new Array(41).fill('');
+      h[0] = 'Transaction ID'; h[1] = 'DateTime'; h[2] = 'Amount'; h[6] = 'Category';
+      h[7] = 'User Notes'; h[8] = 'Type'; h[14] = 'Needs Review'; h[19] = 'Review Status';
+      h[26] = 'Validation Flag'; h[35] = 'Is Investment'; h[39] = 'Budget Month';
+      const mk = (id, amt, cat, type, note = '', isInv = false) => {
+        const r = new Array(41).fill('');
+        r[0] = id; r[1] = '2026-12-10 12:00:00'; r[2] = amt; r[6] = cat; r[7] = note;
+        r[8] = type; r[14] = false; r[19] = 'Approved'; r[26] = 'VALID'; r[35] = isInv; r[39] = '2026-12';
+        return r;
+      };
+      return [
+        h,
+        mk('INC-1', 100000, 'Income', 'income'),
+        mk('INV-1', -20000, 'Investment & savings', 'investment', '', true),
+        mk('EMI-1', -15000, 'Debt Service', 'expense'),
+        mk('EXP-1', -25000, 'Housing & utilities', 'expense'),
+        // Paid on behalf of family via FINORA_EXCLUDE_TXN_IDS
+        mk('PT-OUT-1', -150000, 'Shopping', 'expense', 'phone for family'),
+        mk('PT-IN-1', 130000, 'Debt Service', 'transfer', 'repayment'),
+        // Tagged [PASS-THROUGH] in User Notes
+        mk('PT-TAG-1', -5000, 'Shopping', 'expense', '[PASS-THROUGH] booked tickets')
+      ];
+    })()
+  }),
+  FAMILY_ID: buildTestWorkbooks().FAMILY_ID,
+  YUTORI_ID: buildTestWorkbooks().YUTORI_ID
+});
+const ptf = ptCtx.readFinora_(ptCtx.PropertiesService.getScriptProperties(), 'Asia/Kolkata', fixedNow);
+assert.strictEqual(ptf.capSource, 'disposable_income', 'Should derive disposable income when FINORA_MONTHLY_CAP is blank');
+assert.strictEqual(ptf.budgetCap, 65000, '100k income - 20k SIP - 15k EMI = 65k disposable pool');
+assert.strictEqual(ptf.spent, 25000, 'Pass-through rows must NOT inflate personal spending!');
+assert.strictEqual(ptf.passThroughOpen, 25000, '(150k + 5k) - 130k = 25k pass-through still open');
+assert.strictEqual(ptf.safeToSpend, 40000, '65k pool - 25k personal = 40k left');
 
 // Test 4: Privacy flags (PFIS_HIDE_INCOME + HIDE_PERSONAL_DATA) redact server-side!
 const ctxPriv = createBridgeContext(baseProps, buildTestWorkbooks({ hideIncome: true, hidePersonal: true }));
