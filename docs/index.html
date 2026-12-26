@@ -7169,6 +7169,21 @@ select option {
   margin-right: 7px;
   background: #f5c86b;
 }
+/* Subtle top gradient scrim on scrolled inner pages so content never collides visually with the fixed logo */
+:root:not([data-route='today']) header.top {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 6, 18, 0.88) 0%,
+    rgba(2, 6, 18, 0.45) 68%,
+    transparent 100%
+  ) !important;
+}
+:root:not([data-route='today']) #app main {
+  padding-top: calc(var(--bar) + 18px) !important;
+}
+.living-listener.is-visual {
+  padding-top: 24px !important;
+}
 /* Keep Living Tree of Life visible & glowing in sapphire stardust on Journal */
 :root[data-route='journal'] body {
   background: #020612 !important;
