@@ -1019,9 +1019,15 @@ function readGrowingAppConfig_(ss) {
 
 function summarizeImmunisations_(rows, todayIso, tz, hidePersonal) {
   const items = [];
-  rows.forEach(function (r, idx) {
+  for (let idx = 0; idx < rows.length; idx++) {
+    const r = rows[idx];
+    const doneColTxt = String(r['Done'] || '').trim();
     const name = String(r['Vaccine Name'] || r.Vaccine || '').trim();
-    if (!name) return;
+    // Stop cleanly before the bottom "HYBRID VACCINATION ROADMAP" summary table!
+    if (/hybrid vaccination roadmap|golden rule:|age milestone/i.test(doneColTxt) || /^🗺/.test(doneColTxt)) {
+      break;
+    }
+    if (!name) continue;
     const rawStatus = String(r['🔒 Status'] || r.Status || '').trim();
     const stLower = rawStatus.toLowerCase();
     const optedLower = String(r['Opted Channel'] || '').trim().toLowerCase();
@@ -1038,7 +1044,7 @@ function summarizeImmunisations_(rows, todayIso, tz, hidePersonal) {
         stLower === 'optional' || /inactive|not applicable/i.test(stLower) ||
         optedLower === 'skipped / n/a' || optedLower === 'skipped'
       ) {
-        return;
+        continue;
       }
     }
 
@@ -1068,7 +1074,7 @@ function summarizeImmunisations_(rows, todayIso, tz, hidePersonal) {
       offsetSort: offsetSort,
       sortKey: dueIso || ('9999-99-99-' + String(idx).padStart(4, '0'))
     });
-  });
+  }
 
   const doneItems = items.filter(function (x) { return x.done; });
   const pending = items.filter(function (x) { return !x.done; }).sort(function (a, b) {
@@ -1180,7 +1186,12 @@ function readYutori_(props, tz, now) {
   const excludeTests = cfg.EXCLUDE_TEST_RECORDS === undefined ? true : isTrue_(cfg.EXCLUDE_TEST_RECORDS);
   const intention = String(cfg.DAILY_INTENTION || 'Make room for life.').trim();
 
-  const todayWeekday = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(todayIso + 'T00:00:00Z').getUTCDay()];
+  // ISO weekday (1=Mon .. 7=Sun) matching YUTORI Activity_Config `applicable_days` format ("1,2,3,4,5,6,7")!
+  const jsDay = new Date(todayIso + 'T00:00:00Z').getUTCDay();
+  const isoDayNum = String(jsDay === 0 ? 7 : jsDay);
+  const todayWeekday = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][jsDay];
+  const nowMinute = Number(formatDate_(now, effectiveTz, 'H')) * 60 + Number(formatDate_(now, effectiveTz, 'm') || 0);
+
   const actRows = fetchHeaderRows_(ss, 'Activity_Config', 1, 2);
   const enabledActivities = [];
   actRows.forEach(function (r) {
@@ -1189,12 +1200,18 @@ function readYutori_(props, tz, now) {
     if (r.enabled !== '' && !isTrue_(r.enabled)) return;
     if (r.feature_flag && !isTrue_(cfg[String(r.feature_flag).trim()])) return;
     const daysRaw = String(r.applicable_days || '').trim().toUpperCase();
-    const appliesToday = !daysRaw || daysRaw === 'ALL' || daysRaw === 'DAILY' || daysRaw.indexOf(todayWeekday) !== -1;
+    const tokens = daysRaw ? daysRaw.split(/[\s,|]+/).filter(Boolean) : [];
+    const appliesToday = !tokens.length || daysRaw === 'ALL' || daysRaw === 'DAILY' ||
+      tokens.indexOf(isoDayNum) !== -1 || tokens.indexOf(todayWeekday) !== -1;
+    const schedStart = parseInt(r.schedule_start_minute, 10);
+    const schedEnd = parseInt(r.schedule_end_minute, 10);
     enabledActivities.push({
       id: id,
       name: shortActivityName_(r.activity_name || id),
       unit: String(r.target_unit || ''),
-      appliesToday: appliesToday
+      appliesToday: appliesToday,
+      schedStart: Number.isFinite(schedStart) ? schedStart : null,
+      schedEnd: Number.isFinite(schedEnd) ? schedEnd : null
     });
   });
   const enabledSet = {};
@@ -1232,6 +1249,11 @@ function readYutori_(props, tz, now) {
     if (!actId) return;
 
     const evType = String(r.event_type || '').trim().toUpperCase();
+    // Ignore non-habit events (e.g. HOUSEHOLD_EXPENSE like LPG refills!)
+    if (evType && evType.indexOf('ACTIVITY_') !== 0 && evType.indexOf('HEALTH_') !== 0 && !enabledSet[actId]) {
+      return;
+    }
+    if (Object.keys(enabledSet).length && !enabledSet[actId]) return;
     if (evType === 'ACTIVITY_MISSED') {
       if (day === todayIso) missedToday++;
       return;
@@ -1302,10 +1324,30 @@ function readYutori_(props, tz, now) {
     }
   });
 
-  // Identify exact remaining (unlogged) habits applicable TODAY so widget tells you WHAT to do tonight!
+  // Today's Health_Daily_Metrics quick telemetry (sleep & water)
+  let sleepToday = null;
+  let waterToday = null;
+  hdmRows.forEach(function (r) {
+    if (toIsoDate_(r.local_date, effectiveTz) !== todayIso) return;
+    if (r.sleep_hours !== '' && r.sleep_hours != null && Number.isFinite(Number(r.sleep_hours))) sleepToday = Number(r.sleep_hours);
+    if (r.water_litres !== '' && r.water_litres != null && Number.isFinite(Number(r.water_litres))) waterToday = Number(r.water_litres);
+  });
+
+  // Sort remaining habits by TIME RELEVANCE so at 11 PM it suggests "Night Reset" / "Daily reflection", not "Morning Reset"!
   const todayDoneMap = windowDone[todayIso] || {};
-  const remainingActivities = (dailyApplicable.length ? dailyApplicable : enabledActivities)
-    .filter(function (a) { return !todayDoneMap[a.id]; })
+  const remainingPool = (dailyApplicable.length ? dailyApplicable : enabledActivities)
+    .filter(function (a) { return !todayDoneMap[a.id]; });
+  const scoreAct = function (a) {
+    if (a.schedStart !== null && a.schedEnd !== null) {
+      if (nowMinute >= a.schedStart && nowMinute <= a.schedEnd) return 0; // Right in window now!
+      if (a.schedStart > nowMinute) return 100 + (a.schedStart - nowMinute); // Coming up later today
+      return 1000 + (nowMinute - a.schedEnd); // Already passed window (e.g. Morning Reset at 11 PM)
+    }
+    return 500; // Unscheduled anytime habits (Reading, Reflection)
+  };
+  const remainingActivities = remainingPool
+    .slice()
+    .sort(function (a, b) { return scoreAct(a) - scoreAct(b); })
     .map(function (a) { return a.name; })
     .slice(0, 4);
 
@@ -1315,6 +1357,8 @@ function readYutori_(props, tz, now) {
     dailyGoal: dailyGoal,
     missedToday: missedToday,
     remainingActivities: remainingActivities,
+    sleepToday: sleepToday,
+    waterToday: waterToday,
     openTasks: openTasks,
     dueTodayTasks: dueTodayTasks,
     dueTaskTitles: dueTaskTitles,
@@ -1652,6 +1696,7 @@ function formatDate_(date, tz, pattern) {
   const iso = new Date(date.getTime() + 5.5 * 3600000).toISOString();
   if (pattern === 'yyyy-MM-dd') return iso.slice(0, 10);
   if (pattern === 'H') return String(parseInt(iso.slice(11, 13), 10));
+  if (pattern === 'm') return String(parseInt(iso.slice(14, 16), 10));
   if (pattern === 'MMMM') {
     const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     return months[parseInt(iso.slice(5, 7), 10) - 1] || '';
@@ -1705,10 +1750,15 @@ function wordEllipsis_(str, maxLen) {
 function shortActivityName_(raw) {
   const s = String(raw || '').trim();
   if (!s) return 'Habit';
-  const clean = s.replace(/_/g, ' ').replace(/\b(log|daily|intake|duration|check)\b/gi, '').replace(/\s+/g, ' ').trim();
-  return clean.split(' ').map(function (w) {
+  const clean = s
+    .replace(/_/g, ' ')
+    .replace(/\b(log|daily|intake|duration|check|measurement|delivery|discipline)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const formatted = clean.split(' ').map(function (w) {
     return w ? (w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()) : '';
-  }).join(' ').slice(0, 16) || s.slice(0, 16);
+  }).join(' ');
+  return wordEllipsis_(formatted || s, 16);
 }
 
 function formatShortDate_(iso, tz) {

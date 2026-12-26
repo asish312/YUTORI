@@ -3,7 +3,7 @@
 // icon-color: deep-green; icon-glyph: dot-circle;
 
 /**
- * Orbit v3.3 — Obsidian Black Decision Tools for iOS (Scriptable)
+ * Orbit v4.0 — Final OLED Obsidian Black Decision Tools for iOS (Scriptable)
  *
  * True OLED pitch-black smoked glass (#000000) with razor-thin 1px hairlines
  * and surgically crisp data-encoded glows (zero muddy washes, zero noise):
@@ -21,7 +21,7 @@
  *   brief-text:private  Masked action-first text summary
  */
 
-const SCHEMA_VERSION = '3.4';
+const SCHEMA_VERSION = '4.0';
 const CACHE_FILENAME = 'orbit-v2-cache.json';
 const WIDGET_TIMEOUT_SEC = 10;
 const APP_TIMEOUT_SEC = 30;
@@ -700,11 +700,16 @@ function renderFamilyCanvas(W, H, g, theme) {
     });
   }
 
-  for (let i = 0; i < 10; i++) {
-    const sx = W * (0.14 + pseudoRand(i * 19 + 3) * 0.76);
-    const sy = H * (0.12 + pseudoRand(i * 31 + 7) * 0.66);
-    drawCircle(dc, sx, sy, 3.2, hex(i % 3 === 0 ? PALETTE.gold : theme.particle, 0.10));
-    drawCircle(dc, sx, sy, 1.4, hex(i % 3 === 0 ? PALETTE.gold : theme.particle, 0.30));
+  // Seeded whisper-quiet memory fireflies + 2 diffraction sparkle stars (drift gently each hour!)
+  const hourDrift = new Date().getHours() * 0.37;
+  const moteCount = Math.min(11, Math.max(4, Number(g.memoryCount || 5)));
+  for (let i = 0; i < moteCount; i++) {
+    const sx = W * (0.14 + pseudoRand(i * 19 + 3 + hourDrift) * 0.76);
+    const sy = H * (0.12 + pseudoRand(i * 31 + 7 + hourDrift) * 0.66);
+    const alpha = 0.14 + pseudoRand(i + 5) * 0.22;
+    drawCircle(dc, sx, sy, 3.6, hex(i % 3 === 0 ? PALETTE.gold : theme.particle, alpha * 0.34));
+    if (i < 2) drawSparkleStar(dc, sx, sy, 4.2, hex(i === 0 ? PALETTE.gold : theme.particle, alpha * 1.45));
+    else drawCircle(dc, sx, sy, 1.35 + pseudoRand(i + 5) * 0.9, hex(i % 3 === 0 ? PALETTE.gold : theme.particle, alpha));
   }
 
   // Discrete proportional segmented dose bar (never misleads when total > 14!)
@@ -835,16 +840,26 @@ function renderYutoriCanvas(W, H, theme, now, done, goal, skipped) {
     drawAuroraRibbon(dc, W, H, '#34F5C5', '#6CE0FF', 0.14, -0.02);
   }
 
-  // Subtle tucked crescent moon in lower-right clear zone (NEVER overlaps habit text!)
+  // Subtle drifting twilight particles + real astronomical crescent moon in clear lower-right zone
+  const hrSeed = now.getHours() * 0.43;
+  for (let i = 0; i < 7; i++) {
+    const px = W * (0.12 + pseudoRand(i * 23 + 11 + hrSeed) * 0.76);
+    const py = H * (0.12 + pseudoRand(i * 17 + 5 + hrSeed) * 0.66);
+    const pa = 0.12 + pseudoRand(i + 3) * 0.20;
+    drawCircle(dc, px, py, 3.2, hex(i % 2 === 0 ? theme.accent : '#FFF6DC', pa * 0.32));
+    if (i === 0) drawSparkleStar(dc, px, py, 3.8, hex('#FFF8E4', pa * 1.4));
+    else drawCircle(dc, px, py, 1.2 + pseudoRand(i) * 0.9, hex(i % 2 === 0 ? theme.accent : '#FFF6DC', pa));
+  }
+
   const mx = W * 0.855;
   const my = H * 0.695;
   const mr = Math.min(W, H) * 0.048;
-  drawGlow(dc, mx, my, mr * 2.6, theme.orb, 0.16);
-  drawCircle(dc, mx, my, mr, hex(theme.orb, 0.68));
+  drawGlow(dc, mx, my, mr * 2.8, theme.orb, 0.18);
+  drawCircle(dc, mx, my, mr, hex(theme.orb, 0.72));
   if (theme.mode === 'night' || theme.mode === 'dusk') {
     const phase = getMoonPhase(now);
     if (Math.abs(phase - 0.5) > 0.08) {
-      drawCircle(dc, mx + Math.sin(phase * Math.PI * 2) * mr * 1.4, my, mr * 0.96, hex(theme.stops[0], 0.94));
+      drawCircle(dc, mx + Math.sin(phase * Math.PI * 2) * mr * 1.4, my, mr * 0.96, hex(theme.stops[0], 0.95));
     }
   }
 
@@ -894,6 +909,16 @@ function buildNextUpMedium(w, snap, state, isPrivate) {
   const dc = makeCanvas(680, 316);
   fillRichGradient(dc, 680, 316, stops);
   drawGlow(dc, 590, 44, 210, domAura, 0.14);
+  // Subtle solar orbit arc + time-positioned glowing beacon dot + 5 whisper stardust motes
+  strokeRing(dc, 640, 290, 170, hex('#FFFFFF', 0.045), 1.0);
+  const orbAng = Math.PI + ((new Date().getHours() / 24) * Math.PI * 0.65);
+  drawGlow(dc, 640 + Math.cos(orbAng) * 170, 290 + Math.sin(orbAng) * 170, 10, domAura, 0.36);
+  drawCircle(dc, 640 + Math.cos(orbAng) * 170, 290 + Math.sin(orbAng) * 170, 2.2, hex(domAura, 0.92));
+  for (let i = 0; i < 6; i++) {
+    const sx = 40 + pseudoRand(i * 41 + new Date().getHours()) * 600;
+    const sy = 20 + pseudoRand(i * 19 + 7) * 260;
+    drawCircle(dc, sx, sy, 1.2, hex('#FFFFFF', 0.14));
+  }
   drawGlassSheen(dc, 680);
   strokeBorder(dc, 680, 316, 1.2, 0.10);
   w.backgroundImage = dc.getImage();
@@ -1159,6 +1184,16 @@ function drawAuroraRibbon(dc, W, H, colA, colB, alpha, yShift) {
   p.addCurve(new Point(W + 10, base + H * 0.06), new Point(W * 0.72, base + H * 0.05), new Point(W * 0.88, base - H * 0.14));
   dc.addPath(p); dc.setStrokeColor(hex(colA, alpha * 0.55)); dc.setLineWidth(H * 0.20); dc.strokePath();
   dc.addPath(p); dc.setStrokeColor(hex(colB, alpha * 0.45)); dc.setLineWidth(H * 0.08); dc.strokePath();
+}
+
+function drawSparkleStar(dc, cx, cy, size, color) {
+  dc.setStrokeColor(color);
+  dc.setLineWidth(1.1);
+  const p = new Path();
+  p.move(new Point(cx - size, cy)); p.addLine(new Point(cx + size, cy));
+  p.move(new Point(cx, cy - size)); p.addLine(new Point(cx, cy + size));
+  dc.addPath(p); dc.strokePath();
+  drawCircle(dc, cx, cy, size * 0.25, color);
 }
 
 function strokeRing(dc, cx, cy, r, color, width) { const p = new Path(); p.addRoundedRect(new Rect(cx - r, cy - r, r * 2, r * 2), r, r); dc.addPath(p); dc.setStrokeColor(color); dc.setLineWidth(width || 1); dc.strokePath(); }
