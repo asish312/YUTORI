@@ -4435,11 +4435,14 @@ select option {
   transform: translateY(-6px);
 }
 .sanctuary-hero h1.is-ai-typed {
-  font-size: clamp(1.32rem, 2.55vw, 2.15rem) !important;
-  line-height: 1.32;
+  font-size: clamp(1.26rem, 2.35vw, 1.95rem) !important;
+  line-height: 1.42;
   font-weight: 400;
-  color: #edf4ff !important;
-  -webkit-text-fill-color: #edf4ff;
+  color: #f3f7ff !important;
+  -webkit-text-fill-color: #f3f7ff;
+  text-shadow:
+    0 2px 18px rgba(2, 6, 18, 0.96),
+    0 4px 36px rgba(2, 6, 18, 0.88) !important;
 }
 .sanctuary-hero h1.is-typing::after {
   content: '';

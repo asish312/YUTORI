@@ -895,12 +895,13 @@ export function livingContinuum(
       const cancel = () => window.clearTimeout(activeTimer);
       lifetime.signal.addEventListener('abort', cancel, { once: true });
 
-      /** @param {string} ch */
+      /** Slow, calm meditative cadence so every word is effortlessly readable.
+       * @param {string} ch */
       const charDelay = (ch) => {
-        if (/[.!?]/.test(ch)) return 310;
-        if (/[,;—–·:]/.test(ch)) return 165;
-        if (ch === ' ') return 48 + Math.random() * 26;
-        return 17 + Math.random() * 22;
+        if (/[.!?]/.test(ch)) return 540;
+        if (/[,;—–·:]/.test(ch)) return 290;
+        if (ch === ' ') return 110 + Math.random() * 35;
+        return 52 + Math.random() * 30;
       };
 
       const startRewrite = () => {
@@ -910,10 +911,10 @@ export function livingContinuum(
         let backLen = initialMotto.length;
         const stepBackspace = () => {
           if (!headline.isConnected || lifetime.signal.aborted) return;
-          backLen = Math.max(0, backLen - (backLen > 8 ? 2 : 1));
+          backLen = Math.max(0, backLen - 1);
           headline.textContent = initialMotto.slice(0, backLen);
           if (backLen > 0) {
-            activeTimer = window.setTimeout(stepBackspace, 18 + Math.random() * 14);
+            activeTimer = window.setTimeout(stepBackspace, 30 + Math.random() * 14);
             return;
           }
           headline.classList.add('is-ai-typed');
@@ -928,15 +929,15 @@ export function livingContinuum(
             } else {
               activeTimer = window.setTimeout(() => {
                 if (headline.isConnected) headline.classList.remove('is-typing');
-              }, 1100);
+              }, 1400);
             }
           };
-          activeTimer = window.setTimeout(stepType, 240);
+          activeTimer = window.setTimeout(stepType, 420);
         };
         stepBackspace();
       };
 
-      activeTimer = window.setTimeout(startRewrite, 2100);
+      activeTimer = window.setTimeout(startRewrite, 2600);
     } else if (aiLine) {
       headline.textContent = aiLine;
       headline.setAttribute('aria-label', aiLine);

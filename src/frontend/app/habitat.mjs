@@ -109,30 +109,26 @@ function limb(c, x0, y0, cx, cy, x1, y1, w0, w1, fill) {
   c.fill();
 }
 
-/** Draw a natural layered sakura blossom cluster with subtle moonlight shading.
+/** Stippled pinpoint starlight canopy (matches motion.dev cosmic dots — zero cartoon pink circles).
  * @param {Brush} c @param {number} bx @param {number} by @param {number} spread @param {number} seed */
 function blossomCluster(c, bx, by, spread, seed) {
-  const moonDist = Math.hypot(bx - 670, by - 225);
-  const lit = Math.max(0, Math.min(1, 1 - (moonDist - 90) / 360));
-  const darkPalette = ['#3e1c34c8', '#522241c4', '#6b2c50bc'];
-  const midPalette = ['#8c3c62bd', '#b05478ba', '#ca6d8fb4'];
-  const lightPalette = ['#e69ab2a8', '#f5c2cca4', '#ffe0dca0'];
-  const count = 34;
+  const moonDist = Math.hypot(bx - 520, by - 165);
+  const lit = Math.max(0, Math.min(1, 1 - moonDist / 260));
+  const count = 96;
   for (let k = 0; k < count; k++) {
     const s = seed * 131 + k * 37;
     const angle = random(s) * tau;
-    const dist = spread * Math.pow(random(s + 13), 0.62);
+    const dist = spread * Math.pow(random(s + 13), 0.58);
     const px = bx + Math.cos(angle) * dist;
-    const py = by + Math.sin(angle) * dist * 0.62;
-    const upper = py < by + spread * 0.08;
-    const right = px > bx - spread * 0.1;
-    const useLit = upper && right && random(s + 29) < 0.35 + lit * 0.55;
-    const useMid = !useLit && (upper || random(s + 41) < 0.48 + lit * 0.25);
-    const pal = useLit ? lightPalette : useMid ? midPalette : darkPalette;
-    c.fillStyle = pal[k % pal.length];
-    const sz = 1.6 + random(s + 53) * 3.1;
+    const py = by + Math.sin(angle) * dist * 0.64;
+    const gold = random(s + 29) < 0.34 + lit * 0.42;
+    const alpha = (0.14 + lit * 0.58) * (0.4 + random(s + 41) * 0.6);
+    c.fillStyle = gold
+      ? 'rgba(255, 228, 168, ' + alpha.toFixed(2) + ')'
+      : 'rgba(136, 214, 255, ' + (alpha * 0.85).toFixed(2) + ')';
+    const sz = 0.55 + random(s + 53) * 0.9;
     c.beginPath();
-    c.ellipse(px, py, sz, sz * (0.52 + random(s + 67) * 0.36), random(s + 79) * tau, 0, tau);
+    c.arc(px, py, sz, 0, tau);
     c.fill();
   }
 }
@@ -274,12 +270,12 @@ function blossomTree() {
   c.closePath();
   c.fill();
 
-  // Ancient gnarled sakura trunk with flared root buttresses & textured bark.
+  // Nocturnal silhouette trunk blending organically into deep sapphire stardust
   const barkGrad = c.createLinearGradient(492, 185, 578, 316);
-  barkGrad.addColorStop(0, '#2a1829');
-  barkGrad.addColorStop(0.55, '#120d1b');
-  barkGrad.addColorStop(0.88, '#231424');
-  barkGrad.addColorStop(1, '#4b2a37');
+  barkGrad.addColorStop(0, '#0c162e');
+  barkGrad.addColorStop(0.55, '#070e20');
+  barkGrad.addColorStop(0.88, '#101d3b');
+  barkGrad.addColorStop(1, '#1d2f52');
   limb(c, 540, 316, 560, 266, 514, 214, 54, 28, barkGrad);
   limb(c, 516, 224, 502, 198, 526, 174, 30, 17, barkGrad);
 
@@ -292,10 +288,10 @@ function blossomTree() {
     [538, 312, 536, 318, 524, 325, 8, 1.8]
   ];
   for (const [x0, y0, cx, cy, x1, y1, w0, w1] of roots)
-    limb(c, x0, y0, cx, cy, x1, y1, w0, w1, '#140e1d');
+    limb(c, x0, y0, cx, cy, x1, y1, w0, w1, '#070e20');
 
-  // Subtle bark fissures catching warm rim light on the moon-facing side.
-  c.strokeStyle = 'rgba(182,120,126,0.34)';
+  // Subtle silver-gold moonlight fissures along the nocturnal bark
+  c.strokeStyle = 'rgba(182, 216, 255, 0.22)';
   for (let i = 0; i < 16; i++) {
     const off = (random(i + 81) - 0.35) * 26;
     c.lineWidth = 0.6 + random(i + 12) * 0.9;
@@ -319,28 +315,28 @@ function blossomTree() {
     const mx = originX + (tx - originX) * 0.48 + (random(i * 19 + 5) - 0.5) * 28;
     const my = originY + (ty - originY) * 0.6 + 18;
     // Primary curved bough.
-    limb(c, originX, originY, mx, my, tx, ty, 17 - (i % 3) * 2.5, 4.5, '#191020');
+    limb(c, originX, originY, mx, my, tx, ty, 17 - (i % 3) * 2.5, 4.5, '#091228');
     // Subtle moonlit bark rim along the right-facing branch contour.
-    c.strokeStyle = 'rgba(196,132,136,0.28)';
-    c.lineWidth = 0.9;
+    c.strokeStyle = 'rgba(180, 218, 255, 0.22)';
+    c.lineWidth = 0.85;
     c.beginPath();
     c.moveTo(originX + 4, originY);
     c.quadraticCurveTo(mx + 4, my - 2, tx + 1, ty);
     c.stroke();
 
-    // Secondary twisting limbs & weeping cherry twigs.
+    // Secondary twisting limbs & fine nocturnal twigs.
     for (let j = 0; j < 7; j++) {
       const n = i * 31 + j;
       const sx = tx + (random(n * 17) - 0.5) * 86;
       const sy = ty + (random(n * 29) - 0.48) * 58;
       const cx = (tx + sx) * 0.5 + (random(n * 11) - 0.5) * 22;
       const cy = Math.min(ty, sy) - 10 + random(n * 13) * 18;
-      limb(c, tx, ty + 4, cx, cy, sx, sy, 3.8, 1.0, '#1f1325');
+      limb(c, tx, ty + 4, cx, cy, sx, sy, 3.8, 1.0, '#0c1732');
       // Fine tertiary twigs.
       for (let m = 0; m < 2; m++) {
         const fx = sx + (random(n * 43 + m * 7) - 0.5) * 34;
         const fy = sy + (random(n * 53 + m * 11) - 0.35) * 28;
-        c.strokeStyle = '#241528';
+        c.strokeStyle = '#101f42';
         c.lineWidth = 0.85;
         c.beginPath();
         c.moveTo(sx, sy);
