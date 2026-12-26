@@ -4314,12 +4314,12 @@ select option {
 }
 /* Motion-style SVG pathLength=1 + continuous pathOffset loop (pure CSS, 0 dependencies) */
 .sanctuary-breath-loop {
-  width: min(210px, 52vw);
+  width: min(146px, 38vw);
   height: auto;
   overflow: visible;
-  margin: -4px auto 2px;
+  margin: -8px auto -2px;
   pointer-events: none;
-  opacity: 0.88;
+  opacity: 0.92;
 }
 .breath-track {
   fill: none;

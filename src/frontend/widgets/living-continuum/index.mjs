@@ -185,9 +185,9 @@ function mountProceduralField(
          float baseAlpha;
          float ptSize;
 
-         if (frac < 0.66) {
+         if (frac < 0.64) {
            // Outer 3D Fibonacci Sphere Lattice (motion.dev-style sculpted pinpoint shell)
-           float n = floor(total * 0.66);
+           float n = floor(total * 0.64);
            float t = (id + 0.5) / max(1.0, n);
            float y = 1.0 - 2.0 * t;
            float r = sqrt(max(0.0, 1.0 - y * y));
@@ -195,47 +195,51 @@ function mountProceduralField(
            vec3 local = vec3(cos(theta) * r, y, sin(theta) * r);
            pos3 = R * local;
            float ndl = dot(normalize(pos3), lightDir);
-           float rim = pow(clamp(1.0 - abs(pos3.z), 0.0, 1.0), 1.6);
-           float lit = smoothstep(-0.32, 0.92, ndl);
-           baseCol = mix(vec3(0.45, 0.25, 0.10), vec3(1.0, 0.92, 0.70), lit);
-           baseCol = mix(baseCol, vec3(1.0, 0.97, 0.86), rim * lit * 0.55);
-           baseAlpha = (0.06 + 0.78 * lit) * (0.58 + 0.42 * rim);
-           ptSize = (0.95 + 0.65 * lit) * uPixel;
+           float rim = pow(clamp(1.0 - abs(pos3.z), 0.0, 1.0), 1.45);
+           float lit = smoothstep(-0.38, 0.9, ndl);
+           baseCol = mix(vec3(0.55, 0.34, 0.14), vec3(1.0, 0.94, 0.74), lit);
+           baseCol = mix(baseCol, vec3(1.0, 0.98, 0.90), rim * lit * 0.6);
+           baseAlpha = (0.14 + 0.82 * lit) * (0.64 + 0.36 * rim);
+           ptSize = (1.05 + 0.75 * lit) * uPixel;
          } else if (frac < 0.92) {
-           // Dense Inner 3D Bioluminescent Lotus Cluster rotating inside the sphere
-           float k = id - floor(total * 0.66);
-           float n = max(1.0, floor(total * 0.26));
-           float u = k / n;
-           float ang = k * GOLDEN;
-           float petalWave = 0.52 + 0.48 * cos(6.0 * atan(sin(ang), cos(ang)));
-           float rad = (0.14 + 0.56 * sqrt(u) * (0.65 + 0.35 * petalWave));
-           float depth = (hash(id * 3.17) - 0.5) * 0.28;
-           vec3 local = vec3(cos(ang) * rad, sin(ang) * rad * 0.88, depth);
+           // Crisp Sculpted Inner 3D Lotus (particles tightly traced along 8 sacred petal edges + core)
+           float k = id - floor(total * 0.64);
+           float n = max(1.0, floor(total * 0.28));
+           float pIdx = mod(k, 8.0);
+           float u = floor(k / 8.0) / max(1.0, floor(n / 8.0));
+           float petalAng = (pIdx / 8.0) * TAU;
+           // Trace luminous double-sided lotus petal outline + inner spine stippling
+           float edge = (mod(floor(k / 16.0), 2.0) < 0.5) ? 1.0 : -1.0;
+           float spread = sin(u * 3.14159265) * 0.20 * edge + (hash(id * 2.1) - 0.5) * 0.04;
+           float rad = 0.08 + u * 0.66;
+           float a = petalAng + spread;
+           float depth = sin(u * 3.14159265) * 0.16 * (pIdx < 4.0 ? 1.0 : -1.0) + (hash(id * 3.7) - 0.5) * 0.04;
+           vec3 local = vec3(cos(a) * rad, sin(a) * rad, depth);
            pos3 = R * local;
-           float ndl = dot(normalize(pos3 + vec3(0.0, 0.0, 0.4)), lightDir);
-           float lit = 0.45 + 0.55 * smoothstep(-0.5, 0.9, ndl);
-           float cyanMix = smoothstep(0.28, 0.72, rad);
-           baseCol = mix(vec3(1.0, 0.86, 0.50), vec3(0.46, 0.84, 1.0), cyanMix * 0.45);
-           baseAlpha = (0.34 + 0.56 * lit) * (0.72 + 0.28 * hash(id * 5.1));
-           ptSize = (1.1 + 0.85 * hash(id * 2.9)) * uPixel;
+           float ndl = dot(normalize(pos3 + vec3(0.0, 0.0, 0.35)), lightDir);
+           float lit = 0.52 + 0.48 * smoothstep(-0.4, 0.9, ndl);
+           float tip = smoothstep(0.22, 0.74, rad);
+           baseCol = mix(vec3(1.0, 0.90, 0.56), vec3(0.54, 0.88, 1.0), tip * 0.48);
+           baseAlpha = (0.48 + 0.48 * lit) * (0.78 + 0.22 * tip);
+           ptSize = (1.2 + 0.95 * tip) * uPixel;
          } else {
            // Sparse outer mist halo drifting gently beyond the sphere limb
            float u = hash(id * 1.93);
            float v = hash(id * 4.71);
            float theta = u * TAU;
            float phi = acos(2.0 * v - 1.0);
-           float rad = 1.04 + hash(id * 7.3) * 0.26;
+           float rad = 1.04 + hash(id * 7.3) * 0.28;
            vec3 local = vec3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta)) * rad;
            pos3 = rotY(spin * 0.4) * local;
-           baseCol = mix(vec3(0.95, 0.72, 0.38), vec3(0.60, 0.84, 1.0), hash(id * 9.1));
-           baseAlpha = 0.14 + 0.24 * hash(id * 6.7);
-           ptSize = (0.85 + 0.75 * hash(id * 8.3)) * uPixel;
+           baseCol = mix(vec3(0.96, 0.76, 0.42), vec3(0.62, 0.86, 1.0), hash(id * 9.1));
+           baseAlpha = 0.18 + 0.28 * hash(id * 6.7);
+           ptSize = (0.9 + 0.8 * hash(id * 8.3)) * uPixel;
          }
 
-         float radiusScreen = min(0.58, 0.46 + uHydration * 0.03);
+         float radiusScreen = min(0.68, 0.56 + uHydration * 0.03);
          float persp = 1.0 / (1.0 - pos3.z * 0.22);
          vec2 p = vec2(pos3.x * radiusScreen * persp / max(0.5, uAspect), pos3.y * radiusScreen * persp);
-         p += vec2(0.0, -0.06 + uScroll * 0.16);
+         p += vec2(0.0, -0.05 + uScroll * 0.16);
 
          gl_Position = vec4(p, 0.0, 1.0);
          float twinkle = 0.84 + 0.16 * sin(uTime * (0.9 + hash(id * 4.3) * 1.4) + id);
