@@ -65,5 +65,46 @@ export function journeyPage(snapshot, navigate, capture, ask) {
     track.append(card);
   }
   page.append(track);
+
+  // Collapsible deterministic Workbook Status drawer (lets owner see live Sheet state cleanly)
+  const statusFold = el('details', '', 'panel daily-detail sheet-status');
+  statusFold.append(
+    el(
+      'summary',
+      'Workbook · ' +
+        (snapshot.mode === 'live' ? 'Live Sheet' : 'Demo') +
+        ' · ' +
+        (snapshot.writesEnabled ? 'Writes ON' : 'Read-only')
+    )
+  );
+  const pills = el('div', '', 'status-pills');
+  const checks = [
+    [
+      'Source',
+      snapshot.mode === 'live' ? 'Google Sheet' : 'Demo session',
+      snapshot.mode === 'live'
+    ],
+    ['Writes', snapshot.writesEnabled ? 'Active' : 'Locked', snapshot.writesEnabled],
+    ['Gemini AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
+    ['Activities', snapshot.activities.length + ' configured', snapshot.activities.length > 0],
+    [
+      'Health Bridge',
+      snapshot.healthArc ? 'Synced' : 'No entry today',
+      Boolean(snapshot.healthArc)
+    ],
+    [
+      'Digital Discipline',
+      snapshot.digitalSummary ? 'Synced' : 'Idle',
+      Boolean(snapshot.digitalSummary)
+    ],
+    ['Personal Guide', snapshot.guide?.goal ? 'Active' : 'Not set', Boolean(snapshot.guide?.goal)]
+  ];
+  for (const [k, v, ok] of checks) {
+    const chip = el('div', '', 'status-chip' + (ok ? ' is-ok' : ''));
+    chip.append(el('small', String(k)), el('strong', String(v)));
+    pills.append(chip);
+  }
+  statusFold.append(pills);
+  page.append(statusFold);
   return page;
 }

@@ -334,6 +334,65 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
   page.addEventListener('pointermove', bindGlow, { passive: true });
   page.addEventListener('pointerdown', bindGlow, { passive: true });
 
+  /** Radial Oura-inspired Dimension Harmony Ring — shows today's honest balance at a glance. */
+  function harmonyRing() {
+    const groups = new Map();
+    for (const a of snapshot.activities) {
+      const key = a.dimension.trim() || 'General';
+      const entry = groups.get(key) || { total: 0, lit: 0 };
+      entry.total++;
+      if (a.count > 0 || a.value !== null) entry.lit++;
+      groups.set(key, entry);
+    }
+    const list = Array.from(groups.entries()).slice(0, 5);
+    if (!list.length) return null;
+    const ns = 'http://www.w3.org/2000/svg';
+    const wrap = el('section', '', 'panel harmony-panel');
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 180 180');
+    svg.setAttribute('class', 'harmony-svg');
+    svg.setAttribute('aria-label', 'Dimension harmony rings');
+    const colors = ['#f5c86b', '#67d1ff', '#4be3b5', '#c29bff', '#ff9f7f'];
+    const legend = el('div', '', 'harmony-legend');
+    list.forEach(([dim, info], i) => {
+      const r = 74 - i * 12;
+      const circ = 2 * Math.PI * r;
+      const ratio = info.total ? info.lit / info.total : 0;
+      const bg = document.createElementNS(ns, 'circle');
+      bg.setAttribute('cx', '90');
+      bg.setAttribute('cy', '90');
+      bg.setAttribute('r', String(r));
+      bg.setAttribute('stroke', 'rgba(255,255,255,0.08)');
+      bg.setAttribute('stroke-width', '7');
+      bg.setAttribute('fill', 'none');
+      svg.append(bg);
+
+      const arc = document.createElementNS(ns, 'circle');
+      arc.setAttribute('cx', '90');
+      arc.setAttribute('cy', '90');
+      arc.setAttribute('r', String(r));
+      arc.setAttribute('stroke', colors[i % colors.length]);
+      arc.setAttribute('stroke-width', '7');
+      arc.setAttribute('stroke-linecap', 'round');
+      arc.setAttribute('fill', 'none');
+      arc.setAttribute('stroke-dasharray', String(circ));
+      arc.setAttribute('stroke-dashoffset', String(circ * (1 - Math.max(0.04, ratio))));
+      arc.setAttribute('transform', 'rotate(-90 90 90)');
+      svg.append(arc);
+
+      const item = el('div', '', 'harmony-item');
+      const swatch = el('i');
+      swatch.style.background = colors[i % colors.length];
+      item.append(swatch, el('span', dim), el('strong', info.lit + '/' + info.total));
+      legend.append(item);
+    });
+    const body = el('div', '', 'harmony-body');
+    body.append(svg, legend);
+    wrap.append(el('span', 'BALANCE · TODAY', 'eyebrow'), body);
+    return wrap;
+  }
+  const harmony = harmonyRing();
+  if (harmony) page.append(harmony);
   page.append(controls, guideHint, result);
   let generation = 0;
   async function load() {
@@ -361,16 +420,16 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
           )
         );
         if (data.reflections.length) {
-          const panel = el('section', '', 'panel');
+          const panel = el('details', '', 'panel daily-detail');
           panel.append(
-            el('h2', 'Life signals'),
+            el('summary', 'Life signals · ' + data.reflections.length),
             el('small', '7 days ending ' + data.points[data.points.length - 1].date)
           );
           for (const reflection of data.reflections) panel.append(el('p', reflection));
           result.append(panel);
         }
         if (activities.length > 1) {
-          const panel = el('section', '', 'panel'),
+          const panel = el('details', '', 'panel daily-detail'),
             compareBar = el('div', '', 'rhythm-pills'),
             answer = el('p', '', 'sub');
           compareBar.setAttribute('role', 'radiogroup');
@@ -444,7 +503,7 @@ export function rhythmPage(snapshot, client, enabled, openDay, plan, selected, r
             compareBar.append(cb);
           }
           panel.append(
-            el('h2', 'On the same days'),
+            el('summary', 'Compare with another activity'),
             el('p', 'Tap one activity to compare:', 'sub'),
             compareBar,
             answer

@@ -202,6 +202,28 @@ export function settingsPage(snapshot, prefs, change, reconcile, gemini, selecte
       'notice'
     )
   );
+  const sheetInfo = el('details', '', 'daily-detail sheet-status');
+  sheetInfo.append(
+    el('summary', 'Workbook diagnostics · ' + snapshot.activities.length + ' activities')
+  );
+  const pills = el('div', '', 'status-pills');
+  for (const [k, v, ok] of [
+    ['Writes', snapshot.writesEnabled ? 'Active' : 'Disabled / Dry-run', snapshot.writesEnabled],
+    ['Tasks', snapshot.tasksEnabled ? 'Enabled' : 'Off', snapshot.tasksEnabled],
+    ['Gemini AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
+    [
+      'Health Metrics',
+      snapshot.healthArc ? 'Data present' : 'No entry today',
+      Boolean(snapshot.healthArc)
+    ],
+    ['Events Today', String(snapshot.events.length), snapshot.events.length > 0]
+  ]) {
+    const chip = el('div', '', 'status-chip' + (ok ? ' is-ok' : ''));
+    chip.append(el('small', String(k)), el('strong', String(v)));
+    pills.append(chip);
+  }
+  sheetInfo.append(pills);
+  data.append(sheetInfo);
   const review = button('Gemini draft inbox', gemini);
   data.append(
     review,

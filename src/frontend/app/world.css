@@ -4760,6 +4760,82 @@ select option {
   background: radial-gradient(ellipse 64% 58% at 50% 42%, rgba(4, 12, 30, 0.28), transparent 72%);
 }
 
+/* Oura-inspired Radial Balance Mandala on Patterns */
+.harmony-panel {
+  margin-bottom: 18px;
+}
+.harmony-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-top: 10px;
+}
+.harmony-svg {
+  width: 148px;
+  height: 148px;
+  flex: none;
+}
+.harmony-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 18px;
+  flex: 1;
+}
+.harmony-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #e4edff;
+}
+.harmony-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+}
+.harmony-item strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+/* Collapsible Workbook Status Pills (Journey & Settings) */
+.sheet-status {
+  max-width: 820px;
+  margin: 18px auto 0;
+}
+.status-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.status-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.status-chip.is-ok {
+  border-color: rgba(75, 227, 181, 0.32);
+  background: rgba(75, 227, 181, 0.06);
+}
+.status-chip small {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(202, 222, 255, 0.7);
+}
+.status-chip strong {
+  font-size: 13px;
+  color: #f6f9ff;
+}
+
 /* Weightless top chrome — zero solid bar cutting off the living stardust sky */
 :root[data-route] header.top {
   background: transparent !important;
