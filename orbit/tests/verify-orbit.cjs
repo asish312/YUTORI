@@ -119,14 +119,21 @@ function buildTestWorkbooks(opts = {}) {
       header[2] = 'Amount';
       header[6] = 'Category';
       header[8] = 'Type';
+      header[13] = 'Is Internal Transfer';
       header[14] = 'Needs Review';
       header[19] = 'Review Status';
       header[26] = 'Validation Flag';
+      header[35] = 'Is Investment';
+      header[36] = 'Is Card Payment';
       header[39] = 'Budget Month';
-      const mk = (id, dt, amt, cat, type, needsRev, revStatus, flag, budM) => {
+      const mk = (id, dt, amt, cat, type, needsRev, revStatus, flag, budM, extra = {}) => {
         const r = new Array(41).fill('');
         r[0] = id; r[1] = dt; r[2] = amt; r[6] = cat; r[8] = type;
-        r[14] = needsRev; r[19] = revStatus; r[26] = flag; r[39] = budM;
+        r[13] = Boolean(extra.intTrans);
+        r[14] = needsRev; r[19] = revStatus; r[26] = flag;
+        r[35] = Boolean(extra.isInv);
+        r[36] = Boolean(extra.isCardPay);
+        r[39] = budM;
         return r;
       };
       return [
@@ -135,14 +142,21 @@ function buildTestWorkbooks(opts = {}) {
         mk('T2', '2026-12-02 12:00:00', -18000, 'Housing & utilities', 'expense', false, 'Approved', 'VALID', '2026-12'),
         mk('T3', '2026-12-08 19:00:00', -9500, 'Food & dining', 'expense', true, 'Pending', 'NEEDS_REVIEW', '2026-12'),
         mk('T4', '2026-12-10 14:00:00', -4200, 'Shopping', 'expense', false, 'Approved', 'VALID', '2026-12'),
-        // Card payment & transfer & rejected duplicate MUST NOT be counted in expenses
+        // Card payment, transfer, investment & rejected duplicate MUST NOT be counted in expenses
         mk('T5', '2026-12-11 09:00:00', -25000, 'Credit Card', 'card_payment', false, 'Approved', 'VALID', '2026-12'),
         mk('T6', '2026-12-12 09:00:00', -10000, 'Transfer', 'transfer', false, 'Approved', 'VALID', '2026-12'),
         mk('T7', '2026-12-12 10:00:00', -9500, 'Food & dining', 'expense', false, 'Rejected - Duplicate', 'DUPLICATE_REJECTED', '2026-12'),
         // Refund reduces spend
         mk('T8', '2026-12-15 16:00:00', 1200, 'Shopping', 'refund', false, 'Approved', 'VALID', '2026-12'),
-        // Cross-month Budget Month shifted transaction MUST be included in 2026-12!
-        mk('T9', '2026-11-30 21:00:00', -500, 'Food & dining', 'expense', true, 'Pending', 'SOURCE_CONFLICT', '2026-12')
+        // Cross-month Budget Month shifted transaction (VALID) MUST be included in 2026-12!
+        mk('T9', '2026-11-30 21:00:00', -500, 'Food & dining', 'expense', true, 'Pending', 'NEEDS_REVIEW', '2026-12'),
+        // Canonical FINORA MobileDataService exclusions MUST NOT inflate spend!
+        mk('T10', '2026-12-16 10:00:00', -85000, 'Shopping', 'expense', false, 'Approved', 'PROVISIONAL', '2026-12'),
+        mk('T11', '2026-12-17 10:00:00', -90000, 'Shopping', 'expense', false, 'Approved', 'DUPLICATE_CANDIDATE', '2026-12'),
+        mk('T12', '2026-12-18 10:00:00', -75000, 'Shopping', 'expense', false, 'Approved', 'VALID', '2026-12', { intTrans: true }),
+        mk('T13', '2026-12-19 10:00:00', -50000, 'Shopping', 'expense', false, 'Approved', 'VALID', '2026-12', { isInv: true }),
+        mk('T14', '2026-12-20 10:00:00', -40000, 'Shopping', 'expense', false, 'Approved', 'VALID', '2026-12', { isCardPay: true }),
+        mk('T15', '2026-12-21 10:00:00', -30000, 'Shopping', 'void', false, 'Approved', 'VALID', '2026-12')
       ];
     })()
   };
@@ -301,7 +315,7 @@ assert.strictEqual(f.ok, true);
 // (excludes card_payment 25000, transfer 10000, rejected duplicate 9500!)
 assert.strictEqual(f.spent, 31000, 'FINORA spent must exclude transfers, card settlements, duplicates & apply refunds/budget-month shifts');
 assert.strictEqual(f.safeToSpend, 60000 - 31000 - 5000); // 24000
-assert.strictEqual(f.pendingReviewCount, 2); // T3 + T9 (excludes T7 rejected!)
+assert.strictEqual(f.pendingReviewCount, 3); // T3 + T9 + T11 (DUPLICATE_CANDIDATE)
 assert.strictEqual(f.topCategory.name, 'Housing');
 assert.strictEqual(f.burnSeries.length, 31);
 assert.ok(f.burnSeries[0] >= f.burnSeries[f.dayOfMonth - 1], 'FINORA burn-down curve MUST slope downward as money is spent!');

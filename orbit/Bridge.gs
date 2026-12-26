@@ -488,7 +488,7 @@ function readFinora_(props, tz, now) {
     paceState: paceState,
     moodLabel: moodLabel,
     pendingReviewCount: txInfo.pendingReviewCount,
-    unreviewedIncludedInSpent: true,
+    unreviewedIncludedInSpent: false,
     topCategory: hideIncome ? null : topCategory,
     burnSeries: burnSeries,
     idealSeries: idealSeries,
@@ -559,7 +559,16 @@ function readFinoraMonthlySummary_(ss, period, tz) {
 
 function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
   const sheet = ss.getSheetByName('Transaction Log');
-  const empty = { hasRows: false, mtdConsumption: 0, dailySpend: {}, pendingReviewCount: 0, topCategory: null, mtdCount: 0 };
+  const empty = {
+    hasRows: false,
+    mtdConsumption: 0,
+    dailySpend: {},
+    pendingReviewCount: 0,
+    topCategory: null,
+    mtdCount: 0,
+    catBreakdown: {},
+    excludedReasons: {}
+  };
   if (!sheet || sheet.getLastRow() < 2) return empty;
 
   const values = sheet.getDataRange().getValues();
@@ -567,16 +576,24 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
   const idx = buildHeaderIndex_(headers);
   const n = headers.length;
   const cDate = findCol_(idx, ['datetime', 'date time', 'timestamp', 'date'], 1, n);
-  const cAmt = findCol_(idx, ['amount', 'signed amount'], 2, n);
-  const cType = findCol_(idx, ['type', 'txn type', 'transaction type'], 8, n);
+  const cAmt = findCol_(idx, ['amount', 'txn amount', 'signed amount'], 2, n);
+  const cMerch = findCol_(idx, ['merchant', 'raw merchant'], 5, n);
   const cCat = findCol_(idx, ['category'], 6, n);
+  const cNotes = findCol_(idx, ['user notes', 'notes', 'purpose'], 7, n);
+  const cType = findCol_(idx, ['type', 'txn type', 'transaction type'], 8, n);
+  const cIntTrans = findCol_(idx, ['is internal transfer', 'internal transfer'], 13, n);
   const cNeeds = findCol_(idx, ['needs review'], 14, n);
   const cRev = findCol_(idx, ['review status'], 19, n);
   const cFlag = findCol_(idx, ['validation flag'], 26, n);
+  const cMerchClean = findCol_(idx, ['merchant cleaned', 'cleaned merchant'], 34, n);
+  const cIsInv = findCol_(idx, ['is investment', 'investment'], 35, n);
+  const cIsCardPay = findCol_(idx, ['is card payment', 'card payment'], 36, n);
   const cBudM = findCol_(idx, ['budget month'], 39, n);
 
   const dailySpend = {};
   const catSums = {};
+  const excludedReasons = {};
+  const bump = function (k) { excludedReasons[k] = (excludedReasons[k] || 0) + 1; };
   let mtdConsumption = 0;
   let pendingReviewCount = 0;
   let mtdCount = 0;
@@ -585,14 +602,21 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
     const row = values[r];
     if (!row || row.every(function (v) { return v === '' || v === null; })) continue;
 
+    const txnType = cType !== -1 ? String(row[cType] || '').trim().toLowerCase() : '';
     const revStatus = cRev !== -1 ? String(row[cRev] || '').trim().toUpperCase() : '';
     const flag = cFlag !== -1 ? String(row[cFlag] || '').trim().toUpperCase() : '';
-    if (revStatus.indexOf('REJECTED') !== -1 || flag === 'DUPLICATE_REJECTED' || flag === 'REJECTED') {
-      continue;
-    }
 
+    // Mirror FINORA MobileDataService.gs exact isExcluded rules!
+    const isExcluded = txnType === 'void' || txnType === 'ignored' ||
+      revStatus.indexOf('REJECTED') === 0 ||
+      flag === 'DUPLICATE' || flag === 'DUPLICATE_REJECTED' ||
+      flag === 'DUPLICATE_CANDIDATE' || flag === 'PROVISIONAL' ||
+      flag === 'SOURCE_CONFLICT' || flag === 'REJECTED';
+
+    // Count actionable pending items (including conflict/duplicate candidates)
     const needsRev = cNeeds !== -1 && isTrue_(row[cNeeds]);
-    if (needsRev || revStatus === 'PENDING' || flag === 'NEEDS_REVIEW' || flag === 'DUPLICATE_CANDIDATE' || flag === 'SOURCE_CONFLICT') {
+    const isHardRejected = revStatus.indexOf('REJECTED') === 0 || flag === 'DUPLICATE_REJECTED' || flag === 'REJECTED' || txnType === 'void' || txnType === 'ignored';
+    if (!isHardRejected && (needsRev || revStatus === 'PENDING' || flag === 'NEEDS_REVIEW' || flag === 'DUPLICATE_CANDIDATE' || flag === 'SOURCE_CONFLICT')) {
       pendingReviewCount++;
     }
 
@@ -601,24 +625,49 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
     const rowPeriod = rowBudPeriod || (rowDateIso ? rowDateIso.slice(0, 7) : '');
     if (rowPeriod !== period) continue;
 
-    const txnType = cType !== -1 ? String(row[cType] || '').trim().toLowerCase() : '';
-    if (txnType === 'card_payment' || txnType === 'transfer' || txnType === 'income' || txnType === 'investment') {
-      continue;
-    }
+    if (isExcluded) { bump('flag_' + (flag || revStatus || txnType || 'excluded')); continue; }
+
+    // Mirror FINORA MobileDataService.gs classifyTransaction_ flags & category checks!
+    const catRaw = cCat !== -1 ? String(row[cCat] || '').trim() : '';
+    const catKey = catRaw.toLowerCase();
+    const isCardPay = (cIsCardPay !== -1 && isTrue_(row[cIsCardPay])) || txnType === 'card_payment' || catKey === 'credit card payments';
+    if (isCardPay) { bump('card_settlement'); continue; }
+
+    const isInv = (cIsInv !== -1 && isTrue_(row[cIsInv])) || txnType === 'investment' || catKey === 'investment & savings';
+    if (isInv) { bump('investment'); continue; }
+
+    const merchTxt = String((cMerchClean !== -1 && row[cMerchClean]) || (cMerch !== -1 && row[cMerch]) || '');
+    const notesTxt = cNotes !== -1 ? String(row[cNotes] || '') : '';
+    const transferText = merchTxt + ' ' + notesTxt;
+    const hasNegatedTransfer = /\bnot\s+(?:an?\s+)?(?:self|internal|own[\s-]*account)\s*transfer\b/i.test(transferText);
+    const isSelfTransferText = !hasNegatedTransfer && /\b(self\s*transfer|internal\s*transfer|own\s*account\s*transfer)\b/i.test(transferText);
+    const isIntTrans = (cIntTrans !== -1 && isTrue_(row[cIntTrans])) ||
+      isSelfTransferText ||
+      catKey === 'transfers' || catKey === 'transfer' ||
+      (txnType === 'transfer' && (!catKey || catKey === 'uncategorized' || catKey === 'transfers' || catKey === 'transfer' || catKey === 'opening balance'));
+    if (isIntTrans) { bump('internal_transfer'); continue; }
+
+    if (txnType === 'income') { bump('income'); continue; }
 
     const amtRaw = cAmt !== -1 ? parseNum_(row[cAmt]) : 0;
     if (!amtRaw) continue;
 
-    // Expenses are outflows; refunds reduce consumption
+    // Expenses & refunds (matching MobileDataService.gs strictly!)
     let delta = 0;
-    if (txnType === 'refund') delta = -Math.abs(amtRaw);
-    else if (txnType === 'expense' || amtRaw < 0) delta = Math.abs(amtRaw);
-    else continue;
+    if (txnType === 'refund' || (txnType === 'expense' && amtRaw > 0)) delta = -Math.abs(amtRaw);
+    else if (txnType === 'transfer' && amtRaw > 0) { bump('other_inflow'); continue; }
+    else if (txnType === 'expense' || (txnType === 'transfer' && amtRaw < 0)) {
+      if (catKey === 'debt service') { bump('debt_service'); continue; }
+      delta = Math.abs(amtRaw);
+    } else {
+      bump('other_type_' + (txnType || 'blank'));
+      continue;
+    }
 
     mtdConsumption += delta;
     mtdCount++;
 
-    // Bucket into day-of-month (prior-month salary/budget shifts land on Day 1)
+    // Bucket into day-of-month (prior-month budget shifts land on Day 1)
     let dom = 1;
     if (rowDateIso && rowDateIso.slice(0, 7) === period) {
       dom = Math.max(1, Math.min(daysInMonth, Number(rowDateIso.slice(8, 10))));
@@ -627,9 +676,9 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
       dailySpend[dom] = (dailySpend[dom] || 0) + delta;
     }
 
-    const catRaw = cCat !== -1 ? String(row[cCat] || '').trim() : '';
     if (catRaw && delta !== 0) {
-      catSums[catRaw] = (catSums[catRaw] || 0) + delta;
+      const sCat = shortCategory_(catRaw);
+      catSums[sCat] = (catSums[sCat] || 0) + delta;
     }
   }
 
@@ -637,7 +686,7 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
   Object.keys(catSums).forEach(function (name) {
     const val = round2_(catSums[name]);
     if (val > 0 && (!topCategory || val > topCategory.amount)) {
-      topCategory = { name: shortCategory_(name), amount: val };
+      topCategory = { name: name, amount: val };
     }
   });
   if (topCategory && mtdConsumption > 0) {
@@ -650,8 +699,43 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz) {
     dailySpend: dailySpend,
     pendingReviewCount: pendingReviewCount,
     topCategory: topCategory,
-    mtdCount: mtdCount
+    mtdCount: mtdCount,
+    catBreakdown: catSums,
+    excludedReasons: excludedReasons
   };
+}
+
+/**
+ * Redacted editor diagnostic (no merchants, IDs, or personal text).
+ * Run `debugFinora` in Apps Script Editor to compare Transaction Log vs Monthly Summary.
+ */
+function debugFinora() {
+  const props = PropertiesService.getScriptProperties();
+  const tz = getTz_(props);
+  const now = new Date();
+  const todayIso = formatDate_(now, tz, 'yyyy-MM-dd');
+  const period = todayIso.slice(0, 7);
+  const parts = period.split('-');
+  const daysInMonth = new Date(Number(parts[0]), Number(parts[1]), 0).getDate() || 30;
+  const dayOfMonth = Number(todayIso.slice(8, 10));
+  const id = String(props.getProperty('FINORA_SHEET_ID') || props.getProperty('FINORA') || '').trim();
+  if (!id) { console.log('Missing FINORA_SHEET_ID'); return; }
+  const ss = SpreadsheetApp.openById(id);
+  const ms = readFinoraMonthlySummary_(ss, period, tz);
+  const tx = readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz);
+  const res = readFinora_(props, tz, now);
+  console.log(JSON.stringify({
+    period: period,
+    capSource: res.capSource,
+    budgetCap: res.budgetCap,
+    unpaidCommitted: res.unpaidCommitted,
+    monthlySummaryExpenses: ms ? (ms.budgetExpenses !== null ? ms.budgetExpenses : ms.expenses) : null,
+    txComputedConsumption: tx.mtdConsumption,
+    txCountIncluded: tx.mtdCount,
+    categoryTotals: tx.catBreakdown,
+    excludedReasons: tx.excludedReasons,
+    pendingReviewCount: tx.pendingReviewCount
+  }, null, 2));
 }
 
 function shortCategory_(name) {
