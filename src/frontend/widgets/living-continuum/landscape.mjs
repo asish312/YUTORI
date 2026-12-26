@@ -399,19 +399,23 @@ export function landscape(
     c.translate(-w * 0.5, -h * 0.55);
   }
 
-  const lotusX = w * 0.5 + cam.tiltX * 14;
-  const lotusY = h * (w < 600 ? 0.58 : 0.6) - depth * h * 0.14 + cam.tiltY * 8;
-  const lotusSize = Math.min(w * 0.28, h * 0.29, 230);
+  const lotusX = w * 0.5;
+  const lotusY = h * 0.53 - depth * h * 0.08;
+  const lotusSize = Math.min(w * 0.26, h * 0.26, 210);
   const ratio = Math.max(
     0.1,
     Math.min(1, signals.coverage.observed / Math.max(1, signals.coverage.total))
   );
 
-  drawStarfield(c, w, h, flow, cam, dust);
-  drawAuraRibbons(c, lotusX, lotusY, lotusSize, flow, ratio);
+  // When WebGL2 renders the 3D Fibonacci Particle Sphere + Lotus core, keep the 2D overlay
+  // crisp and unobstructed (fallback paints the full 2D starfield & lotus when WebGL2 is absent).
+  if (!hasWebGL) {
+    drawStarfield(c, w, h, flow, cam, dust);
+    drawAuraRibbons(c, lotusX, lotusY, lotusSize, flow, ratio);
+    drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
+  }
   drawRealDayArc(c, lotusX, lotusY, lotusSize * 1.48, healthArc);
-  drawLivingLotus(c, lotusX, lotusY, lotusSize, flow, signals, pulse);
-  drawFireflies(c, w, h, flow, dust);
+  drawFireflies(c, w, h, flow, dust * (hasWebGL ? 0.45 : 1));
 
   // Subtle bioluminescent energy ripples wherever user taps/touches the sanctuary
   for (let i = ripples.length - 1; i >= 0; i--) {

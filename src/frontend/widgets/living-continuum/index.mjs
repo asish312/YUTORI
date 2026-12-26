@@ -141,140 +141,114 @@ function mountProceduralField(
        uniform vec2 uPointer, uSun;
        out vec4 outCol;
        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
-       float noise(vec2 p){
-         vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-         return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
-                    mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
-       }
-       float fbm(vec2 p){
-         float v = 0.0, a = 0.5;
-         mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
-         for(int i=0;i<5;i++){ v += a * noise(p); p = m * p * 2.02 + 1.13; a *= 0.5; }
-         return v;
-       }
        void main(){
          vec2 uv = vUv * 2.0 - 1.0;
-         vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.05;
-         float t = uTime * 0.024;
+         vec2 s = vec2(uv.x * uAspect, uv.y);
 
-         // Automatic palette driven by BOTH local sky clock AND real recorded signals
-         vec3 nightAbyss = vec3(0.008, 0.018, 0.052);
-         vec3 nightCore  = vec3(0.028, 0.082, 0.215);
-         vec3 dawnAbyss  = vec3(0.032, 0.024, 0.072);
-         vec3 dawnCore   = vec3(0.245, 0.135, 0.235);
-         vec3 dayAbyss   = vec3(0.018, 0.055, 0.135);
-         vec3 dayCore    = vec3(0.072, 0.210, 0.395);
-         vec3 duskAbyss  = vec3(0.028, 0.020, 0.068);
-         vec3 duskCore   = vec3(0.215, 0.095, 0.215);
+         // Deep motion.dev-grade obsidian cosmic canvas with subtle time-of-day shift
+         vec3 abyss = mix(vec3(0.012, 0.016, 0.032), vec3(0.016, 0.032, 0.068), smoothstep(0.15, 0.85, uDaylight));
+         abyss = mix(abyss, vec3(0.028, 0.016, 0.044), max(uDawn, uDusk) * 0.72);
 
-         vec3 abyss = mix(nightAbyss, dayAbyss, smoothstep(0.15, 0.85, uDaylight));
-         abyss = mix(abyss, dawnAbyss, uDawn * 0.85);
-         abyss = mix(abyss, duskAbyss, uDusk * 0.85);
+         vec2 center = s - vec2(0.0, -0.06 + uScroll * 0.16);
+         float r = length(center);
+         // Quiet upper-left atmospheric sheen behind the lit limb of the 3D particle sphere
+         vec3 rimTint = mix(vec3(0.10, 0.14, 0.24), vec3(0.18, 0.14, 0.10), max(uDawn, uDusk));
+         vec3 col = abyss + rimTint * exp(-length(center - vec2(-0.22, 0.18)) * 2.4) * 0.38;
 
-         vec3 coreCol = mix(nightCore, dayCore, smoothstep(0.15, 0.85, uDaylight));
-         coreCol = mix(coreCol, dawnCore, uDawn * 0.88);
-         coreCol = mix(coreCol, duskCore, uDusk * 0.88);
+         // Soft golden-sapphire core glow responding to capture pulse
+         float pulseWave = exp(-pow((r - (1.0 - uPulse) * 1.4) * 6.0, 2.0)) * uPulse * 0.24;
+         col += mix(vec3(0.45, 0.78, 1.0), vec3(0.96, 0.78, 0.42), 0.65) * pulseWave;
 
-         // Accent glow shifts with both sky phase and real daily rhythm intensity
-         vec3 cyanGlow = mix(vec3(0.12, 0.56, 0.92), vec3(0.26, 0.72, 0.98), uDaylight * 0.65);
-         vec3 goldDust = mix(vec3(0.96, 0.76, 0.40), vec3(1.0, 0.68, 0.52), max(uDawn, uDusk) * 0.72);
-
-         vec2 center = s - vec2(0.0, -0.22 + uScroll * 0.22);
-         float coreR = length(center);
-         float upperR = length(s - vec2(0.0, 0.25));
-
-         vec3 col = mix(coreCol, abyss, smoothstep(0.0, 1.5, coreR));
-
-         // Domain-warped cosmic stardust nebula currents
-         float w1 = fbm(s * 1.35 + vec2(t * 0.75, -t * 0.42));
-         float w2 = fbm(s * 1.85 - vec2(t * 0.55, t * 0.35) + w1 * 1.15);
-         float wisps = pow(smoothstep(0.32, 0.88, w2), 1.65);
-         float goldRibbon = pow(smoothstep(0.46, 0.92, w1 * 0.6 + w2 * 0.5), 2.1);
-
-         col += cyanGlow * wisps * (0.20 + 0.14 * uHydration) * (1.0 - smoothstep(0.2, 1.8, upperR) * 0.45);
-         col += goldDust * goldRibbon * (0.16 + 0.14 * uNourish) * exp(-coreR * coreR * 0.62);
-
-         // Warm breathing bioluminescent heart behind the Living Lotus
-         float heart = exp(-coreR * coreR * 2.1);
-         float haloBloom = exp(-coreR * coreR * 0.72);
-         col += mix(cyanGlow, goldDust, 0.48) * heart * (0.32 + uSleep * 0.16);
-         col += coreCol * haloBloom * 0.65;
-
-         // Ripple shockwave on capture / lotus interaction
-         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.8) * 5.2, 2.0)) * uPulse * 0.30;
-         col += mix(cyanGlow, goldDust, 0.55) * pulseWave;
-
-         // Gentle screen-space anti-banding grain
-         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.014;
+         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.012;
          outCol = vec4(max(col + grain, 0.0), 1.0);
        }`
     );
     ptProg = program(
-      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll;
-       uniform vec2 uPointer;
+      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll, uTotal;
        out vec3 vCol;
        out float vAlpha;
        float hash(float n){ return fract(sin(n) * 43758.5453123); }
        const float GOLDEN = 2.3999632297;
        const float TAU = 6.2831853072;
+       mat3 rotY(float a){ float c=cos(a), s=sin(a); return mat3(c,0,s, 0,1,0, -s,0,c); }
+       mat3 rotX(float a){ float c=cos(a), s=sin(a); return mat3(1,0,0, 0,c,-s, 0,s,c); }
        void main(){
          float id = float(gl_VertexID);
-         float tier = mod(id, 3.0);
-         float u = fract(id * 0.0015625 + hash(id) * 0.01);
-         float breath = 1.0 + 0.045 * sin(uTime * 0.75);
-         vec2 origin = vec2(0.0, -0.20 + uScroll * 0.22);
-         vec2 local = vec2(0.0);
-         vec3 tint = vec3(0.45, 0.82, 1.0);
-         float sizeBase = 1.5;
-         float alphaBase = 0.35;
+         float total = max(1.0, uTotal);
+         float frac = id / total;
+         float spin = uTime * (0.08 + uMovement * 0.025);
+         mat3 R = rotX(0.32) * rotY(spin);
+         vec3 lightDir = normalize(vec3(-0.78, 0.62, 0.42));
 
-         if (tier < 0.5) {
-           // Layer 1: Golden-angle phyllotaxis seed spiral inside the Living Lotus heart
-           float idx = floor(id / 3.0);
-           float r = sqrt(max(idx, 1.0) / 220.0) * 0.42 * breath;
-           float ang = idx * GOLDEN + uTime * (0.045 + uMovement * 0.025);
-           local = vec2(cos(ang), sin(ang)) * r;
-           tint = mix(vec3(1.0, 0.86, 0.52), vec3(0.55, 0.88, 1.0), r * 1.9);
-           sizeBase = 1.85 + (1.0 - r * 1.6) * 1.25;
-           alphaBase = 0.28 + (1.0 - r * 1.4) * 0.42;
-         } else if (tier < 1.5) {
-           // Layer 2: 6-petal harmonic rose curve breathing around the sanctuary
-           float theta = u * TAU + uTime * 0.032;
-           float petal = 0.56 + 0.44 * cos(6.0 * theta - uTime * 0.14);
-           float r = (0.34 + 0.38 * petal + uHydration * 0.06) * breath;
-           local = vec2(cos(theta), sin(theta)) * r;
-           tint = mix(vec3(0.36, 0.78, 1.0), vec3(0.98, 0.82, 0.48), petal);
-           sizeBase = 1.45 + petal * 1.6;
-           alphaBase = 0.18 + petal * 0.42;
+         vec3 pos3;
+         vec3 baseCol;
+         float baseAlpha;
+         float ptSize;
+
+         if (frac < 0.66) {
+           // Outer 3D Fibonacci Sphere Lattice (motion.dev-style sculpted pinpoint shell)
+           float n = floor(total * 0.66);
+           float t = (id + 0.5) / max(1.0, n);
+           float y = 1.0 - 2.0 * t;
+           float r = sqrt(max(0.0, 1.0 - y * y));
+           float theta = id * GOLDEN;
+           vec3 local = vec3(cos(theta) * r, y, sin(theta) * r);
+           pos3 = R * local;
+           float ndl = dot(normalize(pos3), lightDir);
+           float rim = pow(clamp(1.0 - abs(pos3.z), 0.0, 1.0), 1.6);
+           float lit = smoothstep(-0.32, 0.92, ndl);
+           baseCol = mix(vec3(0.45, 0.25, 0.10), vec3(1.0, 0.92, 0.70), lit);
+           baseCol = mix(baseCol, vec3(1.0, 0.97, 0.86), rim * lit * 0.55);
+           baseAlpha = (0.06 + 0.78 * lit) * (0.58 + 0.42 * rim);
+           ptSize = (0.95 + 0.65 * lit) * uPixel;
+         } else if (frac < 0.92) {
+           // Dense Inner 3D Bioluminescent Lotus Cluster rotating inside the sphere
+           float k = id - floor(total * 0.66);
+           float n = max(1.0, floor(total * 0.26));
+           float u = k / n;
+           float ang = k * GOLDEN;
+           float petalWave = 0.52 + 0.48 * cos(6.0 * atan(sin(ang), cos(ang)));
+           float rad = (0.14 + 0.56 * sqrt(u) * (0.65 + 0.35 * petalWave));
+           float depth = (hash(id * 3.17) - 0.5) * 0.28;
+           vec3 local = vec3(cos(ang) * rad, sin(ang) * rad * 0.88, depth);
+           pos3 = R * local;
+           float ndl = dot(normalize(pos3 + vec3(0.0, 0.0, 0.4)), lightDir);
+           float lit = 0.45 + 0.55 * smoothstep(-0.5, 0.9, ndl);
+           float cyanMix = smoothstep(0.28, 0.72, rad);
+           baseCol = mix(vec3(1.0, 0.86, 0.50), vec3(0.46, 0.84, 1.0), cyanMix * 0.45);
+           baseAlpha = (0.34 + 0.56 * lit) * (0.72 + 0.28 * hash(id * 5.1));
+           ptSize = (1.1 + 0.85 * hash(id * 2.9)) * uPixel;
          } else {
-           // Layer 3: Serene orbital constellation stream sweeping outward in Fibonacci bands
-           float ring = 0.52 + floor(mod(id, 4.0)) * 0.19;
-           float theta = hash(id * 2.13) * TAU + uTime * (0.024 / ring) * (mod(id, 2.0) < 1.0 ? 1.0 : -1.0);
-           local = vec2(cos(theta) * ring * 1.18, sin(theta) * ring * 0.76) * breath;
-           tint = mix(vec3(0.66, 0.86, 1.0), vec3(0.96, 0.82, 0.56), hash(id * 7.7));
-           sizeBase = 1.1 + hash(id * 3.7) * 1.4;
-           alphaBase = 0.16 + hash(id * 5.1) * 0.28;
+           // Sparse outer mist halo drifting gently beyond the sphere limb
+           float u = hash(id * 1.93);
+           float v = hash(id * 4.71);
+           float theta = u * TAU;
+           float phi = acos(2.0 * v - 1.0);
+           float rad = 1.04 + hash(id * 7.3) * 0.26;
+           vec3 local = vec3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta)) * rad;
+           pos3 = rotY(spin * 0.4) * local;
+           baseCol = mix(vec3(0.95, 0.72, 0.38), vec3(0.60, 0.84, 1.0), hash(id * 9.1));
+           baseAlpha = 0.14 + 0.24 * hash(id * 6.7);
+           ptSize = (0.85 + 0.75 * hash(id * 8.3)) * uPixel;
          }
 
-         vec2 aspectPos = vec2(local.x / max(0.5, uAspect), local.y);
-         vec2 p = origin + aspectPos + uPointer * 0.035;
-         // Gentle magnetic swirl when cursor / finger passes near a stardust stream
-         vec2 d = p - uPointer;
-         float wake = exp(-dot(d, d) * 11.0);
-         p += vec2(-d.y, d.x) * wake * 0.05;
+         float radiusScreen = min(0.58, 0.46 + uHydration * 0.03);
+         float persp = 1.0 / (1.0 - pos3.z * 0.22);
+         vec2 p = vec2(pos3.x * radiusScreen * persp / max(0.5, uAspect), pos3.y * radiusScreen * persp);
+         p += vec2(0.0, -0.06 + uScroll * 0.16);
 
-         gl_Position = vec4(p.x, p.y, 0.0, 1.0);
-         float twinkle = 0.72 + 0.28 * sin(uTime * (0.9 + hash(id * 4.3) * 1.6) + id);
-         gl_PointSize = clamp((sizeBase + wake * 1.6) * uPixel, 1.0, 6.4 * uPixel);
-         vCol = tint;
-         vAlpha = alphaBase * twinkle * (1.0 - uDaylight * 0.22);
+         gl_Position = vec4(p, 0.0, 1.0);
+         float twinkle = 0.84 + 0.16 * sin(uTime * (0.9 + hash(id * 4.3) * 1.4) + id);
+         gl_PointSize = clamp(ptSize * persp, 1.0, 3.2 * uPixel);
+         vCol = baseCol;
+         vAlpha = baseAlpha * twinkle;
        }`,
       `in vec3 vCol; in float vAlpha; out vec4 outCol;
        void main(){
          vec2 q = gl_PointCoord * 2.0 - 1.0;
          float r2 = dot(q, q);
          if (r2 > 1.0) discard;
-         float a = vAlpha * pow(1.0 - r2, 2.2);
+         float a = vAlpha * smoothstep(1.0, 0.15, r2);
          outCol = vec4(vCol * a, a);
        }`
     );
@@ -422,6 +396,16 @@ function mountProceduralField(
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.useProgram(ptProg.p);
+      const count =
+        particles === 'off'
+          ? 0
+          : particles === 'soft'
+            ? width < 700
+              ? 1800
+              : 3200
+            : width < 700
+              ? 3600
+              : 8500;
       gl.uniform1f(ptProg.u.uTime, elapsed);
       gl.uniform1f(ptProg.u.uPixel, dpr);
       gl.uniform1f(ptProg.u.uAspect, width / Math.max(1, height));
@@ -429,17 +413,7 @@ function mountProceduralField(
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
       gl.uniform1f(ptProg.u.uScroll, scrollDepth);
-      gl.uniform2f(ptProg.u.uPointer, cam.pointerX, cam.pointerY);
-      const count =
-        particles === 'off'
-          ? 0
-          : particles === 'soft'
-            ? width < 700
-              ? 120
-              : 240
-            : width < 700
-              ? 280
-              : 640;
+      gl.uniform1f(ptProg.u.uTotal, Math.max(1, count));
       if (count > 0) gl.drawArrays(gl.POINTS, 0, count);
     } else if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, height);
