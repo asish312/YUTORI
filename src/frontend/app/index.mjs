@@ -160,29 +160,26 @@ export function mount(transport, launchView = async () => '') {
   settings.setAttribute('aria-label', 'Settings');
   settings.title = 'Settings';
   function menu(open = false) {
-    nav.hidden = !open;
-    sidebar.setAttribute('aria-expanded', String(open));
-    if (open) nav.querySelector('button')?.focus();
+    nav.hidden = false;
+    void open;
   }
   const sidebar = button(
-    '☰',
+    '',
     () => {
-      menu(nav.hidden);
+      navigate('settings');
     },
-    'nav-toggle'
+    'icon-action'
   );
+  sidebar.append(glyph('settings'));
+  sidebar.setAttribute('aria-label', 'Settings');
+  sidebar.title = 'Settings';
   document.addEventListener('pointerdown', (e) => {
     if (!(e.target instanceof Node)) return;
-    if (!nav.hidden && !nav.contains(e.target) && !sidebar.contains(e.target)) menu();
     const picker = main.querySelector('.view-picker');
     if (picker instanceof HTMLDetailsElement && !picker.contains(e.target)) picker.open = false;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !sheet.dialog.open) {
-      if (!nav.hidden) {
-        menu();
-        sidebar.focus();
-      }
       const picker = main.querySelector('.view-picker');
       if (picker instanceof HTMLDetailsElement && picker.open) {
         picker.open = false;
@@ -190,9 +187,8 @@ export function mount(transport, launchView = async () => '') {
       }
     }
   });
-  sidebar.setAttribute('aria-label', 'Open menu');
-  sidebar.setAttribute('aria-controls', 'primary-navigation');
   nav.id = 'primary-navigation';
+  nav.hidden = false;
   const worlds = el('button', '', 'icon-action');
   worlds.dataset.worlds = '';
   worlds.append(glyph('orbit'));
@@ -626,17 +622,13 @@ export function mount(transport, launchView = async () => '') {
       !s?.writesEnabled ||
       (!s.tasksEnabled && !(s.day <= s.today && s.activities.length));
     companion.hidden = !ready || !s?.ai || !s.writesEnabled || !prefs.companion;
-    // Keep ONE consistent compact navigation menu across every route (no jarring layout switches)
-    renderNav(nav, route, mutating, (id) => {
-      menu(false);
-      navigate(id);
-    });
-    menu(false);
-    refresh.classList.add('nav-link');
-    refresh.querySelector('span')?.remove();
-    refresh.append(el('span', 'Refresh'));
-    nav.append(refresh);
+    // Persistent 1-tap floating bottom dock across EVERY route (zero hamburger hunting)
+    renderNav(nav, route, mutating, navigate);
+    nav.hidden = false;
+    sidebar.setAttribute('aria-current', route === 'settings' ? 'page' : 'false');
+    sidebar.disabled = !ready;
     void settings;
+    void menu;
     reset.disabled = !ready;
     if (!s) {
       main.inert = false;

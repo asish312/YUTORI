@@ -7476,29 +7476,94 @@ select option {
   background: radial-gradient(ellipse 64% 58% at 50% 42%, rgba(4, 12, 30, 0.28), transparent 72%);
 }
 
-/* Consistent compact floating menu across ALL routes (zero layout jump on Life Desk/Patterns/Journal) */
+/* Persistent 1-tap floating frosted bottom pill dock across ALL routes */
 :root[data-route] .top .top-actions {
   gap: 6px !important;
 }
 :root[data-route] #primary-navigation {
+  display: inline-flex !important;
   position: fixed !important;
-  top: calc(var(--bar) + 8px) !important;
-  right: clamp(12px, 3vw, 28px) !important;
-  left: auto !important;
-  bottom: auto !important;
-  transform: none !important;
-  width: min(240px, 84vw) !important;
+  top: auto !important;
+  right: auto !important;
+  left: 50% !important;
+  bottom: max(14px, env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: calc(100vw - 20px) !important;
   height: auto !important;
-  flex-direction: column !important;
-  padding: 8px !important;
-  border-radius: 18px !important;
-  background: rgba(6, 12, 28, 0.92) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  backdrop-filter: blur(22px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
-  box-shadow: 0 22px 64px rgba(1, 4, 14, 0.68) !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 5px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(6, 14, 34, 0.78) !important;
+  border: 1px solid rgba(162, 214, 255, 0.2) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 40px rgba(1, 5, 16, 0.58) !important;
   z-index: 60 !important;
-  animation: yMenuIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: none !important;
+}
+:root[data-route] #primary-navigation[hidden] {
+  display: inline-flex !important;
+}
+:root[data-route] #primary-navigation .nav-link {
+  width: auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 9px 14px !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: rgba(218, 232, 255, 0.78) !important;
+  background: transparent !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+  transition:
+    background 0.22s ease,
+    color 0.22s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+:root[data-route] #primary-navigation .nav-link svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+:root[data-route] #primary-navigation .nav-link:is(:hover, :focus-visible) {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+:root[data-route] #primary-navigation .nav-link[aria-current='page'] {
+  color: #fff6dc !important;
+  background: rgba(245, 200, 107, 0.2) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(245, 200, 107, 0.48),
+    0 0 18px rgba(245, 200, 107, 0.16) !important;
+}
+:root[data-route] #app main {
+  padding-bottom: 92px !important;
+}
+:root[data-route='today'] .sanctuary[data-expanded='false'] .sanctuary-stage {
+  padding-bottom: 88px !important;
+}
+@media (max-width: 600px) {
+  :root[data-route] #primary-navigation .nav-link {
+    padding: 8px 10px !important;
+    gap: 0 !important;
+    min-width: 48px !important;
+    flex-direction: column !important;
+    font-size: 9.5px !important;
+  }
+  :root[data-route] #primary-navigation .nav-link svg {
+    width: 18px !important;
+    height: 18px !important;
+    margin-bottom: 2px !important;
+  }
 }
 /* Unify ALL inner pages (Journey, Life Desk, Patterns, Journal, Settings) onto the sapphire-obsidian stardust world */
 :root:not([data-route='today']) .canopy-art,
@@ -14555,29 +14620,26 @@ function mount(transport, launchView = async () => '') {
   settings.setAttribute('aria-label', 'Settings');
   settings.title = 'Settings';
   function menu(open = false) {
-    nav.hidden = !open;
-    sidebar.setAttribute('aria-expanded', String(open));
-    if (open) nav.querySelector('button')?.focus();
+    nav.hidden = false;
+    void open;
   }
   const sidebar = button(
-    '☰',
+    '',
     () => {
-      menu(nav.hidden);
+      navigate('settings');
     },
-    'nav-toggle'
+    'icon-action'
   );
+  sidebar.append(glyph('settings'));
+  sidebar.setAttribute('aria-label', 'Settings');
+  sidebar.title = 'Settings';
   document.addEventListener('pointerdown', (e) => {
     if (!(e.target instanceof Node)) return;
-    if (!nav.hidden && !nav.contains(e.target) && !sidebar.contains(e.target)) menu();
     const picker = main.querySelector('.view-picker');
     if (picker instanceof HTMLDetailsElement && !picker.contains(e.target)) picker.open = false;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !sheet.dialog.open) {
-      if (!nav.hidden) {
-        menu();
-        sidebar.focus();
-      }
       const picker = main.querySelector('.view-picker');
       if (picker instanceof HTMLDetailsElement && picker.open) {
         picker.open = false;
@@ -14585,9 +14647,8 @@ function mount(transport, launchView = async () => '') {
       }
     }
   });
-  sidebar.setAttribute('aria-label', 'Open menu');
-  sidebar.setAttribute('aria-controls', 'primary-navigation');
   nav.id = 'primary-navigation';
+  nav.hidden = false;
   const worlds = el('button', '', 'icon-action');
   worlds.dataset.worlds = '';
   worlds.append(glyph('orbit'));
@@ -15021,17 +15082,13 @@ function mount(transport, launchView = async () => '') {
       !s?.writesEnabled ||
       (!s.tasksEnabled && !(s.day <= s.today && s.activities.length));
     companion.hidden = !ready || !s?.ai || !s.writesEnabled || !prefs.companion;
-    // Keep ONE consistent compact navigation menu across every route (no jarring layout switches)
-    renderNav(nav, route, mutating, (id) => {
-      menu(false);
-      navigate(id);
-    });
-    menu(false);
-    refresh.classList.add('nav-link');
-    refresh.querySelector('span')?.remove();
-    refresh.append(el('span', 'Refresh'));
-    nav.append(refresh);
+    // Persistent 1-tap floating bottom dock across EVERY route (zero hamburger hunting)
+    renderNav(nav, route, mutating, navigate);
+    nav.hidden = false;
+    sidebar.setAttribute('aria-current', route === 'settings' ? 'page' : 'false');
+    sidebar.disabled = !ready;
     void settings;
+    void menu;
     reset.disabled = !ready;
     if (!s) {
       main.inert = false;
@@ -20503,8 +20560,9 @@ const destinations = [
 ];
 /** @param {HTMLElement} nav @param {string} active @param {boolean} busy @param {(id:string)=>void} navigate */
 function renderNav(nav, active, busy, navigate) {
+  const dockItems = destinations.filter((item) => item.id !== 'settings');
   nav.replaceChildren(
-    ...destinations.map((item) => {
+    ...dockItems.map((item) => {
       const b = button('', () => navigate(item.id), 'nav-link');
       b.append(glyph(item.icon), el('span', item.label));
       b.disabled = busy;
