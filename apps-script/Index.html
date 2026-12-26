@@ -18741,7 +18741,8 @@ function livingContinuum(
       if (
         !flowDrawer.hidden &&
         !flowDrawer.contains(e.target) &&
-        !e.target.closest('.sanctuary-handles')
+        !e.target.closest('.sanctuary-handles') &&
+        !e.target.closest('.sanctuary-pulse-ghost')
       ) {
         flowDrawer.hidden = true;
       }
@@ -18890,50 +18891,60 @@ function reflectLake(c, w, h, line, t, phase, light, ripples) {
     frame = brush.createImageData(W, H);
   }
   const tr = c.getTransform();
+  mirror.save();
+  mirror.clearRect(0, 0, W, H);
+  // Softly blur the captured sky/mountain source so ripples never tear sharp dark silhouettes into shards.
+  if ('filter' in mirror) mirror.filter = 'blur(4px)';
   mirror.drawImage(c.canvas, tr.e, tr.f, w * tr.a, line * tr.d, 0, 0, W, H);
+  mirror.restore();
   const sky = mirror.getImageData(0, 0, W, H).data;
   const pixels = frame.data;
   const night = phase === 'night',
     warm = phase === 'dusk' || phase === 'dawn';
-  const tint = night ? [3, 13, 32] : warm ? [20, 29, 53] : [6, 53, 68];
+  const tint = night ? [6, 18, 38] : warm ? [24, 34, 58] : [14, 58, 78];
   const wakes = ripples.filter((r) => t >= r.born && t - r.born < 2.3).slice(-4);
   const aspect = w / h;
   for (let j = 0, k = 0; j < H; j++) {
     const d = j / H,
-      perspective = 1 / (0.28 + d * 1.15);
-    const z = perspective * 26;
-    const amplitude = (0.008 + 0.022 * d) * Math.min(1, d * 18);
-    const fresnel = 0.72 - 0.5 * d;
-    const reach = 0.54 * d;
+      perspective = 1 / (0.34 + d * 1.25);
+    const z = perspective * 22;
+    const amplitude = (0.004 + 0.011 * d) * Math.min(1, d * 16);
+    const fresnel = (0.64 - 0.42 * d) * (0.9 + 0.1 * Math.sin(j * 0.15 + t * 0.5));
+    const reach = 0.52 * d;
     const y = line + lakeH * d;
     const rings = wakes.filter((r) => Math.abs(r.y - y) < 35);
     for (let i = 0; i < W; i++, k += 4) {
       const u = i / W,
-        x = (u - 0.5) * aspect * perspective * 14;
-      const a = swell(x * 0.48 + t * 0.18, z * 0.75 - t * 0.36);
-      const b = swell(x * 1.12 - t * 0.32, z * 1.65 + t * 0.52 + a * 0.32);
-      const fine = swell(x * 1.85 + t * 0.24, z * 3.1 - t * 0.72 + b * 0.28);
-      let slope = 0.48 * a + 0.34 * b + 0.18 * fine;
+        x = (u - 0.5) * aspect * perspective * 12;
+      const a = swell(x * 0.42 + t * 0.16, z * 0.72 - t * 0.34);
+      const b = swell(x * 0.96 - t * 0.28, z * 1.55 + t * 0.48 + a * 0.24);
+      const fine = swell(x * 1.65 + t * 0.22, z * 2.8 - t * 0.64 + b * 0.2);
+      let slope = 0.52 * a + 0.32 * b + 0.16 * fine;
       for (const r of rings) {
         const age = t - r.born;
         const dist = Math.sqrt((u * w - r.x) ** 2 + ((y - r.y) * 4.2) ** 2);
         const delta = dist - age * 48;
         if (Math.abs(delta) < 19)
-          slope += Math.cos(delta * 0.55) * (1 - Math.abs(delta) / 19) * (1 - age / 2.3) * 0.85;
+          slope += Math.cos(delta * 0.55) * (1 - Math.abs(delta) / 19) * (1 - age / 2.3) * 0.75;
       }
       const row = Math.max(0, Math.min(H - 1, Math.floor(H * (1 - reach - amplitude * slope))));
-      const col = Math.max(0, Math.min(W - 1, Math.floor(i + W * amplitude * 0.28 * (a + b))));
-      const p = 4 * (row * W + col);
-      const dx = (u * w - light) / ((0.065 + 0.16 * d) * h) + a * 0.22;
-      const shine = Math.max(0, 1 - dx * dx * 0.55) * (0.65 + 0.35 * Math.max(0, slope));
-      const flash = shine * shine * (night ? 105 : 130) * Math.min(1, d * 14) * (1 - 0.68 * d);
-      const glint = Math.max(0, slope - 0.25) ** 2 * 24;
+      const col = Math.max(0, Math.min(W - 1, Math.floor(i + W * amplitude * 0.22 * (a + b))));
+      const colL = Math.max(0, col - 2),
+        colR = Math.min(W - 1, col + 2);
+      const p = 4 * (row * W + col),
+        pL = 4 * (row * W + colL),
+        pR = 4 * (row * W + colR);
+      const sr = (sky[pL] + sky[p] * 2 + sky[pR]) * 0.25;
+      const sg = (sky[pL + 1] + sky[p + 1] * 2 + sky[pR + 1]) * 0.25;
+      const sb = (sky[pL + 2] + sky[p + 2] * 2 + sky[pR + 2]) * 0.25;
+      const dx = (u * w - light) / ((0.075 + 0.17 * d) * h) + a * 0.16;
+      const shine = Math.max(0, 1 - dx * dx * 0.52) * (0.72 + 0.28 * Math.max(0, slope));
+      const flash = shine * shine * (night ? 92 : 112) * Math.min(1, d * 12) * (1 - 0.65 * d);
+      const glint = Math.max(0, slope - 0.28) ** 2 * 18;
       const depthTint = 1 - fresnel;
-      pixels[k] = sky[p] * fresnel + tint[0] * depthTint + flash + glint;
-      pixels[k + 1] =
-        sky[p + 1] * fresnel + tint[1] * depthTint + flash * (warm ? 0.82 : 0.96) + glint;
-      pixels[k + 2] =
-        sky[p + 2] * fresnel + tint[2] * depthTint + flash * (warm ? 0.64 : 1) + glint;
+      pixels[k] = sr * fresnel + tint[0] * depthTint + flash + glint;
+      pixels[k + 1] = sg * fresnel + tint[1] * depthTint + flash * (warm ? 0.84 : 0.96) + glint;
+      pixels[k + 2] = sb * fresnel + tint[2] * depthTint + flash * (warm ? 0.66 : 1) + glint;
       pixels[k + 3] = 255;
     }
   }

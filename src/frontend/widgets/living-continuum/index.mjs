@@ -1397,7 +1397,8 @@ export function livingContinuum(
       if (
         !flowDrawer.hidden &&
         !flowDrawer.contains(e.target) &&
-        !e.target.closest('.sanctuary-handles')
+        !e.target.closest('.sanctuary-handles') &&
+        !e.target.closest('.sanctuary-pulse-ghost')
       ) {
         flowDrawer.hidden = true;
       }
