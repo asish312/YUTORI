@@ -4409,9 +4409,29 @@ select option {
   margin-right: 7px;
   background: #f5c86b;
 }
-/* Keep living listening Tree of Life glowing behind Journal */
-:root[data-route='journal'] .canopy-art {
-  opacity: 0.92 !important;
+/* Keep Living Tree of Life visible & glowing in sapphire stardust on Journal */
+:root[data-route='journal'] body {
+  background: #020612 !important;
+}
+:root[data-route='journal'] .backdrop {
+  opacity: 1 !important;
+  display: block !important;
+}
+:root[data-route='journal'] .backdrop .canopy-art {
+  opacity: 0.96 !important;
+  filter: brightness(0.95) saturate(1.08) !important;
+}
+:root[data-route='journal'] .backdrop::after {
+  background:
+    linear-gradient(90deg, rgba(2, 6, 18, 0.78) 0%, rgba(2, 6, 18, 0.36) 44%, transparent 68%),
+    linear-gradient(transparent 72%, rgba(2, 6, 18, 0.72));
+}
+.living-listener.is-visual button {
+  align-self: center !important;
+}
+/* Give extra bottom clearance on ALL pages so the floating pill dock never overlaps buttons */
+:root[data-route] #app main {
+  padding-bottom: 126px !important;
 }
 /* Crisp symmetrical alignment for Your focus, Daily observations, and Review sections */
 .review-stage > .panel.daily-detail,
@@ -4820,23 +4840,23 @@ select option {
   background: radial-gradient(ellipse 64% 58% at 50% 42%, rgba(4, 12, 30, 0.28), transparent 72%);
 }
 
-/* Dynamic Collapsible Section Tray on Today (zero stacked wall clutter) */
+/* Dynamic Collapsible Section Tray on Today (single clean row on desktop) */
 .review-tray {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   margin: 14px auto 20px;
-  max-width: 780px;
+  max-width: 920px;
 }
 .tray-pill {
-  padding: 9px 15px;
-  min-height: 38px;
+  padding: 7px 12px;
+  min-height: 34px;
   border-radius: 999px;
   background: rgba(10, 20, 46, 0.68);
   border: 1px solid rgba(152, 212, 255, 0.2);
   color: rgba(226, 238, 255, 0.88);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   backdrop-filter: blur(16px);
@@ -5127,13 +5147,14 @@ select option {
     margin-bottom: 2px !important;
   }
 }
-/* Unify ALL inner pages (Journey, Life Desk, Patterns, Journal, Settings) onto the sapphire-obsidian stardust world */
-:root:not([data-route='today']) .canopy-art,
+/* Unify non-Today/non-Journal inner pages onto the sapphire-obsidian stardust world */
+:root:not([data-route='today']):not([data-route='journal']) .canopy-art,
+:root:not([data-route='today']) .horizon-art,
 :root:not([data-route='today']) .lake-art {
   opacity: 0 !important;
   pointer-events: none !important;
 }
-:root:not([data-route='today']) body {
+:root:not([data-route='today']):not([data-route='journal']) body {
   background: radial-gradient(ellipse 90% 65% at 50% 85%, #0c234d 0%, #050d22 52%, #020612 100%)
     fixed !important;
 }
