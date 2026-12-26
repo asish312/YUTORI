@@ -90,6 +90,7 @@ function cinematicEntry(button, dialog, still, finish) {
     dialog.setAttribute('data-diving', '');
     for (const node of controls) node.inert = true;
     button.hidden = false;
+    button.title = 'Enter YUTORI now · Esc to skip · Tap any planet to switch';
     // Update smooth progress sweep every frame for the corner Enter pill.
     button.style.setProperty('--p', Math.min(1, age / 30).toFixed(4));
     updateLabel();
@@ -168,10 +169,19 @@ function cinematicEntry(button, dialog, still, finish) {
       p.y = y + (dy * cos(a) + dx * sin(a)) * tilt * (1 - k);
       p.r *= 1 - 0.992 * shrink;
       if (p.button) {
+        let overlapFade = 1;
+        for (let h = 0; h < Math.min(3, model.bodies.length); h++) {
+          const hero = model.bodies[h];
+          const dist = Math.hypot(p.x - hero.x, p.y - hero.y);
+          const clearDist = hero.r + p.r;
+          if (dist < clearDist) {
+            overlapFade = Math.min(overlapFade, 0.22 + 0.78 * ease(dist / Math.max(1, clearDist)));
+          }
+        }
         p.button.style.left = p.x + 'px';
         p.button.style.top = p.y + 'px';
         p.button.style.setProperty('--d', 2 * p.r + 'px');
-        p.button.style.opacity = String(1 - ease((raw - 0.72) / 0.28));
+        p.button.style.opacity = String((1 - ease((raw - 0.72) / 0.28)) * overlapFade);
       }
     }
     c.save();

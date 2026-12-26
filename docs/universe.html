@@ -144,7 +144,11 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
 #continue{min-height:42px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
 #continue:hover{color:#ffdfaa;text-shadow:0 0 10px #ffcd8399}
 dialog[data-diving]::backdrop{background:transparent}
-dialog[data-diving] :is(header,#fact,#worlds,#planets span,#moon){opacity:0!important;transition:opacity .58s ease}
+dialog[data-diving] :is(header,#fact,#worlds span,#planets span,#moon){opacity:0!important;transition:opacity .32s ease}
+dialog[data-diving] #worlds a:is(:hover,:focus-visible) span{opacity:1!important}
+dialog[data-diving] #worlds a:is(:hover,:focus-visible){filter:drop-shadow(0 0 10px rgba(255,220,164,.55))}
+dialog[data-diving] #continue::before{content:"Tap any planet to switch";position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;font:400 11px/1 system-ui;letter-spacing:.02em;color:rgba(226,232,240,.62);text-shadow:0 1px 4px #000;pointer-events:none}
+@media(max-width:640px){dialog[data-diving] #continue::before{display:none}}
 dialog[data-diving] footer{opacity:.78;transition:opacity .25s ease}
 dialog[data-diving] footer:hover,dialog[data-diving] footer:focus-within{opacity:1}
 @keyframes ytEnterGlow{0%,100%{opacity:.86;text-shadow:0 0 8px rgba(255,214,148,.22)}50%{opacity:1;text-shadow:0 0 16px rgba(255,214,148,.58)}}
@@ -2628,6 +2632,7 @@ function cinematicEntry(button, dialog, still, finish) {
     dialog.setAttribute('data-diving', '');
     for (const node of controls) node.inert = true;
     button.hidden = false;
+    button.title = 'Enter YUTORI now · Esc to skip · Tap any planet to switch';
     // Update smooth progress sweep every frame for the corner Enter pill.
     button.style.setProperty('--p', Math.min(1, age / 30).toFixed(4));
     updateLabel();
@@ -2706,10 +2711,19 @@ function cinematicEntry(button, dialog, still, finish) {
       p.y = y + (dy * cos(a) + dx * sin(a)) * tilt * (1 - k);
       p.r *= 1 - 0.992 * shrink;
       if (p.button) {
+        let overlapFade = 1;
+        for (let h = 0; h < Math.min(3, model.bodies.length); h++) {
+          const hero = model.bodies[h];
+          const dist = Math.hypot(p.x - hero.x, p.y - hero.y);
+          const clearDist = hero.r + p.r;
+          if (dist < clearDist) {
+            overlapFade = Math.min(overlapFade, 0.22 + 0.78 * ease(dist / Math.max(1, clearDist)));
+          }
+        }
         p.button.style.left = p.x + 'px';
         p.button.style.top = p.y + 'px';
         p.button.style.setProperty('--d', 2 * p.r + 'px');
-        p.button.style.opacity = String(1 - ease((raw - 0.72) / 0.28));
+        p.button.style.opacity = String((1 - ease((raw - 0.72) / 0.28)) * overlapFade);
       }
     }
     c.save();

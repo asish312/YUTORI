@@ -79,7 +79,7 @@ const tips = [
 let orchard = /** @type {HTMLCanvasElement|undefined} */ (undefined);
 /** Draw an organic tapered curved limb segment for the ancient cherry tree.
  * @param {Brush} c @param {number} x0 @param {number} y0 @param {number} cx @param {number} cy
- * @param {number} x1 @param {number} y1 @param {number} w0 @param {number} w1 @param {string} fill */
+ * @param {number} x1 @param {number} y1 @param {number} w0 @param {number} w1 @param {string|CanvasGradient} fill */
 function limb(c, x0, y0, cx, cy, x1, y1, w0, w1, fill) {
   const steps = 12;
   /** @type {Array<[number,number]>} */

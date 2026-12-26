@@ -59,6 +59,12 @@ try {
   await skyPage.goto(url);
   await intro.locator('#continue').click();
   await skyPage.locator('#living-universe dialog[data-diving]').waitFor();
+  assert.equal(
+    await skyPage.evaluate(
+      () => !document.getElementById('living-universe').shadowRoot.querySelector('#space').inert
+    ),
+    true
+  );
   assert.equal(await intro.locator('#continue').innerText(), 'Skip');
   await skyPage.waitForTimeout(1350);
   const dustLayer = intro.locator('#stardust');

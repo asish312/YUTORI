@@ -94,7 +94,11 @@ dialog[data-ready] :is(header,footer) button{opacity:1}
 #continue{min-height:42px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
 #continue:hover{color:#ffdfaa;text-shadow:0 0 10px #ffcd8399}
 dialog[data-diving]::backdrop{background:transparent}
-dialog[data-diving] :is(header,#fact,#worlds,#planets span,#moon){opacity:0!important;transition:opacity .58s ease}
+dialog[data-diving] :is(header,#fact,#worlds span,#planets span,#moon){opacity:0!important;transition:opacity .32s ease}
+dialog[data-diving] #worlds a:is(:hover,:focus-visible) span{opacity:1!important}
+dialog[data-diving] #worlds a:is(:hover,:focus-visible){filter:drop-shadow(0 0 10px rgba(255,220,164,.55))}
+dialog[data-diving] #continue::before{content:"Tap any planet to switch";position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;font:400 11px/1 system-ui;letter-spacing:.02em;color:rgba(226,232,240,.62);text-shadow:0 1px 4px #000;pointer-events:none}
+@media(max-width:640px){dialog[data-diving] #continue::before{display:none}}
 dialog[data-diving] footer{opacity:.78;transition:opacity .25s ease}
 dialog[data-diving] footer:hover,dialog[data-diving] footer:focus-within{opacity:1}
 @keyframes ytEnterGlow{0%,100%{opacity:.86;text-shadow:0 0 8px rgba(255,214,148,.22)}50%{opacity:1;text-shadow:0 0 16px rgba(255,214,148,.58)}}
