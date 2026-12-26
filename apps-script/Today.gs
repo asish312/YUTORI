@@ -130,6 +130,7 @@ function personalGuide_(c, accepted, writable) {
     const goal = String(plan.goal).trim().slice(0, 240);
     const step = String(plan.next_step).trim().slice(0, 240);
     const activity = c.activities.find((a) => a.id === plan.activity_id);
+    const todayMs = Date.parse(c.today);
     const days = new Set(
       activity
         ? accepted
@@ -138,20 +139,56 @@ function personalGuide_(c, accepted, writable) {
                 row.activity_id === activity.id &&
                 row.event_type !== 'ACTIVITY_MISSED' &&
                 row.local_date <= c.today &&
-                Date.parse(c.today) - Date.parse(row.local_date) < 7 * 86400000
+                todayMs - Date.parse(row.local_date) < 7 * 86400000
             )
             .map((row) => row.local_date)
         : []
     );
+    const prevDays = new Set(
+      activity
+        ? accepted
+            .filter((row) => {
+              const age = todayMs - Date.parse(row.local_date);
+              return (
+                row.activity_id === activity.id &&
+                row.event_type !== 'ACTIVITY_MISSED' &&
+                age >= 7 * 86400000 &&
+                age < 14 * 86400000
+              );
+            })
+            .map((row) => row.local_date)
+        : []
+    );
+    const todayLogs = accepted.filter(
+      (row) => row.local_date === c.today && row.event_type !== 'ACTIVITY_MISSED'
+    ).length;
+    const dueCommitments = readCommitments_(c, c.today).filter(
+      (t) => t.status === 'OPEN' && (!t.date || t.date <= c.today)
+    ).length;
     const observed = days.has(c.today);
+    const delta = activity ? days.size - prevDays.size : null;
+    const deltaNote =
+      delta === null
+        ? ''
+        : delta > 0
+          ? ' · up +' + delta + ' vs prior week'
+          : delta < 0
+            ? ' · ' + delta + ' vs prior week'
+            : ' · steady vs prior week';
     const why = activity
-      ? activity.name + ' · logged on ' + days.size + ' of the last 7 days'
-      : 'Current priority';
+      ? activity.name + ' · logged on ' + days.size + ' of the last 7 days' + deltaNote
+      : 'Current priority · ' + todayLogs + ' logged today · ' + dueCommitments + ' due';
     const family = worldSync_().memory;
     const shared = Array.isArray(family) && family.includes(c.today);
     const action = observed
-      ? 'You logged this today. Take a minute to name what helped and decide what to keep.'
-      : (step ? step + ' · ' : '') + practice;
+      ? 'Strong rhythm today (' +
+        todayLogs +
+        ' logged). Stretch: capture one lesson that worked and protect one notch higher tomorrow.'
+      : (step ? step + ' · ' : '') +
+        (delta !== null && delta < 0
+          ? 'Momentum dipped this week — reclaim one crisp 10-minute rep today. '
+          : '') +
+        practice;
     const result = {
       ...fallback,
       goal,
@@ -165,7 +202,11 @@ function personalGuide_(c, accepted, writable) {
         {
           principle: key,
           daysLogged: activity ? days.size : null,
+          previousWeekDays: activity ? prevDays.size : null,
+          momentumDelta: delta,
           loggedToday: observed,
+          todayCount: todayLogs,
+          dueCommitments,
           familyMemoryToday: shared
         },
         rules

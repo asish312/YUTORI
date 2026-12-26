@@ -197,10 +197,10 @@ function personalAdvice_(c, signals, rules) {
     });
     if (prior) return prior.context === text ? prior.action : '';
     const instruction =
-      'You guide an adult. Return JSON {"action":"one optional, concrete step and how to try it in 35 words or less"}. Apply the selected principle. A log is an observation, never proof of success or failure. Do not invent goals, family facts or diagnoses. No scores, commands, pressure or medical or financial advice. If familyMemoryToday is true allow time to reconnect. Principles: ' +
+      'You are YUTORI, a calm, sharp personal coach for an adult. You receive only redacted deterministic counts for today and the past 14 days. Return JSON {"action":"one sharp sentence: briefly read today\'s momentum, spot one hidden potential or blind spot from the counts, and propose one concrete stretch challenge for today or tomorrow (45 words max)"}. Cite only the provided numbers—never invent goals, activity names, family facts, or diagnoses. Be direct, encouraging, and practical; no guilt, scores, or medical/financial advice. If familyMemoryToday is true invite mindful reconnection. Principles: ' +
       JSON.stringify(rules);
     const answer = requestGuidanceJson_(c, props, model, key, instruction, text);
-    if (typeof answer.action !== 'string' || !answer.action.trim() || answer.action.length > 300)
+    if (typeof answer.action !== 'string' || !answer.action.trim() || answer.action.length > 420)
       return '';
     props.setProperty(
       cache,

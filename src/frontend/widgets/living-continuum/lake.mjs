@@ -34,46 +34,62 @@ let frame;
 /** @type {Path2D|undefined} */
 let forest;
 
-/** @param {CanvasRenderingContext2D} c @param {number} w @param {number} h
+/** Soft, natural alpine shoreline contours with layered depth haze (zero spiky cutout trees).
+ * @param {CanvasRenderingContext2D} c @param {number} w @param {number} h
  * @param {number} line @param {string} phase */
 export function shoreline(c, w, h, line, phase) {
   if (!forest) {
     forest = new Path2D();
-    // Join the trees to the banks, keeping a low opening in the centre.
-    forest.moveTo(0, 1);
-    for (let x = 0; x <= 1000; x += 2) {
-      const edge = Math.max(0, Math.abs(x - 500) / 500 - 0.37);
-      forest.lineTo(x, -edge * (30 + 4 * Math.sin(x * 0.05) + scatter(x) * 3));
+    forest.moveTo(0, 6);
+    for (let x = 0; x <= 1000; x += 5) {
+      const edge = Math.max(0, Math.abs(x - 500) / 500 - 0.34);
+      const swell =
+        Math.sin(x * 0.017) * 3.8 +
+        Math.sin(x * 0.043 + 1.2) * 1.9 +
+        Math.cos(x * 0.089 + 0.4) * 0.85;
+      const crown =
+        edge * (32 + Math.sin(x * 0.026) * 6 + Math.sin(x * 0.071 + 0.8) * 2.4) +
+        Math.max(0, swell * edge * 1.15);
+      forest.lineTo(x, -Math.max(0, crown));
     }
-    forest.lineTo(1000, 1);
+    forest.lineTo(1000, 6);
     forest.closePath();
-    for (let i = 0; i < 590; i++) {
-      const x = scatter(i * 12.73) * 1000;
-      const edge = Math.abs(x - 500) / 500;
-      if (edge < 0.37) continue;
-      const hill = Math.max(0, (edge - 0.37) * 30 + Math.sin(x * 0.049) * 2);
-      const size = (2 + scatter(i + 33) * 34) * edge ** 2;
-      const y = -hill - size;
-      forest.moveTo(x, y);
-      for (let j = 1; j <= 8; j++) {
-        const spread = size * (0.03 + 0.026 * j);
-        forest.lineTo(x + spread, y + size * (j * 0.12 + scatter(j * i) * 0.055));
-        forest.lineTo(x + spread * 0.52, y + size * j * 0.112);
-      }
-      forest.lineTo(x + size * 0.2, 1);
-      forest.lineTo(x - size * 0.2, 1);
-      for (let j = 8; j > 0; j--) {
-        const spread = size * (0.03 + 0.026 * j);
-        forest.lineTo(x - spread * 0.52, y + size * j * 0.112);
-        forest.lineTo(x - spread, y + size * (j * 0.12 + scatter(j * i + 1) * 0.055));
-      }
-      forest.closePath();
-    }
   }
+  const scaleY = Math.min(w / 700, h / 740);
   c.save();
   c.translate(0, line);
-  c.scale(w / 1000, Math.min(w / 700, h / 740));
-  c.fillStyle = phase === 'day' ? '#142e38' : phase === 'dawn' ? '#161f30' : '#061222';
+  // Subtle distant misty bank behind the main shoreline for natural aerial depth
+  c.save();
+  c.scale(w / 1000, scaleY * 1.38);
+  c.translate(0, -1.5);
+  c.fillStyle =
+    phase === 'day'
+      ? 'rgba(34, 62, 78, 0.36)'
+      : phase === 'dawn'
+        ? 'rgba(38, 42, 62, 0.40)'
+        : phase === 'dusk'
+          ? 'rgba(28, 30, 50, 0.42)'
+          : 'rgba(10, 20, 38, 0.48)';
+  c.fill(forest);
+  c.restore();
+
+  // Foreground soft wooded bank — smooth organic silhouette hugging the water edge
+  c.scale(w / 1000, scaleY);
+  const bank = c.createLinearGradient(0, -48, 0, 4);
+  if (phase === 'day') {
+    bank.addColorStop(0, '#1e3c48');
+    bank.addColorStop(1, '#0e222c');
+  } else if (phase === 'dawn') {
+    bank.addColorStop(0, '#23283d');
+    bank.addColorStop(1, '#0e1524');
+  } else if (phase === 'dusk') {
+    bank.addColorStop(0, '#1a1e33');
+    bank.addColorStop(1, '#0b1020');
+  } else {
+    bank.addColorStop(0, '#0a162a');
+    bank.addColorStop(1, '#040a16');
+  }
+  c.fillStyle = bank;
   c.fill(forest);
   c.restore();
 }

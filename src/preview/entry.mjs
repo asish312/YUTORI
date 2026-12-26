@@ -222,6 +222,80 @@ export function previewTransport(today = localDay()) {
     keys.set(key, { id, signature });
     return { id, duplicate: false };
   }
+  /** Live deterministic + simulated AI Coach pulse computed directly from recorded demo events.
+   * @param {string} selected @returns {Snapshot['guide']} */
+  function buildDemoGuide(selected) {
+    if (selected !== today) return null;
+    const weekDays = Array.from({ length: 7 }, (_, i) => shift(today, -i));
+    const prevWeekDays = Array.from({ length: 7 }, (_, i) => shift(today, -7 - i));
+    const stats = definitions
+      .filter((a) => a.type === 'NUMBER')
+      .map((a) => {
+        const cur = weekDays.map((d) => aggregate(a, d).value).filter((v) => typeof v === 'number');
+        const prev = prevWeekDays
+          .map((d) => aggregate(a, d).value)
+          .filter((v) => typeof v === 'number');
+        const avg = cur.length ? cur.reduce((x, y) => x + y, 0) / cur.length : 0;
+        const pAvg = prev.length ? prev.reduce((x, y) => x + y, 0) / prev.length : 0;
+        const todayVal = aggregate(a, today).value;
+        return {
+          def: a,
+          days7: cur.length,
+          avg: Math.round(avg),
+          pAvg: Math.round(pAvg),
+          deltaPct: pAvg > 0 ? Math.round(((avg - pAvg) / pAvg) * 100) : 0,
+          todayVal: typeof todayVal === 'number' ? todayVal : null
+        };
+      });
+    const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
+    const gap = stats.find((s) => s.todayVal === null) || stats[0];
+    const openCount = tasks.filter((t) => t.status === 'OPEN').length;
+    const loggedToday = definitions.filter((a) => aggregate(a, today).count > 0).length;
+    const streakText =
+      gap.def.id === 'STEPS' ? gap.avg.toLocaleString() + ' avg steps' : gap.avg + ' min avg';
+    const nextTarget =
+      gap.def.id === 'STEPS'
+        ? Math.min(20000, Math.max(6000, gap.avg + 1000)).toLocaleString() + ' steps'
+        : gap.avg + 10 + ' min';
+    const momentum =
+      best && best.deltaPct > 0
+        ? best.def.name + ' is up ' + best.deltaPct + '% vs last week.'
+        : 'Steady week across ' + loggedToday + ' logged today.';
+    return {
+      goal:
+        gap.todayVal === null
+          ? 'Close today’s gap in ' + gap.def.name
+          : 'Push ' + best.def.name + ' one notch higher',
+      activity: gap.def.id,
+      why:
+        'Deterministic read · ' +
+        loggedToday +
+        ' of ' +
+        definitions.length +
+        ' logged today · ' +
+        gap.def.name +
+        ' ' +
+        gap.days7 +
+        '/7 days (' +
+        streakText +
+        ') · ' +
+        openCount +
+        ' open',
+      action:
+        momentum +
+        ' Hidden potential: pairing your strongest rhythm with ' +
+        gap.def.name.toLowerCase() +
+        ' compounds fastest. Stretch challenge: hit ' +
+        nextTarget +
+        ' before tonight and note one thing that clicked.',
+      ai: true,
+      principles: [
+        'Deterministic records stay exact; AI surfaces hidden patterns and stretch challenges.',
+        'One sharp step today beats ten vague intentions.',
+        'Review weekly trends against your own baseline — never guilt.'
+      ]
+    };
+  }
   const app = createApplication({
     guard: { authorize() {}, consume() {}, id: demoId, now: () => Date.now(), log() {} },
     today: {
@@ -229,7 +303,7 @@ export function previewTransport(today = localDay()) {
         const selected = day || today;
         return {
           mode: 'demo',
-          guide: null,
+          guide: buildDemoGuide(selected),
           healthArc:
             selected === today
               ? {

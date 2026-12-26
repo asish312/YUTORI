@@ -137,8 +137,8 @@ function mountProceduralField(
          gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
        }`,
       `in vec2 vUv;
-       uniform float uTime, uAspect, uDaylight, uSleep, uHydration, uNourish, uScroll, uPulse;
-       uniform vec2 uPointer;
+       uniform float uTime, uAspect, uDaylight, uDawn, uDusk, uSleep, uHydration, uNourish, uScroll, uPulse;
+       uniform vec2 uPointer, uSun;
        out vec4 outCol;
        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
        float noise(vec2 p){
@@ -149,34 +149,74 @@ function mountProceduralField(
        float fbm(vec2 p){
          float v = 0.0, a = 0.5;
          mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
-         for(int i=0;i<4;i++){ v += a * noise(p); p = m * p * 2.02 + 1.1; a *= 0.5; }
+         for(int i=0;i<5;i++){ v += a * noise(p); p = m * p * 2.02 + 1.13; a *= 0.5; }
          return v;
        }
        void main(){
+         float horizonY = 0.26 + uScroll * 0.05;
+         float alt = clamp((vUv.y - horizonY) / max(0.001, 1.0 - horizonY), 0.0, 1.0);
          vec2 uv = vUv * 2.0 - 1.0;
-         vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.06;
-         float t = uTime * 0.03;
-         float haze = fbm(s * 1.65 + vec2(t, -t * 0.35 + uScroll * 0.3));
-         float veil = fbm(s * 2.05 - vec2(t * 0.5, t * 0.4) + haze * 1.05);
-         float h = clamp(vUv.y, 0.0, 1.0);
-         vec3 nightZenith = vec3(0.018, 0.024, 0.038);
-         vec3 nightHorizon = vec3(0.055, 0.072, 0.105);
-         vec3 dayZenith = vec3(0.10, 0.18, 0.28);
-         vec3 dayHorizon = vec3(0.32, 0.42, 0.52);
-         vec3 sky = mix(mix(nightHorizon, nightZenith, pow(h, 0.72)),
-                        mix(dayHorizon, dayZenith, pow(h, 0.76)), uDaylight * 0.78);
-         float clarity = 0.76 + uSleep * 0.24;
-         vec3 colA = vec3(0.14, 0.19, 0.28 + uHydration * 0.04);
-         vec3 colB = vec3(0.26 + uNourish * 0.08, 0.20 + uNourish * 0.06, 0.18);
-         vec3 nebula = colA * pow(smoothstep(0.36, 0.94, veil), 1.9) * 0.28 * clarity
-                     + colB * pow(smoothstep(0.40, 0.96, haze), 2.1) * 0.18 * clarity;
+         vec2 s = vec2(uv.x * uAspect, uv.y) - uPointer * 0.04;
+         float t = uTime * 0.028;
+
+         // Four natural sky palettes inspired by Rayleigh/Mie scattering
+         vec3 nightZenith = vec3(0.015, 0.024, 0.052);
+         vec3 nightHorizon = vec3(0.068, 0.118, 0.205);
+         vec3 dawnZenith = vec3(0.11, 0.145, 0.265);
+         vec3 dawnHorizon = vec3(0.82, 0.57, 0.44);
+         vec3 duskZenith = vec3(0.075, 0.095, 0.205);
+         vec3 duskHorizon = vec3(0.66, 0.36, 0.39);
+         vec3 dayZenith = vec3(0.18, 0.35, 0.56);
+         vec3 dayHorizon = vec3(0.76, 0.85, 0.92);
+
+         vec3 nightSky = mix(nightHorizon, nightZenith, pow(alt, 0.62));
+         vec3 daySky = mix(dayHorizon, dayZenith, pow(alt, 0.68));
+         vec3 dawnSky = mix(dawnHorizon, dawnZenith, pow(alt, 0.56));
+         vec3 duskSky = mix(duskHorizon, duskZenith, pow(alt, 0.58));
+
+         vec3 sky = mix(nightSky, daySky, smoothstep(0.12, 0.88, uDaylight));
+         sky = mix(sky, dawnSky, uDawn * 0.88);
+         sky = mix(sky, duskSky, uDusk * 0.86);
+
+         // Soft Mie horizon scatter hugging the sun direction
+         vec2 sunDelta = vec2((vUv.x - uSun.x) * uAspect, vUv.y - uSun.y);
+         float sunDist = length(sunDelta);
+         float scatterBand = exp(-sunDist * sunDist * 2.8) * (0.38 * uDawn + 0.32 * uDusk + 0.16 * uDaylight);
+         vec3 scatterCol = mix(vec3(1.0, 0.72, 0.48), vec3(1.0, 0.93, 0.80), uDaylight);
+         sky += scatterCol * scatterBand;
+
+         // Domain-warped volumetric cloud wisps layered in perspective above the valley
+         vec2 cloudUv = vec2(s.x / (0.34 + alt * 0.95), alt * 2.4) + vec2(t * 0.95, -t * 0.18);
+         float warp = fbm(cloudUv * 1.15 + vec2(t * 0.4, 0.0));
+         float cloudField = fbm(cloudUv * 1.9 + warp * 0.85 - vec2(t * 0.25, 0.0));
+         float cloudMask = smoothstep(0.46, 0.82, cloudField) * smoothstep(0.02, 0.22, alt) * (1.0 - smoothstep(0.84, 1.0, alt));
+         vec3 cloudTint = mix(vec3(0.16, 0.22, 0.34), vec3(0.95, 0.96, 0.99), smoothstep(0.1, 0.85, uDaylight));
+         cloudTint = mix(cloudTint, vec3(0.98, 0.74, 0.60), max(uDawn, uDusk) * 0.78);
+         float sunRim = exp(-sunDist * sunDist * 5.2) * (0.4 + 0.4 * max(uDawn, uDusk));
+         cloudTint += vec3(1.0, 0.86, 0.68) * sunRim * 0.55;
+         sky = mix(sky, cloudTint, cloudMask * (0.20 + 0.26 * max(uDaylight, max(uDawn, uDusk))));
+
+         // Silky aurora curtains visible during night & soft twilight
+         float nightVis = clamp(1.0 - uDaylight * 1.45 - uDawn * 0.55, 0.0, 1.0);
+         if (nightVis > 0.01) {
+           float ax = vUv.x * 3.1;
+           float wave = 0.56 + 0.10 * sin(ax * 2.1 + uTime * 0.11) + 0.045 * sin(ax * 5.3 - uTime * 0.17);
+           float vertical = exp(-pow((vUv.y - wave) * 5.6, 2.0));
+           float curtain = fbm(vec2(ax * 2.4 + uTime * 0.045, vUv.y * 1.5 - uTime * 0.025));
+           float ribbon = pow(smoothstep(0.32, 0.82, curtain), 1.65) * vertical;
+           vec3 auroraCol = mix(vec3(0.24, 0.88, 0.72), vec3(0.56, 0.48, 0.96), smoothstep(0.25, 0.8, vUv.x));
+           float clarity = 0.78 + uSleep * 0.22;
+           sky += auroraCol * ribbon * nightVis * (0.24 + uHydration * 0.05) * clarity;
+         }
+
+         // Quiet radial obsidian heartbeat on interaction
          float coreR = length(s - vec2(0.0, -0.02));
-         float coreGlow = exp(-coreR * coreR * 2.4) * (0.06 + uNourish * 0.05 + uSleep * 0.04);
-         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.24;
-         vec3 col = sky + nebula * (1.0 - h * 0.3) + vec3(0.78, 0.72, 0.62) * coreGlow
-                  + vec3(0.92, 0.84, 0.68) * pulseWave;
-         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.014;
-         outCol = vec4(max(col + grain, 0.0), 1.0);
+         float pulseWave = exp(-pow((coreR - (1.0 - uPulse) * 1.9) * 4.8, 2.0)) * uPulse * 0.22;
+         sky += vec3(0.95, 0.84, 0.64) * (pulseWave + exp(-coreR * coreR * 2.8) * uNourish * 0.035);
+
+         // Gentle screen-space anti-banding dither (keeps #050914 obsidian silky smooth)
+         float grain = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) * 0.016;
+         outCol = vec4(max(sky + grain, 0.0), 1.0);
        }`
     );
     ptProg = program(
@@ -330,19 +370,29 @@ function mountProceduralField(
     while (ripples.length > 10) ripples.shift();
     while (flights.length > 4) flights.shift();
 
+    const hasWebGL = Boolean(gl && bgProg && ptProg);
     if (gl && bgProg && ptProg) {
+      const phase = sky.phase || 'night';
+      const sunUvX = sky.sun && !sky.illustrative ? Math.max(0.1, Math.min(0.9, sky.sun.x)) : 0.18;
+      const sunUvY = phase === 'night' ? 0.2 : 0.26 + clamp01(sky.daylight) * 0.34;
       gl.disable(gl.BLEND);
       gl.useProgram(bgProg.p);
       gl.bindVertexArray(emptyVao);
       gl.uniform1f(bgProg.u.uTime, prefs.organic === 'false' ? 0 : elapsed);
       gl.uniform1f(bgProg.u.uAspect, width / Math.max(1, height));
-      gl.uniform1f(bgProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
+      gl.uniform1f(
+        bgProg.u.uDaylight,
+        phase === 'day' ? Math.max(0.78, clamp01(sky.daylight)) : clamp01(sky.daylight)
+      );
+      gl.uniform1f(bgProg.u.uDawn, phase === 'dawn' ? 1 : 0);
+      gl.uniform1f(bgProg.u.uDusk, phase === 'dusk' ? 1 : 0);
       gl.uniform1f(bgProg.u.uSleep, clamp01(signals.sleep.intensity));
       gl.uniform1f(bgProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(bgProg.u.uNourish, clamp01(signals.nourishment.intensity));
       gl.uniform1f(bgProg.u.uScroll, scrollDepth);
       gl.uniform1f(bgProg.u.uPulse, quiet ? 0 : pulse);
       gl.uniform2f(bgProg.u.uPointer, cam.pointerX, cam.pointerY);
+      gl.uniform2f(bgProg.u.uSun, sunUvX, sunUvY);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       gl.enable(gl.BLEND);
@@ -403,7 +453,8 @@ function mountProceduralField(
         healthArc,
         quiet ? [] : guideTrail,
         42,
-        guideFocused
+        guideFocused,
+        hasWebGL
       );
     }
     if (!quiet && !document.hidden) raf = requestAnimationFrame(render);
@@ -797,11 +848,42 @@ export function livingContinuum(
       sessionStorage.setItem('yt-welcomed', '1');
     }
   } catch {}
+  let pulseCard = /** @type {HTMLElement|null} */ (null);
+  if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
+    const g = snapshot.guide;
+    const card = el('aside', '', 'sanctuary-pulse');
+    card.setAttribute('aria-label', g.ai ? 'Proactive AI Coach' : 'Daily Read');
+    const head = el('div', '', 'sanctuary-pulse-head');
+    head.append(el('span', g.ai ? '✦ AI COACH · DAY READ' : 'DAILY READ', 'sanctuary-pulse-tag'));
+    const hideBtn = button(
+      '×',
+      () => {
+        card.hidden = true;
+      },
+      'sanctuary-pulse-close'
+    );
+    hideBtn.setAttribute('aria-label', 'Hide coach pulse');
+    head.append(hideBtn);
+    card.append(head);
+    if (g.goal) card.append(el('strong', g.goal, 'sanctuary-pulse-goal'));
+    card.append(el('p', g.action, 'sanctuary-pulse-action'));
+    const foot = el('div', '', 'sanctuary-pulse-foot');
+    if (g.why) foot.append(el('small', g.why, 'sanctuary-pulse-why'));
+    if (g.activity && snapshot.writesEnabled) {
+      const actBtn = button('Take challenge', () => capture(g.activity), 'sanctuary-pulse-cta');
+      bindGuide(actBtn, 'Log progress on today’s suggested challenge.');
+      foot.append(actBtn);
+    }
+    card.append(foot);
+    pulseCard = card;
+  }
+
   hero.append(
     meta,
     greeting,
     el('h1', snapshot.intention || 'Make room for life.'),
     storyWhisper,
+    ...(pulseCard ? [pulseCard] : []),
     exploreToggle
   );
 
