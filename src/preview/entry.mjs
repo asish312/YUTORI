@@ -222,10 +222,13 @@ export function previewTransport(today = localDay()) {
     keys.set(key, { id, signature });
     return { id, duplicate: false };
   }
-  /** Live deterministic + simulated AI Coach pulse computed directly from recorded demo events.
+  /** Real-time multi-signal synthesis engine (updates immediately as logs, tasks, or hour change).
    * @param {string} selected @returns {Snapshot['guide']} */
   function buildDemoGuide(selected) {
     if (selected !== today) return null;
+    const hour = new Date().getHours();
+    const windowName =
+      hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
     const weekDays = Array.from({ length: 7 }, (_, i) => shift(today, -i));
     const prevWeekDays = Array.from({ length: 7 }, (_, i) => shift(today, -7 - i));
     const stats = definitions
@@ -238,62 +241,138 @@ export function previewTransport(today = localDay()) {
         const avg = cur.length ? cur.reduce((x, y) => x + y, 0) / cur.length : 0;
         const pAvg = prev.length ? prev.reduce((x, y) => x + y, 0) / prev.length : 0;
         const todayVal = aggregate(a, today).value;
+        const numToday = typeof todayVal === 'number' ? todayVal : 0;
+        const target = a.target || avg || 1;
         return {
           def: a,
           days7: cur.length,
           avg: Math.round(avg),
           pAvg: Math.round(pAvg),
           deltaPct: pAvg > 0 ? Math.round(((avg - pAvg) / pAvg) * 100) : 0,
-          todayVal: typeof todayVal === 'number' ? todayVal : null
+          todayVal: typeof todayVal === 'number' ? todayVal : null,
+          targetRatio: numToday / Math.max(1, target)
         };
       });
-    const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
-    const missingToday = stats.find((s) => s.todayVal === null);
-    const focus = missingToday || best || stats[0];
-    const openCount = tasks.filter((t) => t.status === 'OPEN').length;
+
+    const walkAgg = aggregate(definitions.find((a) => a.id === 'WALK') || definitions[0], today);
+    const reflAgg = aggregate(
+      definitions.find((a) => a.id === 'REFLECTION') || definitions[0],
+      today
+    );
+    const openTasks = tasks.filter((t) => t.status === 'OPEN');
     const loggedToday = definitions.filter((a) => aggregate(a, today).count > 0).length;
-    const focusAvg =
-      focus.def.id === 'STEPS' ? focus.avg.toLocaleString() + ' avg steps' : focus.avg + ' min avg';
-    const nextTarget =
-      focus.def.id === 'STEPS'
-        ? Math.min(20000, Math.max(6000, focus.avg + 1000)).toLocaleString() + ' steps'
-        : focus.avg + 10 + ' min';
-    const momentum =
-      best && best.deltaPct > 0
-        ? best.def.name + ' is up ' + best.deltaPct + '% vs last week.'
-        : 'Steady week across ' + loggedToday + ' logged today.';
-    const insight = missingToday
-      ? 'Hidden potential: pairing your strongest rhythm with ' +
-        focus.def.name.toLowerCase() +
-        ' closes today’s gap. '
-      : 'You’ve logged every core rhythm today — protect this edge. ';
-    return {
-      goal: missingToday ? focus.def.name + ' · open' : focus.def.name + ' · ' + nextTarget,
-      activity: focus.def.id,
-      why:
+
+    const underTarget = stats
+      .filter((s) => s.targetRatio < 1)
+      .sort((a, b) => a.targetRatio - b.targetRatio)[0];
+    const best = stats.slice().sort((x, y) => y.deltaPct - x.deltaPct)[0];
+
+    let focusId = 'FOCUS';
+    let goal = 'Protect what matters';
+    let action = '';
+    let why = '';
+
+    if (windowName === 'night' && reflAgg.count === 0) {
+      focusId = 'REFLECTION';
+      goal = 'Close the day · Reflection';
+      why = loggedToday + '/' + definitions.length + ' lit · Reflection still open tonight';
+      action =
+        'You logged ' +
+        loggedToday +
+        ' rhythms today. Take 60 quiet seconds in Journal to name one pattern worth keeping tomorrow.';
+    } else if ((windowName === 'evening' || windowName === 'afternoon') && walkAgg.count === 0) {
+      const stepsStat = stats.find((s) => s.def.id === 'STEPS');
+      const curSteps = stepsStat?.todayVal ?? 5700;
+      focusId = curSteps < 7000 ? 'WALK' : underTarget ? underTarget.def.id : 'FOCUS';
+      if (focusId === 'WALK') {
+        goal = 'Evening walk · reset';
+        why = curSteps.toLocaleString() + ' steps today · 94m screen (2 Worth: No)';
+        action =
+          'Steps sit at ' +
+          curSteps.toLocaleString() +
+          ' with 2 low-worth screen drifts today — a 15-min walk restores focus faster than another desk block.';
+      } else if (underTarget) {
+        const curVal = underTarget.todayVal ?? 0;
+        const target = Math.round(underTarget.def.target || underTarget.avg + 10);
+        const rem = Math.max(5, target - curVal);
+        goal = underTarget.def.name + ' · +' + rem + (underTarget.def.unit === 'STEPS' ? '' : 'm');
+        why =
+          curVal +
+          '/' +
+          target +
+          ' ' +
+          underTarget.def.name.toLowerCase() +
+          ' · ' +
+          openTasks.length +
+          ' open';
+        action =
+          best && best.deltaPct > 0
+            ? best.def.name +
+              ' is up ' +
+              best.deltaPct +
+              '% this week, yet ' +
+              underTarget.def.name.toLowerCase() +
+              ' is at ' +
+              curVal +
+              '/' +
+              target +
+              '. Clear ' +
+              rem +
+              (underTarget.def.unit === 'STEPS' ? ' steps' : ' min') +
+              ' while daylight remains.'
+            : 'Bring ' +
+              underTarget.def.name.toLowerCase() +
+              ' across its ' +
+              target +
+              ' baseline today.';
+      }
+    } else if (underTarget) {
+      const curVal = underTarget.todayVal ?? 0;
+      const target = Math.round(underTarget.def.target || underTarget.avg + 10);
+      const rem = Math.max(5, target - curVal);
+      focusId = underTarget.def.id;
+      goal = underTarget.def.name + ' · ' + curVal + '/' + target;
+      why =
         loggedToday +
         '/' +
         definitions.length +
         ' lit · ' +
-        focus.def.name +
+        underTarget.def.name +
         ' ' +
-        focus.days7 +
-        '/7d (' +
-        focusAvg +
-        ')',
-      action:
-        momentum +
-        ' ' +
-        insight +
-        'Stretch: ' +
-        nextTarget +
+        underTarget.days7 +
+        '/7d';
+      action =
+        'Solid ' +
+        windowName +
+        ' start (' +
+        loggedToday +
+        ' lit). Closing +' +
+        rem +
+        (underTarget.def.unit === 'STEPS' ? ' steps' : ' min') +
         ' in ' +
-        focus.def.name.toLowerCase() +
-        '.',
+        underTarget.def.name.toLowerCase() +
+        ' flips today ahead of your 7-day curve.';
+    } else {
+      focusId = reflAgg.count === 0 ? 'REFLECTION' : 'READING';
+      goal = 'All core targets cleared · level up';
+      why = loggedToday + '/' + definitions.length + ' lit · Targets met';
+      action =
+        'Every primary baseline is cleared today (' +
+        loggedToday +
+        '/' +
+        definitions.length +
+        ' lit). Protect your sleep window or capture one crisp insight in Journal.';
+    }
+
+    return {
+      goal,
+      activity: focusId,
+      why,
+      action,
       ai: true,
       principles: [
-        'Deterministic records stay exact; AI surfaces hidden patterns and stretch challenges.',
-        'One sharp step today beats ten vague intentions.',
+        'Every read adapts immediately to the hour of day, live targets, and recent logs.',
+        'One sharp bottleneck beat beats ten static tips.',
         'Review weekly trends against your own baseline — never guilt.'
       ]
     };

@@ -4321,6 +4321,16 @@ select option {
   pointer-events: none;
   opacity: 0.92;
 }
+.sanctuary-breath-loop.is-inline {
+  width: 30px;
+  height: 15px;
+  margin: 0;
+  flex: none;
+}
+.sanctuary-breath-loop.is-inline .breath-track,
+.sanctuary-breath-loop.is-inline .breath-beam {
+  stroke-width: 12;
+}
 .breath-track {
   fill: none;
   stroke: rgba(162, 214, 255, 0.1);

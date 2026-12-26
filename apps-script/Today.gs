@@ -197,16 +197,22 @@ function personalGuide_(c, accepted, writable) {
       action: action + (shared ? ' Leave time to revisit today’s shared memory.' : '')
     };
     if (writable) {
+      const hr = new Date().getHours();
+      const dayWindow = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : hr < 21 ? 'evening' : 'night';
+      const digital =
+        typeof readDigitalSummary_ === 'function' ? readDigitalSummary_(c, c.today) : null;
       const advice = personalAdvice_(
         c,
         {
           principle: key,
+          dayWindow,
           daysLogged: activity ? days.size : null,
           previousWeekDays: activity ? prevDays.size : null,
           momentumDelta: delta,
           loggedToday: observed,
           todayCount: todayLogs,
           dueCommitments,
+          digitalWorthNo: digital ? digital.worthNoCount : 0,
           familyMemoryToday: shared
         },
         rules
