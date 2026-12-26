@@ -210,30 +210,64 @@ function mountProceduralField(
        }`
     );
     ptProg = program(
-      `uniform float uTime, uPixel, uMovement, uHydration, uDaylight, uScroll;
+      `uniform float uTime, uPixel, uAspect, uMovement, uHydration, uDaylight, uScroll;
        uniform vec2 uPointer;
        out vec3 vCol;
        out float vAlpha;
        float hash(float n){ return fract(sin(n) * 43758.5453123); }
+       const float GOLDEN = 2.3999632297;
+       const float TAU = 6.2831853072;
        void main(){
          float id = float(gl_VertexID);
-         float hx = hash(id * 1.37 + 3.0);
-         float hy = hash(id * 2.91 + 7.0);
-         float hz = 0.22 + hash(id * 4.13 + 11.0) * 0.78;
-         float pace = 0.003 + uMovement * 0.007;
-         float x = fract(hx + uTime * pace * (0.3 + hz)) * 2.2 - 1.1;
-         float y = fract(hy + sin(uTime * 0.24 + id * 0.13) * 0.014 + uScroll * 0.14 * hz) * 2.2 - 1.1;
-         vec2 p = vec2(x, y) + uPointer * (1.0 - hz) * 0.08;
-         // Subtle celestial swirl pull toward cursor / finger
+         float tier = mod(id, 3.0);
+         float u = fract(id * 0.0015625 + hash(id) * 0.01);
+         float breath = 1.0 + 0.045 * sin(uTime * 0.75);
+         vec2 origin = vec2(0.0, -0.20 + uScroll * 0.22);
+         vec2 local = vec2(0.0);
+         vec3 tint = vec3(0.45, 0.82, 1.0);
+         float sizeBase = 1.5;
+         float alphaBase = 0.35;
+
+         if (tier < 0.5) {
+           // Layer 1: Golden-angle phyllotaxis seed spiral inside the Living Lotus heart
+           float idx = floor(id / 3.0);
+           float r = sqrt(max(idx, 1.0) / 220.0) * 0.42 * breath;
+           float ang = idx * GOLDEN + uTime * (0.045 + uMovement * 0.025);
+           local = vec2(cos(ang), sin(ang)) * r;
+           tint = mix(vec3(1.0, 0.86, 0.52), vec3(0.55, 0.88, 1.0), r * 1.9);
+           sizeBase = 1.85 + (1.0 - r * 1.6) * 1.25;
+           alphaBase = 0.28 + (1.0 - r * 1.4) * 0.42;
+         } else if (tier < 1.5) {
+           // Layer 2: 6-petal harmonic rose curve breathing around the sanctuary
+           float theta = u * TAU + uTime * 0.032;
+           float petal = 0.56 + 0.44 * cos(6.0 * theta - uTime * 0.14);
+           float r = (0.34 + 0.38 * petal + uHydration * 0.06) * breath;
+           local = vec2(cos(theta), sin(theta)) * r;
+           tint = mix(vec3(0.36, 0.78, 1.0), vec3(0.98, 0.82, 0.48), petal);
+           sizeBase = 1.45 + petal * 1.6;
+           alphaBase = 0.18 + petal * 0.42;
+         } else {
+           // Layer 3: Serene orbital constellation stream sweeping outward in Fibonacci bands
+           float ring = 0.52 + floor(mod(id, 4.0)) * 0.19;
+           float theta = hash(id * 2.13) * TAU + uTime * (0.024 / ring) * (mod(id, 2.0) < 1.0 ? 1.0 : -1.0);
+           local = vec2(cos(theta) * ring * 1.18, sin(theta) * ring * 0.76) * breath;
+           tint = mix(vec3(0.66, 0.86, 1.0), vec3(0.96, 0.82, 0.56), hash(id * 7.7));
+           sizeBase = 1.1 + hash(id * 3.7) * 1.4;
+           alphaBase = 0.16 + hash(id * 5.1) * 0.28;
+         }
+
+         vec2 aspectPos = vec2(local.x / max(0.5, uAspect), local.y);
+         vec2 p = origin + aspectPos + uPointer * 0.035;
+         // Gentle magnetic swirl when cursor / finger passes near a stardust stream
          vec2 d = p - uPointer;
-         float wake = exp(-dot(d, d) * 12.0);
-         p += vec2(-d.y, d.x) * wake * 0.045;
+         float wake = exp(-dot(d, d) * 11.0);
+         p += vec2(-d.y, d.x) * wake * 0.05;
+
          gl_Position = vec4(p.x, p.y, 0.0, 1.0);
-         float size = (0.95 + hz * 2.7 + wake * 1.4 + uHydration * 0.35) * uPixel;
-         gl_PointSize = clamp(size, 1.0, 6.2 * uPixel);
-         float twinkle = 0.68 + 0.32 * sin(uTime * (0.8 + hx * 2.0) + id);
-         vCol = mix(vec3(0.68, 0.86, 1.0), vec3(0.98, 0.88, 0.68), hash(id * 7.7));
-         vAlpha = (0.16 + hz * 0.54) * twinkle * (1.0 - uDaylight * 0.38);
+         float twinkle = 0.72 + 0.28 * sin(uTime * (0.9 + hash(id * 4.3) * 1.6) + id);
+         gl_PointSize = clamp((sizeBase + wake * 1.6) * uPixel, 1.0, 6.4 * uPixel);
+         vCol = tint;
+         vAlpha = alphaBase * twinkle * (1.0 - uDaylight * 0.22);
        }`,
       `in vec3 vCol; in float vAlpha; out vec4 outCol;
        void main(){
@@ -390,6 +424,7 @@ function mountProceduralField(
       gl.useProgram(ptProg.p);
       gl.uniform1f(ptProg.u.uTime, elapsed);
       gl.uniform1f(ptProg.u.uPixel, dpr);
+      gl.uniform1f(ptProg.u.uAspect, width / Math.max(1, height));
       gl.uniform1f(ptProg.u.uMovement, clamp01(signals.movement.intensity));
       gl.uniform1f(ptProg.u.uHydration, clamp01(signals.hydration.intensity));
       gl.uniform1f(ptProg.u.uDaylight, prefs.sky === 'cinematic' ? 0.25 : clamp01(sky.daylight));
