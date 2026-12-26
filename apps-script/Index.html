@@ -7072,39 +7072,83 @@ select option {
   line-height: 1.38;
   color: rgba(215, 226, 250, 0.78);
 }
-/* Cinematic smooth page transitions (View Transitions API + progressive fallback) */
+/* Tactile 3D book-page turn transitions across chapters (Today · Journey · Life Desk · Patterns · Journal) */
+::view-transition-group(root) {
+  perspective: 1800px;
+}
+:root[data-turn='forward']::view-transition-old(root),
 ::view-transition-old(root) {
-  animation: yRouteOut 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+  transform-origin: left center;
+  animation: yPageTurnOutForward 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
 }
+:root[data-turn='forward']::view-transition-new(root),
 ::view-transition-new(root) {
-  animation: yRouteIn 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+  animation: yPageTurnInForward 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes yRouteOut {
+:root[data-turn='back']::view-transition-old(root) {
+  transform-origin: right center;
+  animation: yPageTurnOutBack 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
+}
+:root[data-turn='back']::view-transition-new(root) {
+  transform-origin: right center;
+  animation: yPageTurnInBack 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes yPageTurnOutForward {
   from {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0px);
+    transform: perspective(1800px) rotateY(0deg);
+    filter: brightness(1);
   }
   to {
     opacity: 0;
-    transform: scale(0.985);
-    filter: blur(6px);
+    transform: perspective(1800px) rotateY(-28deg) translateX(-4%);
+    filter: brightness(0.65);
   }
 }
-@keyframes yRouteIn {
+@keyframes yPageTurnInForward {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(1.01);
-    filter: blur(6px);
+    transform: perspective(1800px) rotateY(22deg) translateX(4%);
+    filter: brightness(0.75);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0px);
+    transform: perspective(1800px) rotateY(0deg) translateX(0);
+    filter: brightness(1);
+  }
+}
+@keyframes yPageTurnOutBack {
+  from {
+    opacity: 1;
+    transform: perspective(1800px) rotateY(0deg);
+    filter: brightness(1);
+  }
+  to {
+    opacity: 0;
+    transform: perspective(1800px) rotateY(28deg) translateX(4%);
+    filter: brightness(0.65);
+  }
+}
+@keyframes yPageTurnInBack {
+  from {
+    opacity: 0;
+    transform: perspective(1800px) rotateY(-22deg) translateX(-4%);
+    filter: brightness(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1800px) rotateY(0deg) translateX(0);
+    filter: brightness(1);
   }
 }
 .page {
-  animation: yRouteIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+  animation: yPageTurnInForward 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:root[data-turn='back'] .page {
+  transform-origin: right center;
+  animation: yPageTurnInBack 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 /* Keep Review day pill cleanly anchored away from the sailboat silhouette */
 .sanctuary[data-expanded='false'] .continuum-review {
@@ -14769,6 +14813,9 @@ function mount(transport, launchView = async () => '') {
   function navigate(id, activity) {
     if (activity) selectedMetric = activity;
     if (mutating || !routes.some((r) => r.id === id)) return;
+    const fromIdx = routes.findIndex((r) => r.id === route);
+    const toIdx = routes.findIndex((r) => r.id === id);
+    document.documentElement.dataset.turn = toIdx < fromIdx ? 'back' : 'forward';
     sheet.close();
     trace = null;
     route = id;

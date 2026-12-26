@@ -309,6 +309,9 @@ export function mount(transport, launchView = async () => '') {
   function navigate(id, activity) {
     if (activity) selectedMetric = activity;
     if (mutating || !routes.some((r) => r.id === id)) return;
+    const fromIdx = routes.findIndex((r) => r.id === route);
+    const toIdx = routes.findIndex((r) => r.id === id);
+    document.documentElement.dataset.turn = toIdx < fromIdx ? 'back' : 'forward';
     sheet.close();
     trace = null;
     route = id;
