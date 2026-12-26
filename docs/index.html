@@ -7072,83 +7072,143 @@ select option {
   line-height: 1.38;
   color: rgba(215, 226, 250, 0.78);
 }
-/* Tactile 3D book-page turn transitions across chapters (Today · Journey · Life Desk · Patterns · Journal) */
+/* Silky slow cross-dissolve across routes (zero skewed 3D rotation) */
 ::view-transition-group(root) {
-  perspective: 1800px;
+  perspective: none;
 }
 :root[data-turn='forward']::view-transition-old(root),
+:root[data-turn='back']::view-transition-old(root),
 ::view-transition-old(root) {
-  transform-origin: left center;
-  animation: yPageTurnOutForward 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
+  transform-origin: center center;
+  animation: ySoftOut 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 :root[data-turn='forward']::view-transition-new(root),
+:root[data-turn='back']::view-transition-new(root),
 ::view-transition-new(root) {
-  transform-origin: left center;
-  animation: yPageTurnInForward 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center center;
+  animation: ySoftIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-:root[data-turn='back']::view-transition-old(root) {
-  transform-origin: right center;
-  animation: yPageTurnOutBack 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
-}
-:root[data-turn='back']::view-transition-new(root) {
-  transform-origin: right center;
-  animation: yPageTurnInBack 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes yPageTurnOutForward {
+@keyframes ySoftOut {
   from {
     opacity: 1;
-    transform: perspective(1800px) rotateY(0deg);
-    filter: brightness(1);
+    filter: blur(0px);
   }
   to {
     opacity: 0;
-    transform: perspective(1800px) rotateY(-28deg) translateX(-4%);
-    filter: brightness(0.65);
+    filter: blur(4px);
   }
 }
-@keyframes yPageTurnInForward {
+@keyframes ySoftIn {
   from {
     opacity: 0;
-    transform: perspective(1800px) rotateY(22deg) translateX(4%);
-    filter: brightness(0.75);
+    transform: translateY(10px) scale(0.992);
+    filter: blur(5px);
   }
   to {
     opacity: 1;
-    transform: perspective(1800px) rotateY(0deg) translateX(0);
-    filter: brightness(1);
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
   }
 }
-@keyframes yPageTurnOutBack {
-  from {
-    opacity: 1;
-    transform: perspective(1800px) rotateY(0deg);
-    filter: brightness(1);
-  }
-  to {
-    opacity: 0;
-    transform: perspective(1800px) rotateY(28deg) translateX(4%);
-    filter: brightness(0.65);
-  }
-}
-@keyframes yPageTurnInBack {
-  from {
-    opacity: 0;
-    transform: perspective(1800px) rotateY(-22deg) translateX(-4%);
-    filter: brightness(0.75);
-  }
-  to {
-    opacity: 1;
-    transform: perspective(1800px) rotateY(0deg) translateX(0);
-    filter: brightness(1);
-  }
-}
-.page {
-  transform-origin: left center;
-  animation: yPageTurnInForward 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.page,
 :root[data-turn='back'] .page {
-  transform-origin: right center;
-  animation: yPageTurnInBack 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center center;
+  animation: ySoftIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Live YUTORI AI typewriter transition right inside the open hero headline */
+.sanctuary-hero h1 {
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+  max-width: min(740px, 90vw);
+}
+.sanctuary-hero h1.is-rewriting {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.sanctuary-hero h1.is-ai-typed {
+  font-size: clamp(1.32rem, 2.55vw, 2.15rem) !important;
+  line-height: 1.32;
+  font-weight: 400;
+  color: #edf4ff !important;
+  -webkit-text-fill-color: #edf4ff;
+}
+.sanctuary-hero h1.is-typing::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 0.92em;
+  margin-left: 4px;
+  vertical-align: -0.1em;
+  background: #f5c86b;
+  animation: yCaretBlink 0.75s ease-in-out infinite;
+}
+@keyframes yCaretBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+/* Tiny minimal Explore today button (replaces giant peach pill) */
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn {
+  background: rgba(10, 20, 44, 0.46) !important;
+  border: 1px solid rgba(162, 214, 255, 0.24) !important;
+  color: #e6f0ff !important;
+  min-height: 34px !important;
+  padding: 6px 16px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn::before {
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  background: #f5c86b;
+}
+/* Keep living listening Tree of Life glowing behind Journal */
+:root[data-route='journal'] .canopy-art {
+  opacity: 0.92 !important;
+}
+/* Crisp symmetrical alignment for Your focus, Daily observations, and Review sections */
+.review-stage > .panel.daily-detail,
+.review-stage > .overview,
+.review-stage > .daily-observations {
+  width: 100% !important;
+  max-width: 780px !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+}
+.review-stage .brief {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+.review-stage .brief .next-action {
+  margin-inline: auto !important;
+  text-align: center;
+  align-items: center;
+}
+.review-stage .brief .lens-actions {
+  justify-content: center;
+}
+.review-stage .brief-evidence {
+  width: 100%;
+  justify-content: center !important;
+  align-items: center;
+  gap: 24px;
+}
+.review-stage .metrics {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin-top: 12px;
 }
 /* Keep Review day pill cleanly anchored away from the sailboat silhouette */
 .sanctuary[data-expanded='false'] .continuum-review {
@@ -14281,113 +14341,42 @@ function blossomTree() {
   if (!c) return art;
   c.scale(2, 2);
 
-  // Atmospheric twilight-to-indigo sky with smooth horizon haze.
-  const sky = c.createLinearGradient(0, 0, 0, 450);
-  for (const [at, color] of /** @type {const} */ ([
-    [0, '#040816'],
-    [0.36, '#151935'],
-    [0.62, '#5e3d5d'],
-    [0.715, '#9d6272'],
-    [0.725, '#2b223d'],
-    [0.84, '#0c1226'],
-    [1, '#040917']
-  ]))
-    sky.addColorStop(at, color);
+  // Deep sapphire-obsidian cosmic backdrop matching Today's stardust world (zero flat pink lake)
+  const sky = c.createRadialGradient(520, 260, 20, 420, 240, 520);
+  sky.addColorStop(0, '#0d2659');
+  sky.addColorStop(0.5, '#06122e');
+  sky.addColorStop(1, '#020612');
   c.fillStyle = sky;
   c.fillRect(0, 0, 800, 450);
 
-  // Faint distant night stars in the upper sky.
-  for (let i = 0; i < 85; i++) {
+  // Subtle cosmic stars & gold stardust behind the living listening Tree of Life
+  for (let i = 0; i < 120; i++) {
     const sx = random(i * 19 + 7) * 800;
-    const sy = random(i * 31 + 11) * 205;
-    const a = 0.14 + random(i * 43) * 0.52;
-    c.fillStyle = 'rgba(232,236,255,' + a + ')';
+    const sy = random(i * 31 + 11) * 420;
+    const a = 0.16 + random(i * 43) * 0.56;
+    c.fillStyle = i % 3 === 0 ? 'rgba(245,200,107,' + a + ')' : 'rgba(182,226,255,' + a + ')';
     c.beginPath();
-    c.arc(sx, sy, 0.35 + random(i * 59) * 0.75, 0, tau);
+    c.arc(sx, sy, 0.4 + random(i * 59) * 0.85, 0, tau);
     c.fill();
   }
 
-  // Soft glowing moon with subtle lunar shading & warm atmospheric corona.
-  glow(c, 670, 225, 155, '#ffb88258');
-  glow(c, 670, 225, 58, '#ffd9b27a');
-  const moonGrad = c.createRadialGradient(664, 218, 2, 670, 225, 21);
-  moonGrad.addColorStop(0, '#fff5e4');
-  moonGrad.addColorStop(0.75, '#eed2b8');
-  moonGrad.addColorStop(1, '#c89f90');
-  c.fillStyle = moonGrad;
-  c.beginPath();
-  c.arc(670, 225, 20, 0, tau);
-  c.fill();
-  // Subtle lunar mare texture inside the moon disc.
-  c.save();
-  c.beginPath();
-  c.arc(670, 225, 20, 0, tau);
-  c.clip();
-  for (let i = 0; i < 14; i++) {
-    c.fillStyle = 'rgba(130,98,96,' + (0.06 + random(i + 201) * 0.08) + ')';
-    c.beginPath();
-    c.arc(656 + random(i + 12) * 28, 212 + random(i + 34) * 26, 2 + random(i + 56) * 5, 0, tau);
-    c.fill();
-  }
-  c.restore();
+  // Soft golden cosmic aura crowning the tree
+  glow(c, 520, 175, 220, 'rgba(72, 168, 255, 0.16)');
+  glow(c, 520, 185, 115, 'rgba(245, 200, 107, 0.16)');
 
-  // Soft layered mountain ridges with aerial perspective mist.
-  for (let k = 0; k < 3; k++) {
-    const mg = c.createLinearGradient(0, 255 + k * 14, 0, 326);
-    mg.addColorStop(0, ['#4d385a8c', '#261e3cc4', '#101428f2'][k]);
-    mg.addColorStop(1, ['#261e3a88', '#15152cc8', '#090c1a'][k]);
-    c.fillStyle = mg;
-    c.beginPath();
-    c.moveTo(0, 326);
-    for (let x = 0; x <= 800; x += 4) {
-      c.lineTo(
-        x,
-        274 +
-          k * 14 +
-          12 * Math.sin(x * 0.019 + k * 5.2) +
-          5 * Math.sin(x * 0.041 + k * 3.1) +
-          1.4 * random(x + k * 91)
-      );
-    }
-    c.lineTo(800, 326);
-    c.closePath();
-    c.fill();
-  }
-
-  // Contoured mossy islet with organic shoreline (not a flat oval sticker).
-  const bankGrad = c.createLinearGradient(0, 304, 0, 330);
-  bankGrad.addColorStop(0, '#171124');
-  bankGrad.addColorStop(0.55, '#0c0f1f');
-  bankGrad.addColorStop(1, '#070a15');
+  // Gentle organic cosmic ground contour beneath roots (no jagged mountains)
+  const bankGrad = c.createLinearGradient(0, 304, 0, 345);
+  bankGrad.addColorStop(0, '#0b1834');
+  bankGrad.addColorStop(0.65, '#050d22');
+  bankGrad.addColorStop(1, 'rgba(2, 6, 18, 0)');
   c.fillStyle = bankGrad;
   c.beginPath();
-  c.moveTo(372, 324);
-  c.bezierCurveTo(426, 311, 476, 304, 536, 303);
-  c.bezierCurveTo(588, 303, 636, 311, 694, 324);
-  c.quadraticCurveTo(540, 331, 372, 324);
+  c.moveTo(350, 330);
+  c.bezierCurveTo(420, 310, 480, 302, 540, 302);
+  c.bezierCurveTo(596, 302, 646, 311, 710, 330);
+  c.quadraticCurveTo(540, 344, 350, 330);
   c.closePath();
   c.fill();
-  // Soft silhouette reeds & grasses along the shoreline.
-  c.strokeStyle = '#0e0c1a';
-  for (let i = 0; i < 42; i++) {
-    const gx = 398 + random(i * 17 + 3) * 268;
-    const gy = 319 - Math.sin(((gx - 398) / 268) * Math.PI) * 11;
-    const gh = 4 + random(i * 23) * 9;
-    c.lineWidth = 0.65 + random(i * 31) * 0.55;
-    c.beginPath();
-    c.moveTo(gx, gy + 2);
-    c.quadraticCurveTo(
-      gx + (random(i) - 0.5) * 6,
-      gy - gh * 0.6,
-      gx + (random(i + 5) - 0.5) * 10,
-      gy - gh
-    );
-    c.stroke();
-  }
-
-  // Subtle soft reflection of the moon & sakura hue in the water beneath.
-  glow(c, 670, 344, 64, '#ffb98234');
-  glow(c, 530, 345, 118, '#b85c7e1f');
 
   // Ancient gnarled sakura trunk with flared root buttresses & textured bark.
   const barkGrad = c.createLinearGradient(492, 185, 578, 316);
@@ -14595,25 +14584,6 @@ function habitat(layer) {
     c.setTransform(scale, 0, 0, scale, x, y);
     orchard ??= blossomTree();
     c.drawImage(orchard, 0, 0, 800, 450);
-    currents(c, flowing ? time : 0);
-    // Quiet silhouetted sailboat gliding gently back and forth across the moonlit lake.
-    const cycle = flowing ? (time * 0.014) % 2 : 0.36;
-    const dir = cycle <= 1 ? 1 : -1;
-    const p = cycle <= 1 ? cycle : 2 - cycle;
-    const bx = 40 + p * 720;
-    const by = 376 + Math.sin(p * Math.PI) * 14;
-    drawJournalBoat(
-      c,
-      bx,
-      by,
-      1.05,
-      dir,
-      flowing ? time : 0,
-      324,
-      450,
-      'rgba(255,214,186,0.48)',
-      0.9
-    );
     if (prefs.organic !== 'false') petals(c, time, 800, 450, true);
     if (state) tree(c, time, state);
     if (prefs.organic !== 'false') flight(c, 800, 450, time);
@@ -16384,7 +16354,7 @@ function journeyPage(snapshot, navigate, capture, ask) {
       num: '04',
       title: 'Reflect',
       state: reflections.length > 0 ? 'done' : 'next',
-      metric: snapshot.ai ? '✦ AI' : 'Journal',
+      metric: snapshot.ai ? '✦ YUTORI AI' : 'Journal',
       run: () => (snapshot.ai && snapshot.writesEnabled ? ask() : navigate('journal'))
     }
   ];
@@ -16419,7 +16389,7 @@ function journeyPage(snapshot, navigate, capture, ask) {
       snapshot.mode === 'live'
     ],
     ['Writes', snapshot.writesEnabled ? 'Active' : 'Locked', snapshot.writesEnabled],
-    ['Gemini AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
+    ['YUTORI AI', snapshot.ai ? 'Enabled' : 'Off in Control_Center', snapshot.ai],
     ['Activities', snapshot.activities.length + ' configured', snapshot.activities.length > 0],
     [
       'Health Bridge',
@@ -17489,7 +17459,7 @@ function todayPage(
 
   const card = el('details', '', 'panel daily-detail practice');
   if (guide) {
-    card.append(el('summary', (guide.ai ? '✦ AI Day Brief' : 'Daily read') + ' · ' + guide.why));
+    card.append(el('summary', (guide.ai ? '✦ YUTORI AI' : 'Daily read') + ' · ' + guide.why));
     if (guide.goal) card.append(el('h2', guide.goal));
     card.append(el('p', guide.action));
     // Live signals strip grounded directly in Health_Daily_Metrics & Digital_Discipline
@@ -17501,7 +17471,21 @@ function todayPage(
           Math.round(snapshot.digitalSummary.minutes) +
             'm screen · ' +
             snapshot.digitalSummary.worthNoCount +
-            ' low-worth',
+            ' low-worth (' +
+            (snapshot.digitalSummary.topApp || 'Apps') +
+            ')',
+          'ai-sig-chip'
+        )
+      );
+    }
+    if (snapshot.healthArc?.sleepStart && snapshot.healthArc?.sleepEnd) {
+      signalsStrip.append(
+        el(
+          'span',
+          'Sleep ' +
+            snapshot.healthArc.sleepStart.slice(11, 16) +
+            '–' +
+            snapshot.healthArc.sleepEnd.slice(11, 16),
           'ai-sig-chip'
         )
       );
@@ -17516,13 +17500,68 @@ function todayPage(
       aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
     if (snapshot.ai && snapshot.writesEnabled) {
       aiActions.append(
-        button('✦ Log with AI', () => ask(''), 'ai-ask-btn'),
+        button('✦ Ask YUTORI AI', () => ask(''), 'ai-ask-btn'),
         button('Compare days', explore, 'ai-ask-btn')
       );
     }
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: '✦ AI Brief', accent: true, panel: card });
+    sections.push({ id: 'brief', label: '✦ YUTORI AI', accent: true, panel: card });
+  }
+  // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
+  if (snapshot.healthArc || snapshot.digitalSummary) {
+    const pulsePanel = el('details', '', 'panel daily-detail life-pulse-panel');
+    pulsePanel.append(el('summary', 'Health & Digital signals'));
+    const gridStats = el('div', '', 'status-pills');
+    if (snapshot.healthArc?.sleepStart && snapshot.healthArc?.sleepEnd) {
+      const c = el('div', '', 'status-chip is-ok');
+      c.append(
+        el('small', 'Sleep window'),
+        el(
+          'strong',
+          snapshot.healthArc.sleepStart.slice(11, 16) +
+            ' → ' +
+            snapshot.healthArc.sleepEnd.slice(11, 16)
+        )
+      );
+      gridStats.append(c);
+    }
+    if (snapshot.healthArc?.hourlySteps?.length) {
+      const stepsSum = snapshot.healthArc.hourlySteps.reduce((a, b) => a + b.steps, 0);
+      const c = el('div', '', 'status-chip is-ok');
+      c.append(el('small', 'Steps logged'), el('strong', stepsSum.toLocaleString()));
+      gridStats.append(c);
+    }
+    if (snapshot.healthArc) {
+      const walks = [
+        snapshot.healthArc.morningWalk === 'YES' ? 'Morning' : '',
+        snapshot.healthArc.postLunchWalk === 'YES' ? 'Midday' : '',
+        snapshot.healthArc.eveningWalk === 'YES' ? 'Evening' : ''
+      ].filter(Boolean);
+      const c = el('div', '', 'status-chip' + (walks.length ? ' is-ok' : ''));
+      c.append(
+        el('small', 'Walks'),
+        el('strong', walks.length ? walks.join(' · ') : 'None logged')
+      );
+      gridStats.append(c);
+    }
+    if (snapshot.digitalSummary) {
+      const c = el('div', '', 'status-chip');
+      c.append(
+        el('small', 'Digital discipline'),
+        el(
+          'strong',
+          Math.round(snapshot.digitalSummary.minutes) +
+            'm · ' +
+            snapshot.digitalSummary.worthNoCount +
+            ' Worth: No'
+        )
+      );
+      gridStats.append(c);
+    }
+    pulsePanel.append(gridStats);
+    stageHost.append(pulsePanel);
+    sections.push({ id: 'pulse', label: 'Vitals & Screen', panel: pulsePanel });
   }
   stageHost.append(overview);
   page.append(opening, review);
@@ -18963,10 +19002,10 @@ function mountProceduralField(
     cam.pointerX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
     cam.pointerY = 1 - (e.clientY / Math.max(1, innerHeight)) * 2;
     cam.pointerActive = true;
-    targetTiltX = cam.pointerX;
-    targetTiltY = cam.pointerY;
-    // Gentle lake wake ripple when gliding across the water line
-    if (e.clientY > height * 0.74 && elapsed - lastRippleAt > 0.22) {
+    // Keep the Living Lotus & camera rock-steady on mouse move (only gentle particle wakes react)
+    targetTiltX = 0;
+    targetTiltY = 0;
+    if (elapsed - lastRippleAt > 0.34) {
       lastRippleAt = elapsed;
       ripples.push({ x: e.clientX, y: e.clientY, born: elapsed });
     }
@@ -19344,19 +19383,22 @@ function livingContinuum(
       sessionStorage.setItem('yt-welcomed', '1');
     }
   } catch {}
+  const headline = el('h1', snapshot.intention || 'Make room for life.');
   let pulseCard = /** @type {HTMLElement|null} */ (null);
   if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
     const g = snapshot.guide;
-    // Weightless visual whisper pill (no prose box covering the living lotus!)
     const pill = el('aside', '', 'sanctuary-pulse is-minimal');
-    pill.setAttribute('aria-label', g.ai ? 'AI Coach challenge' : 'Daily challenge');
+    pill.setAttribute('aria-label', g.ai ? 'YUTORI AI' : 'Daily read');
     const dots = el('span', '', 'pulse-dots');
     dots.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < Math.min(6, signals.coverage.total); i++) {
-      const dot = el('i', '', i < signals.coverage.observed ? 'is-lit' : '');
-      dots.append(dot);
+      dots.append(el('i', '', i < signals.coverage.observed ? 'is-lit' : ''));
     }
-    const label = el('span', (g.ai ? '✦ ' : '') + (g.goal || 'Next step'), 'pulse-label');
+    const label = el(
+      'span',
+      (g.ai ? '✦ YUTORI AI · ' : '') + (g.goal || 'Next step'),
+      'pulse-label'
+    );
     pill.append(dots, label);
     if (g.activity && snapshot.writesEnabled) {
       const actBtn = button('Go', () => capture(g.activity), 'sanctuary-pulse-cta');
@@ -19374,12 +19416,55 @@ function livingContinuum(
     hideBtn.setAttribute('aria-label', 'Hide');
     pill.append(hideBtn);
     pulseCard = pill;
+
+    // Slowly fade out the initial motto and rewrite live with YUTORI AI's crisp day read
+    const quiet =
+      document.documentElement.dataset.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aiLine = g.action.replace(/Stretch:\s*/i, '');
+    if (aiLine && !quiet) {
+      const waitTimer = window.setTimeout(() => {
+        if (!headline.isConnected || lifetime.signal.aborted) return;
+        headline.classList.add('is-rewriting');
+        const fadeTimer = window.setTimeout(() => {
+          if (!headline.isConnected || lifetime.signal.aborted) return;
+          headline.textContent = '';
+          headline.classList.remove('is-rewriting');
+          headline.classList.add('is-ai-typed', 'is-typing');
+          let idx = 0;
+          const stepTimer = window.setInterval(() => {
+            if (!headline.isConnected || lifetime.signal.aborted) {
+              window.clearInterval(stepTimer);
+              return;
+            }
+            idx += 1;
+            headline.textContent = aiLine.slice(0, idx);
+            if (idx >= aiLine.length) {
+              window.clearInterval(stepTimer);
+              headline.classList.remove('is-typing');
+            }
+          }, 22);
+          lifetime.signal.addEventListener('abort', () => window.clearInterval(stepTimer), {
+            once: true
+          });
+        }, 520);
+        lifetime.signal.addEventListener('abort', () => window.clearTimeout(fadeTimer), {
+          once: true
+        });
+      }, 2200);
+      lifetime.signal.addEventListener('abort', () => window.clearTimeout(waitTimer), {
+        once: true
+      });
+    } else if (aiLine) {
+      headline.textContent = aiLine;
+      headline.classList.add('is-ai-typed');
+    }
   }
 
   hero.append(
     meta,
     greeting,
-    el('h1', snapshot.intention || 'Make room for life.'),
+    headline,
     storyWhisper,
     ...(pulseCard ? [pulseCard] : []),
     exploreToggle
@@ -21968,7 +22053,14 @@ function previewTransport(today = localDay()) {
                   ]
                 }
               : null,
-          digitalSummary: null,
+          digitalSummary:
+            selected === today
+              ? {
+                  minutes: 94,
+                  worthNoCount: 2,
+                  topApp: 'Social'
+                }
+              : null,
           day: selected,
           today,
           intention: 'Make room for what matters.',

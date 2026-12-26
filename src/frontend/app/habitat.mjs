@@ -237,113 +237,42 @@ function blossomTree() {
   if (!c) return art;
   c.scale(2, 2);
 
-  // Atmospheric twilight-to-indigo sky with smooth horizon haze.
-  const sky = c.createLinearGradient(0, 0, 0, 450);
-  for (const [at, color] of /** @type {const} */ ([
-    [0, '#040816'],
-    [0.36, '#151935'],
-    [0.62, '#5e3d5d'],
-    [0.715, '#9d6272'],
-    [0.725, '#2b223d'],
-    [0.84, '#0c1226'],
-    [1, '#040917']
-  ]))
-    sky.addColorStop(at, color);
+  // Deep sapphire-obsidian cosmic backdrop matching Today's stardust world (zero flat pink lake)
+  const sky = c.createRadialGradient(520, 260, 20, 420, 240, 520);
+  sky.addColorStop(0, '#0d2659');
+  sky.addColorStop(0.5, '#06122e');
+  sky.addColorStop(1, '#020612');
   c.fillStyle = sky;
   c.fillRect(0, 0, 800, 450);
 
-  // Faint distant night stars in the upper sky.
-  for (let i = 0; i < 85; i++) {
+  // Subtle cosmic stars & gold stardust behind the living listening Tree of Life
+  for (let i = 0; i < 120; i++) {
     const sx = random(i * 19 + 7) * 800;
-    const sy = random(i * 31 + 11) * 205;
-    const a = 0.14 + random(i * 43) * 0.52;
-    c.fillStyle = 'rgba(232,236,255,' + a + ')';
+    const sy = random(i * 31 + 11) * 420;
+    const a = 0.16 + random(i * 43) * 0.56;
+    c.fillStyle = i % 3 === 0 ? 'rgba(245,200,107,' + a + ')' : 'rgba(182,226,255,' + a + ')';
     c.beginPath();
-    c.arc(sx, sy, 0.35 + random(i * 59) * 0.75, 0, tau);
+    c.arc(sx, sy, 0.4 + random(i * 59) * 0.85, 0, tau);
     c.fill();
   }
 
-  // Soft glowing moon with subtle lunar shading & warm atmospheric corona.
-  glow(c, 670, 225, 155, '#ffb88258');
-  glow(c, 670, 225, 58, '#ffd9b27a');
-  const moonGrad = c.createRadialGradient(664, 218, 2, 670, 225, 21);
-  moonGrad.addColorStop(0, '#fff5e4');
-  moonGrad.addColorStop(0.75, '#eed2b8');
-  moonGrad.addColorStop(1, '#c89f90');
-  c.fillStyle = moonGrad;
-  c.beginPath();
-  c.arc(670, 225, 20, 0, tau);
-  c.fill();
-  // Subtle lunar mare texture inside the moon disc.
-  c.save();
-  c.beginPath();
-  c.arc(670, 225, 20, 0, tau);
-  c.clip();
-  for (let i = 0; i < 14; i++) {
-    c.fillStyle = 'rgba(130,98,96,' + (0.06 + random(i + 201) * 0.08) + ')';
-    c.beginPath();
-    c.arc(656 + random(i + 12) * 28, 212 + random(i + 34) * 26, 2 + random(i + 56) * 5, 0, tau);
-    c.fill();
-  }
-  c.restore();
+  // Soft golden cosmic aura crowning the tree
+  glow(c, 520, 175, 220, 'rgba(72, 168, 255, 0.16)');
+  glow(c, 520, 185, 115, 'rgba(245, 200, 107, 0.16)');
 
-  // Soft layered mountain ridges with aerial perspective mist.
-  for (let k = 0; k < 3; k++) {
-    const mg = c.createLinearGradient(0, 255 + k * 14, 0, 326);
-    mg.addColorStop(0, ['#4d385a8c', '#261e3cc4', '#101428f2'][k]);
-    mg.addColorStop(1, ['#261e3a88', '#15152cc8', '#090c1a'][k]);
-    c.fillStyle = mg;
-    c.beginPath();
-    c.moveTo(0, 326);
-    for (let x = 0; x <= 800; x += 4) {
-      c.lineTo(
-        x,
-        274 +
-          k * 14 +
-          12 * Math.sin(x * 0.019 + k * 5.2) +
-          5 * Math.sin(x * 0.041 + k * 3.1) +
-          1.4 * random(x + k * 91)
-      );
-    }
-    c.lineTo(800, 326);
-    c.closePath();
-    c.fill();
-  }
-
-  // Contoured mossy islet with organic shoreline (not a flat oval sticker).
-  const bankGrad = c.createLinearGradient(0, 304, 0, 330);
-  bankGrad.addColorStop(0, '#171124');
-  bankGrad.addColorStop(0.55, '#0c0f1f');
-  bankGrad.addColorStop(1, '#070a15');
+  // Gentle organic cosmic ground contour beneath roots (no jagged mountains)
+  const bankGrad = c.createLinearGradient(0, 304, 0, 345);
+  bankGrad.addColorStop(0, '#0b1834');
+  bankGrad.addColorStop(0.65, '#050d22');
+  bankGrad.addColorStop(1, 'rgba(2, 6, 18, 0)');
   c.fillStyle = bankGrad;
   c.beginPath();
-  c.moveTo(372, 324);
-  c.bezierCurveTo(426, 311, 476, 304, 536, 303);
-  c.bezierCurveTo(588, 303, 636, 311, 694, 324);
-  c.quadraticCurveTo(540, 331, 372, 324);
+  c.moveTo(350, 330);
+  c.bezierCurveTo(420, 310, 480, 302, 540, 302);
+  c.bezierCurveTo(596, 302, 646, 311, 710, 330);
+  c.quadraticCurveTo(540, 344, 350, 330);
   c.closePath();
   c.fill();
-  // Soft silhouette reeds & grasses along the shoreline.
-  c.strokeStyle = '#0e0c1a';
-  for (let i = 0; i < 42; i++) {
-    const gx = 398 + random(i * 17 + 3) * 268;
-    const gy = 319 - Math.sin(((gx - 398) / 268) * Math.PI) * 11;
-    const gh = 4 + random(i * 23) * 9;
-    c.lineWidth = 0.65 + random(i * 31) * 0.55;
-    c.beginPath();
-    c.moveTo(gx, gy + 2);
-    c.quadraticCurveTo(
-      gx + (random(i) - 0.5) * 6,
-      gy - gh * 0.6,
-      gx + (random(i + 5) - 0.5) * 10,
-      gy - gh
-    );
-    c.stroke();
-  }
-
-  // Subtle soft reflection of the moon & sakura hue in the water beneath.
-  glow(c, 670, 344, 64, '#ffb98234');
-  glow(c, 530, 345, 118, '#b85c7e1f');
 
   // Ancient gnarled sakura trunk with flared root buttresses & textured bark.
   const barkGrad = c.createLinearGradient(492, 185, 578, 316);
@@ -551,25 +480,6 @@ export function habitat(layer) {
     c.setTransform(scale, 0, 0, scale, x, y);
     orchard ??= blossomTree();
     c.drawImage(orchard, 0, 0, 800, 450);
-    currents(c, flowing ? time : 0);
-    // Quiet silhouetted sailboat gliding gently back and forth across the moonlit lake.
-    const cycle = flowing ? (time * 0.014) % 2 : 0.36;
-    const dir = cycle <= 1 ? 1 : -1;
-    const p = cycle <= 1 ? cycle : 2 - cycle;
-    const bx = 40 + p * 720;
-    const by = 376 + Math.sin(p * Math.PI) * 14;
-    drawJournalBoat(
-      c,
-      bx,
-      by,
-      1.05,
-      dir,
-      flowing ? time : 0,
-      324,
-      450,
-      'rgba(255,214,186,0.48)',
-      0.9
-    );
     if (prefs.organic !== 'false') petals(c, time, 800, 450, true);
     if (state) tree(c, time, state);
     if (prefs.organic !== 'false') flight(c, 800, 450, time);

@@ -4312,83 +4312,143 @@ select option {
   line-height: 1.38;
   color: rgba(215, 226, 250, 0.78);
 }
-/* Tactile 3D book-page turn transitions across chapters (Today · Journey · Life Desk · Patterns · Journal) */
+/* Silky slow cross-dissolve across routes (zero skewed 3D rotation) */
 ::view-transition-group(root) {
-  perspective: 1800px;
+  perspective: none;
 }
 :root[data-turn='forward']::view-transition-old(root),
+:root[data-turn='back']::view-transition-old(root),
 ::view-transition-old(root) {
-  transform-origin: left center;
-  animation: yPageTurnOutForward 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
+  transform-origin: center center;
+  animation: ySoftOut 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 :root[data-turn='forward']::view-transition-new(root),
+:root[data-turn='back']::view-transition-new(root),
 ::view-transition-new(root) {
-  transform-origin: left center;
-  animation: yPageTurnInForward 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center center;
+  animation: ySoftIn 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-:root[data-turn='back']::view-transition-old(root) {
-  transform-origin: right center;
-  animation: yPageTurnOutBack 0.44s cubic-bezier(0.32, 0, 0.2, 1) both;
-}
-:root[data-turn='back']::view-transition-new(root) {
-  transform-origin: right center;
-  animation: yPageTurnInBack 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes yPageTurnOutForward {
+@keyframes ySoftOut {
   from {
     opacity: 1;
-    transform: perspective(1800px) rotateY(0deg);
-    filter: brightness(1);
+    filter: blur(0px);
   }
   to {
     opacity: 0;
-    transform: perspective(1800px) rotateY(-28deg) translateX(-4%);
-    filter: brightness(0.65);
+    filter: blur(4px);
   }
 }
-@keyframes yPageTurnInForward {
+@keyframes ySoftIn {
   from {
     opacity: 0;
-    transform: perspective(1800px) rotateY(22deg) translateX(4%);
-    filter: brightness(0.75);
+    transform: translateY(10px) scale(0.992);
+    filter: blur(5px);
   }
   to {
     opacity: 1;
-    transform: perspective(1800px) rotateY(0deg) translateX(0);
-    filter: brightness(1);
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
   }
 }
-@keyframes yPageTurnOutBack {
-  from {
-    opacity: 1;
-    transform: perspective(1800px) rotateY(0deg);
-    filter: brightness(1);
-  }
-  to {
-    opacity: 0;
-    transform: perspective(1800px) rotateY(28deg) translateX(4%);
-    filter: brightness(0.65);
-  }
-}
-@keyframes yPageTurnInBack {
-  from {
-    opacity: 0;
-    transform: perspective(1800px) rotateY(-22deg) translateX(-4%);
-    filter: brightness(0.75);
-  }
-  to {
-    opacity: 1;
-    transform: perspective(1800px) rotateY(0deg) translateX(0);
-    filter: brightness(1);
-  }
-}
-.page {
-  transform-origin: left center;
-  animation: yPageTurnInForward 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.page,
 :root[data-turn='back'] .page {
-  transform-origin: right center;
-  animation: yPageTurnInBack 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center center;
+  animation: ySoftIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Live YUTORI AI typewriter transition right inside the open hero headline */
+.sanctuary-hero h1 {
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+  max-width: min(740px, 90vw);
+}
+.sanctuary-hero h1.is-rewriting {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.sanctuary-hero h1.is-ai-typed {
+  font-size: clamp(1.32rem, 2.55vw, 2.15rem) !important;
+  line-height: 1.32;
+  font-weight: 400;
+  color: #edf4ff !important;
+  -webkit-text-fill-color: #edf4ff;
+}
+.sanctuary-hero h1.is-typing::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 0.92em;
+  margin-left: 4px;
+  vertical-align: -0.1em;
+  background: #f5c86b;
+  animation: yCaretBlink 0.75s ease-in-out infinite;
+}
+@keyframes yCaretBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+/* Tiny minimal Explore today button (replaces giant peach pill) */
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn {
+  background: rgba(10, 20, 44, 0.46) !important;
+  border: 1px solid rgba(162, 214, 255, 0.24) !important;
+  color: #e6f0ff !important;
+  min-height: 34px !important;
+  padding: 6px 16px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+.sanctuary[data-expanded='false'] .sanctuary-explore-btn::before {
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  background: #f5c86b;
+}
+/* Keep living listening Tree of Life glowing behind Journal */
+:root[data-route='journal'] .canopy-art {
+  opacity: 0.92 !important;
+}
+/* Crisp symmetrical alignment for Your focus, Daily observations, and Review sections */
+.review-stage > .panel.daily-detail,
+.review-stage > .overview,
+.review-stage > .daily-observations {
+  width: 100% !important;
+  max-width: 780px !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+}
+.review-stage .brief {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+.review-stage .brief .next-action {
+  margin-inline: auto !important;
+  text-align: center;
+  align-items: center;
+}
+.review-stage .brief .lens-actions {
+  justify-content: center;
+}
+.review-stage .brief-evidence {
+  width: 100%;
+  justify-content: center !important;
+  align-items: center;
+  gap: 24px;
+}
+.review-stage .metrics {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin-top: 12px;
 }
 /* Keep Review day pill cleanly anchored away from the sailboat silhouette */
 .sanctuary[data-expanded='false'] .continuum-review {

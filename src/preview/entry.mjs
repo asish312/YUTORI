@@ -324,7 +324,14 @@ export function previewTransport(today = localDay()) {
                   ]
                 }
               : null,
-          digitalSummary: null,
+          digitalSummary:
+            selected === today
+              ? {
+                  minutes: 94,
+                  worthNoCount: 2,
+                  topApp: 'Social'
+                }
+              : null,
           day: selected,
           today,
           intention: 'Make room for what matters.',

@@ -490,10 +490,10 @@ function mountProceduralField(
     cam.pointerX = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
     cam.pointerY = 1 - (e.clientY / Math.max(1, innerHeight)) * 2;
     cam.pointerActive = true;
-    targetTiltX = cam.pointerX;
-    targetTiltY = cam.pointerY;
-    // Gentle lake wake ripple when gliding across the water line
-    if (e.clientY > height * 0.74 && elapsed - lastRippleAt > 0.22) {
+    // Keep the Living Lotus & camera rock-steady on mouse move (only gentle particle wakes react)
+    targetTiltX = 0;
+    targetTiltY = 0;
+    if (elapsed - lastRippleAt > 0.34) {
       lastRippleAt = elapsed;
       ripples.push({ x: e.clientX, y: e.clientY, born: elapsed });
     }
@@ -871,19 +871,22 @@ export function livingContinuum(
       sessionStorage.setItem('yt-welcomed', '1');
     }
   } catch {}
+  const headline = el('h1', snapshot.intention || 'Make room for life.');
   let pulseCard = /** @type {HTMLElement|null} */ (null);
   if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
     const g = snapshot.guide;
-    // Weightless visual whisper pill (no prose box covering the living lotus!)
     const pill = el('aside', '', 'sanctuary-pulse is-minimal');
-    pill.setAttribute('aria-label', g.ai ? 'AI Coach challenge' : 'Daily challenge');
+    pill.setAttribute('aria-label', g.ai ? 'YUTORI AI' : 'Daily read');
     const dots = el('span', '', 'pulse-dots');
     dots.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < Math.min(6, signals.coverage.total); i++) {
-      const dot = el('i', '', i < signals.coverage.observed ? 'is-lit' : '');
-      dots.append(dot);
+      dots.append(el('i', '', i < signals.coverage.observed ? 'is-lit' : ''));
     }
-    const label = el('span', (g.ai ? '✦ ' : '') + (g.goal || 'Next step'), 'pulse-label');
+    const label = el(
+      'span',
+      (g.ai ? '✦ YUTORI AI · ' : '') + (g.goal || 'Next step'),
+      'pulse-label'
+    );
     pill.append(dots, label);
     if (g.activity && snapshot.writesEnabled) {
       const actBtn = button('Go', () => capture(g.activity), 'sanctuary-pulse-cta');
@@ -901,12 +904,55 @@ export function livingContinuum(
     hideBtn.setAttribute('aria-label', 'Hide');
     pill.append(hideBtn);
     pulseCard = pill;
+
+    // Slowly fade out the initial motto and rewrite live with YUTORI AI's crisp day read
+    const quiet =
+      document.documentElement.dataset.motion === 'false' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aiLine = g.action.replace(/Stretch:\s*/i, '');
+    if (aiLine && !quiet) {
+      const waitTimer = window.setTimeout(() => {
+        if (!headline.isConnected || lifetime.signal.aborted) return;
+        headline.classList.add('is-rewriting');
+        const fadeTimer = window.setTimeout(() => {
+          if (!headline.isConnected || lifetime.signal.aborted) return;
+          headline.textContent = '';
+          headline.classList.remove('is-rewriting');
+          headline.classList.add('is-ai-typed', 'is-typing');
+          let idx = 0;
+          const stepTimer = window.setInterval(() => {
+            if (!headline.isConnected || lifetime.signal.aborted) {
+              window.clearInterval(stepTimer);
+              return;
+            }
+            idx += 1;
+            headline.textContent = aiLine.slice(0, idx);
+            if (idx >= aiLine.length) {
+              window.clearInterval(stepTimer);
+              headline.classList.remove('is-typing');
+            }
+          }, 22);
+          lifetime.signal.addEventListener('abort', () => window.clearInterval(stepTimer), {
+            once: true
+          });
+        }, 520);
+        lifetime.signal.addEventListener('abort', () => window.clearTimeout(fadeTimer), {
+          once: true
+        });
+      }, 2200);
+      lifetime.signal.addEventListener('abort', () => window.clearTimeout(waitTimer), {
+        once: true
+      });
+    } else if (aiLine) {
+      headline.textContent = aiLine;
+      headline.classList.add('is-ai-typed');
+    }
   }
 
   hero.append(
     meta,
     greeting,
-    el('h1', snapshot.intention || 'Make room for life.'),
+    headline,
     storyWhisper,
     ...(pulseCard ? [pulseCard] : []),
     exploreToggle

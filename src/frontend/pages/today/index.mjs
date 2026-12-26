@@ -139,7 +139,7 @@ export function todayPage(
 
   const card = el('details', '', 'panel daily-detail practice');
   if (guide) {
-    card.append(el('summary', (guide.ai ? '✦ AI Day Brief' : 'Daily read') + ' · ' + guide.why));
+    card.append(el('summary', (guide.ai ? '✦ YUTORI AI' : 'Daily read') + ' · ' + guide.why));
     if (guide.goal) card.append(el('h2', guide.goal));
     card.append(el('p', guide.action));
     // Live signals strip grounded directly in Health_Daily_Metrics & Digital_Discipline
@@ -151,7 +151,21 @@ export function todayPage(
           Math.round(snapshot.digitalSummary.minutes) +
             'm screen · ' +
             snapshot.digitalSummary.worthNoCount +
-            ' low-worth',
+            ' low-worth (' +
+            (snapshot.digitalSummary.topApp || 'Apps') +
+            ')',
+          'ai-sig-chip'
+        )
+      );
+    }
+    if (snapshot.healthArc?.sleepStart && snapshot.healthArc?.sleepEnd) {
+      signalsStrip.append(
+        el(
+          'span',
+          'Sleep ' +
+            snapshot.healthArc.sleepStart.slice(11, 16) +
+            '–' +
+            snapshot.healthArc.sleepEnd.slice(11, 16),
           'ai-sig-chip'
         )
       );
@@ -166,13 +180,68 @@ export function todayPage(
       aiActions.append(button('Take challenge', () => capture(guide.activity), 'primary'));
     if (snapshot.ai && snapshot.writesEnabled) {
       aiActions.append(
-        button('✦ Log with AI', () => ask(''), 'ai-ask-btn'),
+        button('✦ Ask YUTORI AI', () => ask(''), 'ai-ask-btn'),
         button('Compare days', explore, 'ai-ask-btn')
       );
     }
     card.append(aiActions);
     stageHost.append(card);
-    sections.push({ id: 'brief', label: '✦ AI Brief', accent: true, panel: card });
+    sections.push({ id: 'brief', label: '✦ YUTORI AI', accent: true, panel: card });
+  }
+  // Collapsible Life Pulse panel surfacing sheet metrics that used to be hidden (Health + Digital Discipline)
+  if (snapshot.healthArc || snapshot.digitalSummary) {
+    const pulsePanel = el('details', '', 'panel daily-detail life-pulse-panel');
+    pulsePanel.append(el('summary', 'Health & Digital signals'));
+    const gridStats = el('div', '', 'status-pills');
+    if (snapshot.healthArc?.sleepStart && snapshot.healthArc?.sleepEnd) {
+      const c = el('div', '', 'status-chip is-ok');
+      c.append(
+        el('small', 'Sleep window'),
+        el(
+          'strong',
+          snapshot.healthArc.sleepStart.slice(11, 16) +
+            ' → ' +
+            snapshot.healthArc.sleepEnd.slice(11, 16)
+        )
+      );
+      gridStats.append(c);
+    }
+    if (snapshot.healthArc?.hourlySteps?.length) {
+      const stepsSum = snapshot.healthArc.hourlySteps.reduce((a, b) => a + b.steps, 0);
+      const c = el('div', '', 'status-chip is-ok');
+      c.append(el('small', 'Steps logged'), el('strong', stepsSum.toLocaleString()));
+      gridStats.append(c);
+    }
+    if (snapshot.healthArc) {
+      const walks = [
+        snapshot.healthArc.morningWalk === 'YES' ? 'Morning' : '',
+        snapshot.healthArc.postLunchWalk === 'YES' ? 'Midday' : '',
+        snapshot.healthArc.eveningWalk === 'YES' ? 'Evening' : ''
+      ].filter(Boolean);
+      const c = el('div', '', 'status-chip' + (walks.length ? ' is-ok' : ''));
+      c.append(
+        el('small', 'Walks'),
+        el('strong', walks.length ? walks.join(' · ') : 'None logged')
+      );
+      gridStats.append(c);
+    }
+    if (snapshot.digitalSummary) {
+      const c = el('div', '', 'status-chip');
+      c.append(
+        el('small', 'Digital discipline'),
+        el(
+          'strong',
+          Math.round(snapshot.digitalSummary.minutes) +
+            'm · ' +
+            snapshot.digitalSummary.worthNoCount +
+            ' Worth: No'
+        )
+      );
+      gridStats.append(c);
+    }
+    pulsePanel.append(gridStats);
+    stageHost.append(pulsePanel);
+    sections.push({ id: 'pulse', label: 'Vitals & Screen', panel: pulsePanel });
   }
   stageHost.append(overview);
   page.append(opening, review);
