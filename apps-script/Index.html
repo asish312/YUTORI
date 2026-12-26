@@ -6566,8 +6566,7 @@ select option {
 .orb-popover[hidden] {
   display: none;
 }
-.orb-pop-head,
-.flow-head {
+.orb-pop-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6639,7 +6638,7 @@ select option {
   font-size: 11.5px;
   cursor: pointer;
 }
-/* Collapsible top-right Flow & Tilt edge handles */
+/* Optional top-right Tilt edge handle */
 .sanctuary-handles {
   position: fixed;
   top: calc(var(--bar) + 12px);
@@ -6667,75 +6666,6 @@ select option {
 .sanctuary-chip.is-lit {
   border-color: rgba(116, 240, 198, 0.65);
   color: #d6fff0;
-}
-.flow-drawer {
-  position: fixed;
-  top: calc(var(--bar) + 52px);
-  right: clamp(14px, 3vw, 28px);
-  width: min(330px, 90vw);
-  max-height: 70vh;
-  overflow-y: auto;
-  z-index: 45;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(5, 10, 22, 0.93);
-  backdrop-filter: blur(26px) saturate(140%);
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
-  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.68);
-  padding: 15px 16px;
-  display: grid;
-  gap: 12px;
-  text-align: left;
-  animation: yMagicReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.flow-drawer[hidden] {
-  display: none;
-}
-.flow-body {
-  display: grid;
-  gap: 12px;
-}
-.flow-sec {
-  display: grid;
-  gap: 5px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.flow-sec:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.flow-label {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  color: #f1cb86;
-}
-.flow-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: #edf3ff;
-}
-.flow-item em {
-  font-style: normal;
-  font-size: 10.5px;
-  color: #93ead0;
-}
-.flow-text {
-  margin: 0;
-  font-size: 12px;
-  color: #eef4ff;
-}
-.flow-muted {
-  margin: 0;
-  font-size: 11px;
-  color: rgba(206, 224, 248, 0.68);
-}
-.flow-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 /* Bottom horizon journey arc — strictly transparent, single clean horizontal row */
 .sanctuary-arc {
@@ -7013,65 +6943,6 @@ select option {
   background: rgba(245, 200, 107, 0.26);
   transform: translateY(-1px);
 }
-/* Story-driven Journey Roadmap inside Flow drawer */
-.roadmap-steps {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-}
-.roadmap-step {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  grid-template-areas:
-    'num title'
-    'num impact';
-  align-items: start;
-  gap: 2px 10px;
-  width: 100%;
-  padding: 10px 12px;
-  text-align: left;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: #edf2ff;
-  cursor: pointer;
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    background 0.22s ease;
-}
-.roadmap-step:is(:hover, :focus-visible) {
-  transform: translateY(-1px);
-  border-color: rgba(245, 200, 107, 0.44);
-  background: rgba(245, 200, 107, 0.09);
-}
-.roadmap-step.is-now {
-  border-color: rgba(245, 200, 107, 0.36);
-  background: rgba(245, 200, 107, 0.07);
-}
-.roadmap-step.is-done .roadmap-num {
-  color: #4be3b5;
-}
-.roadmap-num {
-  grid-area: num;
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #f5c86b;
-  padding-top: 2px;
-}
-.roadmap-title {
-  grid-area: title;
-  font-size: 13px;
-  font-weight: 600;
-  color: #ffffff;
-}
-.roadmap-impact {
-  grid-area: impact;
-  font-size: 11.5px;
-  line-height: 1.38;
-  color: rgba(215, 226, 250, 0.78);
-}
 /* Motion-style SVG pathLength=1 + continuous pathOffset loop (pure CSS, 0 dependencies) */
 .sanctuary-breath-loop {
   width: min(146px, 38vw);
@@ -7335,8 +7206,7 @@ select option {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root),
-  .page,
-  .roadmap-step {
+  .page {
     animation: none !important;
     transition: none !important;
   }
@@ -8014,7 +7884,7 @@ select option {
   background: radial-gradient(ellipse 90% 65% at 50% 85%, #0c234d 0%, #050d22 52%, #020612 100%)
     fixed !important;
 }
-/* Keep Flow handle tucked cleanly beneath the top header without overlapping on scroll */
+/* Keep edge handle tucked cleanly beneath the top header without overlapping on scroll */
 .sanctuary-handles {
   position: absolute !important;
   top: calc(var(--bar) + 14px) !important;
@@ -18663,7 +18533,7 @@ define("src/frontend/widgets/living-continuum/index.mjs",function(load){
 const { getWarpPortal } = load("src/frontend/widgets/living-continuum/warp-portal.mjs");
 const { landscape } = load("src/frontend/widgets/living-continuum/landscape.mjs");
 const { el, button, glyph } = load("src/frontend/shared/ui/index.mjs");
-const { taskContext, formatDay, formatValue } = load("src/frontend/shared/presentation/index.mjs");
+const { formatDay, formatValue } = load("src/frontend/shared/presentation/index.mjs");
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
  * Minimalistic hidden world: open living sky on arrival, every detail tucked
@@ -19166,7 +19036,7 @@ function mountProceduralField(
       } else if (
         e.touches.length === 1 &&
         e.target instanceof Element &&
-        !e.target.closest('button,a,details,input,select,.orb-popover,.flow-drawer')
+        !e.target.closest('button,a,details,input,select,.orb-popover')
       ) {
         swipeStartX = e.touches[0].clientX;
         swipeStartY = e.touches[0].clientY;
@@ -19360,7 +19230,7 @@ function readEcosystemData() {
   } catch {
     /* A missing bridge leaves navigation usable. */
   }
-  return { host, family, finora };
+  return { family, finora };
 }
 
 /**
@@ -19804,232 +19674,8 @@ function livingContinuum(
     popover.hidden = false;
   }
 
-  // Collapsible right-edge "Flow" drawer (hidden until clicked — zero clutter on arrival!)
-  const flowDrawer = el('aside', '', 'flow-drawer');
-  flowDrawer.hidden = true;
-  flowDrawer.setAttribute('aria-label', "Today's Flow and quiet signals");
-  const flowHead = el('div', '', 'flow-head');
-  flowHead.append(
-    el('strong', "Today's Flow"),
-    button(
-      '×',
-      () => {
-        flowDrawer.hidden = true;
-      },
-      'orb-pop-close'
-    )
-  );
-  const flowBody = el('div', '', 'flow-body');
-
-  // 1) Open commitments preview
-  const taskSec = el('div', '', 'flow-sec');
-  taskSec.append(el('small', 'COMMITMENTS', 'flow-label'));
-  if (openTasks.length) {
-    for (const t of openTasks.slice(0, 4)) {
-      const row = el('div', '', 'flow-item');
-      const detail = el('details');
-      detail.append(
-        el('summary', t.title),
-        el('p', taskContext(t, snapshot.today) || 'No time estimate')
-      );
-      if (t.notes) detail.append(el('p', t.notes));
-      row.append(detail, el('em', t.priority || 'Open'));
-      taskSec.append(row);
-    }
-  } else {
-    taskSec.append(el('p', 'No open commitments right now.', 'flow-muted'));
-  }
-  taskSec.append(
-    button(
-      'Open Life Desk →',
-      () => {
-        flowDrawer.hidden = true;
-        desk();
-      },
-      'orb-pop-link'
-    )
-  );
-  flowBody.append(taskSec);
-
-  // 2) Real live Health_Daily_Metrics telemetry whisper (when available)
-  if (snapshot.healthArc) {
-    const hSec = el('div', '', 'flow-sec');
-    hSec.append(el('small', 'LIVE RHYTHM', 'flow-label'));
-    const h = snapshot.healthArc;
-    if (h.sleepStart && h.sleepEnd) {
-      hSec.append(
-        el(
-          'div',
-          'Sleep window · ' + h.sleepStart.slice(11, 16) + ' → ' + h.sleepEnd.slice(11, 16),
-          'flow-item'
-        )
-      );
-    }
-    if (h.napHours !== null) hSec.append(el('div', 'Nap · ' + h.napHours + ' hrs', 'flow-item'));
-    if (h.hourlySteps.length) {
-      const total = h.hourlySteps.reduce((s, p) => s + p.steps, 0);
-      hSec.append(
-        el(
-          'div',
-          'Hourly steps · ' + total.toLocaleString() + ' across ' + h.hourlySteps.length + ' hrs',
-          'flow-item'
-        )
-      );
-    }
-    flowBody.append(hSec);
-  }
-
-  // 3) Digital Discipline quiet signal (when present)
-  if (snapshot.digitalSummary) {
-    const dSec = el('div', '', 'flow-sec');
-    dSec.append(el('small', 'DIGITAL DISCIPLINE', 'flow-label'));
-    const ds = snapshot.digitalSummary;
-    dSec.append(
-      el(
-        'div',
-        ds.minutes +
-          ' min logged' +
-          (ds.worthNoCount ? ' · ' + ds.worthNoCount + ' marked Worth: No' : '') +
-          (ds.topApp ? ' · Top: ' + ds.topApp : ''),
-        'flow-item'
-      )
-    );
-    flowBody.append(dSec);
-  }
-
-  // 4) Transparent Context Lens (when guide exists)
-  if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
-    const gSec = el('div', '', 'flow-sec');
-    gSec.append(el('small', snapshot.guide.ai ? 'GEMINI · NEXT STEP' : 'NEXT STEP', 'flow-label'));
-    gSec.append(el('p', snapshot.guide.goal || snapshot.guide.action, 'flow-text'));
-    if (
-      snapshot.guide.goal &&
-      snapshot.guide.action &&
-      snapshot.guide.action !== snapshot.guide.goal
-    )
-      gSec.append(el('p', snapshot.guide.action, 'flow-text'));
-    if (snapshot.guide.why) gSec.append(el('p', snapshot.guide.why, 'flow-muted'));
-    if (snapshot.guide.activity && canWrite) {
-      gSec.append(
-        button(
-          'Log this',
-          () => {
-            flowDrawer.hidden = true;
-            capture(snapshot.guide?.activity || '');
-          },
-          'orb-pop-log'
-        )
-      );
-    }
-    flowBody.append(gSec);
-  }
-
-  // 4.5) Story-Driven Journey Roadmap (guides new & returning users proactively)
-  const rSec = el('div', '', 'flow-sec journey-roadmap');
-  rSec.append(el('small', 'YOUR JOURNEY · ROADMAP', 'flow-label'));
-  const stepsList = el('div', '', 'roadmap-steps');
-  const loggedAny = signals.coverage.observed > 0;
-  const hasReflection = snapshot.activities.some((a) => a.type === 'TEXT' && a.count > 0);
-  const journeySteps = [
-    {
-      num: '01',
-      title: 'Capture truth',
-      impact:
-        signals.coverage.observed +
-        ' of ' +
-        signals.coverage.total +
-        ' logged today — builds your honest baseline.',
-      status: loggedAny ? 'done' : 'now',
-      action: () => {
-        flowDrawer.hidden = true;
-        capture('');
-      }
-    },
-    {
-      num: '02',
-      title: 'See patterns',
-      impact: 'Compare 7, 30 & 90 days to spot what fuels your energy.',
-      status: loggedAny ? 'now' : 'next',
-      action: () => {
-        flowDrawer.hidden = true;
-        patterns();
-      }
-    },
-    {
-      num: '03',
-      title: 'Act in Life Desk',
-      impact: openTasks.length
-        ? openTasks.length +
-          ' open commitment' +
-          (openTasks.length === 1 ? '' : 's') +
-          ' ready to move.'
-        : 'All clear — protect space for what matters next.',
-      status: openTasks.length ? 'now' : 'done',
-      action: () => {
-        flowDrawer.hidden = true;
-        desk();
-      }
-    },
-    {
-      num: '04',
-      title: 'Reflect & level up',
-      impact: hasReflection
-        ? 'Today’s reflection is saved — turn insights into momentum.'
-        : 'Let the AI Coach & Journal surface blind spots and challenges.',
-      status: hasReflection ? 'done' : 'next',
-      action: () => {
-        flowDrawer.hidden = true;
-        journal();
-      }
-    }
-  ];
-  for (const st of journeySteps) {
-    const row = button('', st.action, 'roadmap-step is-' + st.status);
-    row.append(
-      el('span', st.num, 'roadmap-num'),
-      el('span', st.title, 'roadmap-title'),
-      el('small', st.impact, 'roadmap-impact')
-    );
-    stepsList.append(row);
-  }
-  rSec.append(stepsList);
-  flowBody.append(rSec);
-
-  // 5) Connected 3-layer ecosystem pulse (redacted owner-only)
-  const { host, family, finora } = readEcosystemData();
-  const eSec = el('div', '', 'flow-sec');
-  eSec.append(el('small', 'CONNECTED WORLDS', 'flow-label'));
-  const destRow = el('div', '', 'flow-links');
-  /** @param {string} key @param {string} label @param {string} intent */
-  const worldBtn = (key, label, intent) => {
-    const b = button(
-      label,
-      () => {
-        const url = host?.worldDestination?.(key, intent);
-        if (!url) openGalaxy();
-        else window.open(url, '_blank', 'noopener,noreferrer');
-      },
-      'orb-pop-link'
-    );
-    destRow.append(b);
-  };
-  worldBtn('family', family || 'GrowingTogether', family === 'Care soon' ? 'care' : 'threads');
-  worldBtn('finora', finora ? 'FINORA · ' + finora : 'FINORA', 'review');
-  eSec.append(destRow);
-  flowBody.append(eSec);
-  flowDrawer.append(flowHead, flowBody);
-
-  // Collapsible right-corner Flow handle + optional gyroscope Tilt toggle
+  // Optional mobile gyroscope Tilt toggle (hidden on desktop for a clean sky)
   const edgeHandles = el('div', '', 'sanctuary-handles');
-  const flowToggle = button(
-    '✦ Flow' + (openTasks.length ? ' · ' + openTasks.length : ''),
-    () => {
-      flowDrawer.hidden = !flowDrawer.hidden;
-    },
-    'sanctuary-chip'
-  );
-  flowToggle.title = 'Open commitments, live rhythm & connected worlds';
-  edgeHandles.append(flowToggle);
 
   if (
     typeof DeviceOrientationEvent !== 'undefined' &&
@@ -20106,8 +19752,10 @@ function livingContinuum(
     () => journal(),
     'Journal — quiet water for honest reflection and looking back.'
   );
+  const { family, finora } = readEcosystemData();
+  const galaxyHint = family || (finora ? 'FINORA · ' + finora : 'Solar Atlas');
   const galaxyOrb = button('', openGalaxy, 'arc-bead');
-  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', 'Solar Atlas'));
+  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', galaxyHint));
   bindGuide(galaxyOrb, 'Galaxy — zoom out to the Solar Atlas, GrowingTogether & FINORA.');
   nexusArc.append(galaxyOrb);
 
@@ -20148,25 +19796,14 @@ function livingContinuum(
       if (!popover.hidden && !popover.contains(e.target) && !e.target.closest('.sanctuary-orb')) {
         closePopover();
       }
-      if (
-        !flowDrawer.hidden &&
-        !flowDrawer.contains(e.target) &&
-        !e.target.closest('.sanctuary-handles') &&
-        !e.target.closest('.sanctuary-pulse-ghost')
-      ) {
-        flowDrawer.hidden = true;
-      }
     },
     { signal: lifetime.signal }
   );
 
-  bindGuide(
-    flowToggle,
-    "Today's Flow — peek at commitments, live Apple Health rhythm & connected worlds."
-  );
   collapsible.append(orbField, nexusArc, quick);
   stage.append(hero, collapsible, popover);
-  root.append(edgeHandles, flowDrawer, stage);
+  if (edgeHandles.childElementCount) root.append(edgeHandles, stage);
+  else root.append(stage);
 
   mountProceduralField(
     canvas,

@@ -526,28 +526,28 @@ try {
   await page.getByRole('button', { name: 'Check NASA connection' }).click();
   await page.getByText('NASA_API_TOKEN · /planetary/apod · Verified · HTTP 200').waitFor();
   await page.goto(url + '/private');
-  const flow = page.locator('.sanctuary-chip').filter({ hasText: 'Flow' });
-  const linksInFlow = page.locator('.flow-links button');
+  assert.equal(await page.locator('.sanctuary-chip').filter({ hasText: 'Flow' }).count(), 0);
+  assert.equal(await page.locator('.flow-drawer').count(), 0);
   assert.equal(await page.getByText('PRIVATE · WRITES ON').count(), 1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 640 });
-  await flow.click();
-  const drawer = page.locator('.flow-drawer');
-  await drawer.waitFor();
-  assert.match(await drawer.innerText(), /Choose a book/);
-  assert.equal(await linksInFlow.count(), 2);
+  const focusTab = page.getByRole('tab', { name: /Focus/i });
+  await focusTab.click();
+  const focusPanel = page.locator('.overview');
+  await focusPanel.waitFor();
+  assert.match(await focusPanel.innerText(), /Choose a book/);
   assert.ok(
-    await drawer.evaluate(
+    await focusPanel.evaluate(
       (el) =>
-        el.getBoundingClientRect().bottom <= innerHeight + 1 &&
+        el.getBoundingClientRect().width <= innerWidth + 1 &&
         document.documentElement.scrollWidth <= innerWidth
     )
   );
-  await linksInFlow.first().click();
+  await focusTab.click();
+  await focusPanel.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: /Galaxy/i }).click();
   await page.locator('#living-universe dialog').waitFor();
   await page.keyboard.press('Escape');
-  await drawer.locator('.orb-pop-close').click();
-  await drawer.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.keyboard.press('c');
@@ -586,8 +586,10 @@ try {
       { times: 1 }
     );
     await page.goto(url + '/private');
-    await flow.click();
-    assert.match(await linksInFlow.first().innerText(), fresh ? /Care soon/i : /GrowingTogether/i);
+    assert.match(
+      await page.getByRole('button', { name: /Galaxy/i }).innerText(),
+      fresh ? /Care soon/i : /Solar Atlas/i
+    );
     assert.equal(
       await page
         .locator('#living-universe')
@@ -600,17 +602,12 @@ try {
         .evaluate((host) => host.worldDestination('family', 'untrusted')),
       ''
     );
-    await page.evaluate(() => {
-      window.open = (...args) => {
-        window.destination = args;
-      };
-    });
-    await linksInFlow.first().click();
-    assert.deepEqual(await page.evaluate(() => window.destination), [
-      'https://family.test/exec?launch=1&intent=' + (fresh ? 'care' : 'threads') + '#app',
-      '_blank',
-      'noopener,noreferrer'
-    ]);
+    assert.equal(
+      await page
+        .locator('#living-universe')
+        .evaluate((host) => host.worldDestination('family', fresh ? 'care' : 'threads')),
+      'https://family.test/exec?launch=1&intent=' + (fresh ? 'care' : 'threads') + '#app'
+    );
   }
   await page.goto(url + '/private?invalid=1');
   await page.getByText(/Could not load data \(INVALID_RESPONSE\)/).waitFor();

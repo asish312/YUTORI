@@ -1,7 +1,7 @@
 import { getWarpPortal } from './warp-portal.mjs';
 import { landscape } from './landscape.mjs';
 import { el, button, glyph } from '../../shared/ui/index.mjs';
-import { taskContext, formatDay, formatValue } from '../../shared/presentation/index.mjs';
+import { formatDay, formatValue } from '../../shared/presentation/index.mjs';
 
 /**
  * Pure-procedural Living Continuum Sanctuary for YUTORI Today.
@@ -505,7 +505,7 @@ function mountProceduralField(
       } else if (
         e.touches.length === 1 &&
         e.target instanceof Element &&
-        !e.target.closest('button,a,details,input,select,.orb-popover,.flow-drawer')
+        !e.target.closest('button,a,details,input,select,.orb-popover')
       ) {
         swipeStartX = e.touches[0].clientX;
         swipeStartY = e.touches[0].clientY;
@@ -699,7 +699,7 @@ function readEcosystemData() {
   } catch {
     /* A missing bridge leaves navigation usable. */
   }
-  return { host, family, finora };
+  return { family, finora };
 }
 
 /**
@@ -1143,232 +1143,8 @@ export function livingContinuum(
     popover.hidden = false;
   }
 
-  // Collapsible right-edge "Flow" drawer (hidden until clicked — zero clutter on arrival!)
-  const flowDrawer = el('aside', '', 'flow-drawer');
-  flowDrawer.hidden = true;
-  flowDrawer.setAttribute('aria-label', "Today's Flow and quiet signals");
-  const flowHead = el('div', '', 'flow-head');
-  flowHead.append(
-    el('strong', "Today's Flow"),
-    button(
-      '×',
-      () => {
-        flowDrawer.hidden = true;
-      },
-      'orb-pop-close'
-    )
-  );
-  const flowBody = el('div', '', 'flow-body');
-
-  // 1) Open commitments preview
-  const taskSec = el('div', '', 'flow-sec');
-  taskSec.append(el('small', 'COMMITMENTS', 'flow-label'));
-  if (openTasks.length) {
-    for (const t of openTasks.slice(0, 4)) {
-      const row = el('div', '', 'flow-item');
-      const detail = el('details');
-      detail.append(
-        el('summary', t.title),
-        el('p', taskContext(t, snapshot.today) || 'No time estimate')
-      );
-      if (t.notes) detail.append(el('p', t.notes));
-      row.append(detail, el('em', t.priority || 'Open'));
-      taskSec.append(row);
-    }
-  } else {
-    taskSec.append(el('p', 'No open commitments right now.', 'flow-muted'));
-  }
-  taskSec.append(
-    button(
-      'Open Life Desk →',
-      () => {
-        flowDrawer.hidden = true;
-        desk();
-      },
-      'orb-pop-link'
-    )
-  );
-  flowBody.append(taskSec);
-
-  // 2) Real live Health_Daily_Metrics telemetry whisper (when available)
-  if (snapshot.healthArc) {
-    const hSec = el('div', '', 'flow-sec');
-    hSec.append(el('small', 'LIVE RHYTHM', 'flow-label'));
-    const h = snapshot.healthArc;
-    if (h.sleepStart && h.sleepEnd) {
-      hSec.append(
-        el(
-          'div',
-          'Sleep window · ' + h.sleepStart.slice(11, 16) + ' → ' + h.sleepEnd.slice(11, 16),
-          'flow-item'
-        )
-      );
-    }
-    if (h.napHours !== null) hSec.append(el('div', 'Nap · ' + h.napHours + ' hrs', 'flow-item'));
-    if (h.hourlySteps.length) {
-      const total = h.hourlySteps.reduce((s, p) => s + p.steps, 0);
-      hSec.append(
-        el(
-          'div',
-          'Hourly steps · ' + total.toLocaleString() + ' across ' + h.hourlySteps.length + ' hrs',
-          'flow-item'
-        )
-      );
-    }
-    flowBody.append(hSec);
-  }
-
-  // 3) Digital Discipline quiet signal (when present)
-  if (snapshot.digitalSummary) {
-    const dSec = el('div', '', 'flow-sec');
-    dSec.append(el('small', 'DIGITAL DISCIPLINE', 'flow-label'));
-    const ds = snapshot.digitalSummary;
-    dSec.append(
-      el(
-        'div',
-        ds.minutes +
-          ' min logged' +
-          (ds.worthNoCount ? ' · ' + ds.worthNoCount + ' marked Worth: No' : '') +
-          (ds.topApp ? ' · Top: ' + ds.topApp : ''),
-        'flow-item'
-      )
-    );
-    flowBody.append(dSec);
-  }
-
-  // 4) Transparent Context Lens (when guide exists)
-  if (snapshot.guide && (snapshot.guide.action || snapshot.guide.goal)) {
-    const gSec = el('div', '', 'flow-sec');
-    gSec.append(el('small', snapshot.guide.ai ? 'GEMINI · NEXT STEP' : 'NEXT STEP', 'flow-label'));
-    gSec.append(el('p', snapshot.guide.goal || snapshot.guide.action, 'flow-text'));
-    if (
-      snapshot.guide.goal &&
-      snapshot.guide.action &&
-      snapshot.guide.action !== snapshot.guide.goal
-    )
-      gSec.append(el('p', snapshot.guide.action, 'flow-text'));
-    if (snapshot.guide.why) gSec.append(el('p', snapshot.guide.why, 'flow-muted'));
-    if (snapshot.guide.activity && canWrite) {
-      gSec.append(
-        button(
-          'Log this',
-          () => {
-            flowDrawer.hidden = true;
-            capture(snapshot.guide?.activity || '');
-          },
-          'orb-pop-log'
-        )
-      );
-    }
-    flowBody.append(gSec);
-  }
-
-  // 4.5) Story-Driven Journey Roadmap (guides new & returning users proactively)
-  const rSec = el('div', '', 'flow-sec journey-roadmap');
-  rSec.append(el('small', 'YOUR JOURNEY · ROADMAP', 'flow-label'));
-  const stepsList = el('div', '', 'roadmap-steps');
-  const loggedAny = signals.coverage.observed > 0;
-  const hasReflection = snapshot.activities.some((a) => a.type === 'TEXT' && a.count > 0);
-  const journeySteps = [
-    {
-      num: '01',
-      title: 'Capture truth',
-      impact:
-        signals.coverage.observed +
-        ' of ' +
-        signals.coverage.total +
-        ' logged today — builds your honest baseline.',
-      status: loggedAny ? 'done' : 'now',
-      action: () => {
-        flowDrawer.hidden = true;
-        capture('');
-      }
-    },
-    {
-      num: '02',
-      title: 'See patterns',
-      impact: 'Compare 7, 30 & 90 days to spot what fuels your energy.',
-      status: loggedAny ? 'now' : 'next',
-      action: () => {
-        flowDrawer.hidden = true;
-        patterns();
-      }
-    },
-    {
-      num: '03',
-      title: 'Act in Life Desk',
-      impact: openTasks.length
-        ? openTasks.length +
-          ' open commitment' +
-          (openTasks.length === 1 ? '' : 's') +
-          ' ready to move.'
-        : 'All clear — protect space for what matters next.',
-      status: openTasks.length ? 'now' : 'done',
-      action: () => {
-        flowDrawer.hidden = true;
-        desk();
-      }
-    },
-    {
-      num: '04',
-      title: 'Reflect & level up',
-      impact: hasReflection
-        ? 'Today’s reflection is saved — turn insights into momentum.'
-        : 'Let the AI Coach & Journal surface blind spots and challenges.',
-      status: hasReflection ? 'done' : 'next',
-      action: () => {
-        flowDrawer.hidden = true;
-        journal();
-      }
-    }
-  ];
-  for (const st of journeySteps) {
-    const row = button('', st.action, 'roadmap-step is-' + st.status);
-    row.append(
-      el('span', st.num, 'roadmap-num'),
-      el('span', st.title, 'roadmap-title'),
-      el('small', st.impact, 'roadmap-impact')
-    );
-    stepsList.append(row);
-  }
-  rSec.append(stepsList);
-  flowBody.append(rSec);
-
-  // 5) Connected 3-layer ecosystem pulse (redacted owner-only)
-  const { host, family, finora } = readEcosystemData();
-  const eSec = el('div', '', 'flow-sec');
-  eSec.append(el('small', 'CONNECTED WORLDS', 'flow-label'));
-  const destRow = el('div', '', 'flow-links');
-  /** @param {string} key @param {string} label @param {string} intent */
-  const worldBtn = (key, label, intent) => {
-    const b = button(
-      label,
-      () => {
-        const url = host?.worldDestination?.(key, intent);
-        if (!url) openGalaxy();
-        else window.open(url, '_blank', 'noopener,noreferrer');
-      },
-      'orb-pop-link'
-    );
-    destRow.append(b);
-  };
-  worldBtn('family', family || 'GrowingTogether', family === 'Care soon' ? 'care' : 'threads');
-  worldBtn('finora', finora ? 'FINORA · ' + finora : 'FINORA', 'review');
-  eSec.append(destRow);
-  flowBody.append(eSec);
-  flowDrawer.append(flowHead, flowBody);
-
-  // Collapsible right-corner Flow handle + optional gyroscope Tilt toggle
+  // Optional mobile gyroscope Tilt toggle (hidden on desktop for a clean sky)
   const edgeHandles = el('div', '', 'sanctuary-handles');
-  const flowToggle = button(
-    '✦ Flow' + (openTasks.length ? ' · ' + openTasks.length : ''),
-    () => {
-      flowDrawer.hidden = !flowDrawer.hidden;
-    },
-    'sanctuary-chip'
-  );
-  flowToggle.title = 'Open commitments, live rhythm & connected worlds';
-  edgeHandles.append(flowToggle);
 
   if (
     typeof DeviceOrientationEvent !== 'undefined' &&
@@ -1445,8 +1221,10 @@ export function livingContinuum(
     () => journal(),
     'Journal — quiet water for honest reflection and looking back.'
   );
+  const { family, finora } = readEcosystemData();
+  const galaxyHint = family || (finora ? 'FINORA · ' + finora : 'Solar Atlas');
   const galaxyOrb = button('', openGalaxy, 'arc-bead');
-  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', 'Solar Atlas'));
+  galaxyOrb.append(glyph('orbit'), el('strong', 'Galaxy'), el('small', galaxyHint));
   bindGuide(galaxyOrb, 'Galaxy — zoom out to the Solar Atlas, GrowingTogether & FINORA.');
   nexusArc.append(galaxyOrb);
 
@@ -1487,25 +1265,14 @@ export function livingContinuum(
       if (!popover.hidden && !popover.contains(e.target) && !e.target.closest('.sanctuary-orb')) {
         closePopover();
       }
-      if (
-        !flowDrawer.hidden &&
-        !flowDrawer.contains(e.target) &&
-        !e.target.closest('.sanctuary-handles') &&
-        !e.target.closest('.sanctuary-pulse-ghost')
-      ) {
-        flowDrawer.hidden = true;
-      }
     },
     { signal: lifetime.signal }
   );
 
-  bindGuide(
-    flowToggle,
-    "Today's Flow — peek at commitments, live Apple Health rhythm & connected worlds."
-  );
   collapsible.append(orbField, nexusArc, quick);
   stage.append(hero, collapsible, popover);
-  root.append(edgeHandles, flowDrawer, stage);
+  if (edgeHandles.childElementCount) root.append(edgeHandles, stage);
+  else root.append(stage);
 
   mountProceduralField(
     canvas,
