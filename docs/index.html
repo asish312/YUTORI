@@ -14809,13 +14809,22 @@ function mount(transport, launchView = async () => '') {
     setTimeout(() => observer.disconnect(), 15000);
     restore();
   }
-  /** @param {string} id @param {string} [activity] */
-  function navigate(id, activity) {
+  /** @param {string} id @param {string} [activity] @param {boolean} [fromHistory] */
+  function navigate(id, activity, fromHistory = false) {
     if (activity) selectedMetric = activity;
     if (mutating || !routes.some((r) => r.id === id)) return;
     const fromIdx = routes.findIndex((r) => r.id === route);
     const toIdx = routes.findIndex((r) => r.id === id);
     document.documentElement.dataset.turn = toIdx < fromIdx ? 'back' : 'forward';
+    if (!fromHistory && id !== route) {
+      try {
+        const url = new URL(location.href);
+        url.searchParams.set('view', id);
+        history.pushState({ yutoriRoute: id }, '', url.toString());
+      } catch {
+        // Ignore history restrictions in sandboxed iframes (e.g. Apps Script HtmlService)
+      }
+    }
     sheet.close();
     trace = null;
     route = id;
@@ -14841,6 +14850,13 @@ function mount(transport, launchView = async () => '') {
     }
     apply();
   }
+  window.addEventListener('popstate', (event) => {
+    const next =
+      (event.state && typeof event.state.yutoriRoute === 'string' && event.state.yutoriRoute) ||
+      new URLSearchParams(location.search).get('view') ||
+      'today';
+    if (routes.some((r) => r.id === next)) navigate(next, undefined, true);
+  });
   /** @param {Partial<typeof prefs>} patch */
   function changePrefs(patch) {
     prefs = normalizePreferences({ ...prefs, ...patch });
