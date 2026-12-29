@@ -6,13 +6,13 @@
  * Orbit v1.0 — Living Watershed Widgets & Quick Capture (Scriptable 1.8+)
  *
  * Unified in one script:
- *   - Home Screen: `cinema` (Shared Watershed trilogy), `finora-txns`, `actions` (plus legacy `deck` & classic views)
+ *   - Home Screen: `cinema` (Shared Watershed trilogy + AI story), `finora-txns` / `details` (4-tab Detail Deck with ‹ ›), `actions` (2×2 Quick Log)
  *   - Lock Screen: `next` (one allowlisted cue), `water`, `oxygen` (`:amounts` ignored)
  *   - Stories: Optional schema-first Gemini stories (`Palatino-Italic` vs tabular sans)
  *   - Quick Capture: Separate Capture Gateway (`+0.5L` on widget, Quick Log forms, offline Outbox, AI Smart Capture with mandatory Confirm)
  *
  * Parameters (Edit Widget → Parameter):
- *   cinema | finora-txns | actions | deck | finora | family | yutori | brief | capture
+ *   cinema | finora-txns | details | actions | deck | finora | family | yutori | brief | capture
  *   Append :private to mask ₹ amounts, child name/age, habits, curves & story details
  *   Lock screen: next (one cue) | water (litres) | oxygen (daily progress). :amounts is ignored.
  *   Cinema options (comma/space separated): pack:cinema|obsidian|aurora · font:editorial|modern|compact · sheet:yutori|finora|growing · sky:natural|universe|minimal · sim:21:30
@@ -32,7 +32,8 @@ const URGENT_REFRESH_MINUTES = 20;
 const QUIET_START_HOUR = 23;
 const QUIET_END_HOUR = 6;
 const SOFT_STALE_MINUTES = 25;
-const NAV_ONLY_ACTIONS = ['cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'prev', 'next', 'details', 'back'];
+const NAV_ONLY_ACTIONS = ['cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_finora', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
+const DETAIL_TABS = ['finora', 'yutori', 'growing', 'brief'];
 const DECK_CARD_COUNT = 4;
 const CINEMA_SHEETS = ['yutori', 'finora', 'growing'];
 const PLATE_BASE_URL = 'https://raw.githubusercontent.com/asish312/YUTORI/main/orbit/assets/';
@@ -399,9 +400,16 @@ async function main() {
     if (!accessory && actionId === 'water_plus') {
       await submitCaptureWithOutbox({ action: 'yutori_water_add', litres: 0.5, note: 'Widget +0.5L', localDate: dayStateKey() }, 4);
     }
+    if (!accessory && actionId === 'yutori_complete_top' && isCaptureConfigured() && !(parsed.forcePrivate || getGlobalPrivate())) {
+      const target = pickTopCompletableYutori(readCache());
+      if (target) {
+        const res = await submitCaptureWithOutbox(target.payload, 4);
+        if (res && (res.ok || res.queued)) recordDetailDoneId(target.key);
+      }
+    }
     const forceRefresh = !accessory && actionId === 'refresh';
     if (forceRefresh && isCaptureConfigured()) await flushOutbox(WIDGET_TIMEOUT_SEC);
-    const state = await loadSnapshotForWidget(forceRefresh, { cacheOnly: isNavOnly || actionId === 'water_plus' });
+    const state = await loadSnapshotForWidget(forceRefresh, { cacheOnly: isNavOnly || actionId === 'water_plus' || actionId === 'yutori_complete_top' });
     const widget = buildWidget(parsed.world, config.widgetFamily || 'medium', state, parsed.forcePrivate, parsed.showAmounts, {
       actionId: actionId,
       simTime: parsed.simTime,
@@ -432,7 +440,7 @@ function parseParam(raw) {
   const baseToken = tokens[0] || 'finora';
   const parts = baseToken.split(':').map(function (s) { return s.trim(); }).filter(Boolean);
   const first = parts[0] || 'finora';
-  const validWorlds = ['next', 'water', 'oxygen', 'cinema', 'finora-txns', 'actions', 'deck', 'finora', 'family', 'yutori', 'brief', 'refresh', 'brief-text', 'capture'];
+  const validWorlds = ['next', 'water', 'oxygen', 'cinema', 'finora-txns', 'details', 'actions', 'deck', 'finora', 'family', 'yutori', 'brief', 'refresh', 'brief-text', 'capture'];
   const validFlags = ['private', 'mask', 'amounts'];
   let forcePrivate = !validWorlds.includes(first) || parts.includes('private') || parts.includes('mask');
   let showAmounts = parts.includes('amounts');
@@ -840,23 +848,23 @@ function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
     w.addText('FINORA · Private');
     return w;
   }
-  if (world === 'actions') return buildQuickActionsWidget(w, family, isPrivate);
-  if (!snap || (world !== 'brief' && world !== 'deck' && world !== 'cinema' && world !== 'finora-txns' && !snap[world].ok)) {
+  if (world === 'actions') return buildQuickActionsWidget(w, snap, family, isPrivate);
+  if (!snap || (world !== 'brief' && world !== 'deck' && world !== 'cinema' && world !== 'finora-txns' && world !== 'details' && !snap[world].ok)) {
     w.addText('Orbit unavailable');
     return w;
   }
-  if (world === 'finora-txns') return buildFinoraRecentWidget(w, snap, state, isPrivate, family);
+  if (world === 'finora-txns' || world === 'details') return buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour, opts);
   // An activity or commitment title may itself contain private text.
-  if (isPrivate && (world === 'yutori' || world === 'deck' || world === 'cinema')) {
+  if (isPrivate && (world === 'yutori' || world === 'deck' || world === 'cinema' || world === 'finora-txns' || world === 'details')) {
     snap = Object.assign({}, snap, {
-      yutori: Object.assign({}, snap.yutori, { remainingActivities: [], dueTaskTitles: [], intention: '' })
+      yutori: Object.assign({}, snap.yutori, { remainingActivities: [], remainingItems: [], dueTaskTitles: [], dueTasks: [], intention: '' })
     });
   }
   const targetUrl = world === 'finora' ? getKey(KEYS.finoraUrl)
     : world === 'family' ? getKey(KEYS.familyUrl)
       : world === 'yutori' ? getKey(KEYS.yutoriUrl)
         : (getKey(KEYS.yutoriUrl) || getKey(KEYS.finoraUrl) || getKey(KEYS.familyUrl));
-  if (world !== 'deck' && world !== 'cinema' && world !== 'finora-txns' && world !== 'actions' && validAppUrl(targetUrl)) w.url = targetUrl;
+  if (world !== 'deck' && world !== 'cinema' && world !== 'finora-txns' && world !== 'details' && world !== 'actions' && validAppUrl(targetUrl)) w.url = targetUrl;
 
   if (world === 'cinema') {
     if (family && family !== 'medium') {
@@ -1272,145 +1280,479 @@ function renderCompanionCanvas(W, H, hr) {
   return dc.getImage();
 }
 
-function buildFinoraRecentWidget(w, snap, state, isPrivate, family) {
+function detailStatePath() {
+  const fm = FileManager.local();
+  const baseDir = typeof fm.libraryDirectory === 'function' ? fm.libraryDirectory() : fm.documentsDirectory();
+  const dir = fm.joinPath(baseDir, 'OrbitState');
+  if (!fm.fileExists(dir) && typeof fm.createDirectory === 'function') fm.createDirectory(dir, true);
+  return fm.joinPath(dir, 'OrbitDetailsState.json');
+}
+
+function readDetailState() {
+  const today = dayStateKey();
+  const defaults = { tab: 'finora', viewDate: today, doneIds: [] };
+  try {
+    const fm = FileManager.local();
+    const p = detailStatePath();
+    if (fm.fileExists(p)) {
+      const saved = JSON.parse(fm.readString(p));
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        const merged = Object.assign({}, defaults, saved);
+        if (merged.viewDate !== today) return defaults;
+        if (!Array.isArray(merged.doneIds)) merged.doneIds = [];
+        return merged;
+      }
+    }
+  } catch (_) {}
+  return defaults;
+}
+
+function writeDetailState(st) {
+  try {
+    const fm = FileManager.local();
+    if (typeof fm.writeString === 'function') fm.writeString(detailStatePath(), JSON.stringify(st));
+  } catch (_) {}
+}
+
+function recordDetailDoneId(doneKey) {
+  if (!doneKey) return;
+  const st = readDetailState();
+  if (!st.doneIds.includes(doneKey)) {
+    st.doneIds.push(doneKey);
+    if (st.doneIds.length > 25) st.doneIds = st.doneIds.slice(-25);
+    writeDetailState(st);
+  }
+}
+
+function pickTopCompletableYutori(snap) {
+  const y = (snap && snap.yutori) || {};
+  if (!y.ok) return null;
+  const doneIds = readDetailState().doneIds || [];
+  const tasks = Array.isArray(y.dueTasks) ? y.dueTasks : [];
+  for (let i = 0; i < tasks.length; i++) {
+    const t = tasks[i];
+    if (t && t.id && !doneIds.includes('T:' + t.id)) {
+      return { key: 'T:' + t.id, title: t.title || 'Task', kind: 'task', payload: { action: 'yutori_task_complete', taskId: t.id } };
+    }
+  }
+  const items = Array.isArray(y.remainingItems) ? y.remainingItems : [];
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    if (a && a.id && /^[A-Z0-9_]{2,48}$/.test(String(a.id).toUpperCase()) && !doneIds.includes('A:' + a.id)) {
+      return { key: 'A:' + a.id, title: a.name || 'Habit', kind: 'habit', payload: { action: 'yutori_habit_log', activityId: String(a.id).toUpperCase(), valueNumber: 1, note: 'Widget check-in', localDate: dayStateKey() } };
+    }
+  }
+  return null;
+}
+
+function applyDetailAction(actionId) {
+  const today = dayStateKey();
+  const st = readDetailState();
+  let dirty = false;
+  if (!DETAIL_TABS.includes(st.tab) || st.viewDate !== today) {
+    st.tab = 'finora';
+    st.viewDate = today;
+    st.doneIds = [];
+    dirty = true;
+  }
+  const cur = DETAIL_TABS.indexOf(st.tab);
+  if (actionId === 'detail_prev') {
+    st.tab = DETAIL_TABS[(cur + DETAIL_TABS.length - 1) % DETAIL_TABS.length];
+    dirty = true;
+  } else if (actionId === 'detail_next') {
+    st.tab = DETAIL_TABS[(cur + 1) % DETAIL_TABS.length];
+    dirty = true;
+  } else if (actionId && actionId.indexOf('detail_') === 0) {
+    const target = actionId.slice(7);
+    if (DETAIL_TABS.includes(target)) {
+      st.tab = target;
+      dirty = true;
+    }
+  }
+  if (dirty) writeDetailState(st);
+  return st;
+}
+
+function cleanMerchantLabel(raw, category) {
+  const s = String(raw || '').trim();
+  if (!s || /^(unspecified|unknown|n\/a|na|-+|none|null)$/i.test(s)) return String(category || 'Transaction').trim() || 'Transaction';
+  return s;
+}
+
+function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour, opts) {
+  const isSmall = family === 'small';
+  const st = isSmall ? { tab: 'finora' } : applyDetailAction(opts && opts.actionId);
+  const tab = st.tab || 'finora';
   const f = (snap && snap.finora) || {};
-  const hide = isPrivate || Boolean(f.hidden);
-  w.setPadding(12, 14, 12, 14);
-  w.backgroundImage = renderCompanionCanvas(370, 168, getEffectiveHour());
+  const y = (snap && snap.yutori) || {};
+  const g = (snap && snap.family) || {};
+  const b = (snap && snap.brief) || {};
+  const hideF = isPrivate || Boolean(f.hidden) || f.safeToSpend === null;
+  const hideG = isPrivate || Boolean(g.hidden);
+  const isGemini = b.source === 'gemini' && !isPrivate;
+  const canWater = isCaptureConfigured() && !isPrivate && y.ok;
+  const hr = typeof effectiveHour === 'number' ? effectiveHour : getEffectiveHour();
 
-  const hdr = w.addStack();
-  hdr.centerAlignContent();
-  addCinemaSymbol(hdr, 'wallet.pass', 10.5, PALETTE.mint);
-  hdr.addSpacer(5);
-  addLabel(hdr, 'RECENT', PALETTE.mint, 9.2, true);
-  if (f.pendingReviewCount > 0) {
-    hdr.addSpacer(6);
-    const rev = hdr.addStack();
-    rev.setPadding(1.5, 5.5, 1.5, 5.5);
-    rev.cornerRadius = 6;
-    rev.backgroundColor = hex(PALETTE.amber, 0.14);
-    addLabel(rev, 'Review ' + f.pendingReviewCount, PALETTE.amber, 7.5, true);
-  }
-  hdr.addSpacer();
-  const cashPill = hdr.addStack();
-  cashPill.centerAlignContent();
-  cashPill.spacing = 3;
-  cashPill.setPadding(2.5, 7.5, 2.5, 7.5);
-  cashPill.cornerRadius = 8;
-  cashPill.backgroundColor = hex('#FFFFFF', 0.06);
-  cashPill.borderColor = hex(PALETTE.mint, 0.28);
-  cashPill.borderWidth = 0.8;
-  const cashUrl = orbitQuickActionUrl('cash');
-  if (cashUrl) cashPill.url = cashUrl;
-  addCinemaSymbol(cashPill, 'plus', 8.5, PALETTE.mint);
-  addLabel(cashPill, 'Expense', PALETTE.textPrimary, 8.5, true);
+  w.setPadding(11, 13, 8, 13);
+  w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, hr);
 
-  w.addSpacer(8);
-  if (!f.ok) {
-    addLabel(w, 'FINORA unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
-    return w;
-  }
-  if (hide) {
-    addLabel(w, 'Transactions masked in privacy mode.', PALETTE.textSecondary, 11.5, false);
-    w.addSpacer(4);
-    addLabel(w, 'Remove :private or disable Privacy Mask to view.', PALETTE.textMuted, 9.5, false);
-    return w;
-  }
-  const txns = Array.isArray(f.recentTxns) ? f.recentTxns.slice(0, family === 'small' ? 2 : 3) : [];
-  if (!txns.length) {
-    addLabel(w, 'No recent transactions yet.', PALETTE.textSecondary, 11.5, false);
-    w.addSpacer();
-    return w;
-  }
-  txns.forEach(function (t, i) {
-    const row = w.addStack();
-    row.centerAlignContent();
-    row.setPadding(3.5, 0, 3.5, 0);
-    const left = row.addStack();
-    left.layoutVertically();
-    const titleRow = left.addStack();
-    titleRow.centerAlignContent();
-    titleRow.spacing = 4;
-    const merch = titleRow.addText(truncateDeckText(String(t.merchant || 'Transaction'), family === 'small' ? 14 : 22));
-    merch.font = Font.semiboldSystemFont(11.5);
-    merch.textColor = hex(PALETTE.textPrimary, 0.96);
-    merch.lineLimit = 1;
-    if (t.needsReview) {
-      const b = titleRow.addStack();
-      b.setPadding(1, 4, 1, 4); b.cornerRadius = 4; b.backgroundColor = hex(PALETTE.amber, 0.14);
-      addLabel(b, 'Check', PALETTE.amber, 6.8, true);
-    } else if (t.passThrough) {
-      const b = titleRow.addStack();
-      b.setPadding(1, 4, 1, 4); b.cornerRadius = 4; b.backgroundColor = hex('#FFFFFF', 0.08);
-      addLabel(b, 'Owed', PALETTE.textSecondary, 6.8, true);
+  const addTabPill = function (hdr, label, icon, color, url, actionId) {
+    const pill = hdr.addStack();
+    pill.centerAlignContent();
+    pill.spacing = 3;
+    pill.setPadding(2.5, 7, 2.5, 7);
+    pill.cornerRadius = 8;
+    pill.backgroundColor = hex('#FFFFFF', 0.06);
+    pill.borderColor = hex(color, 0.28);
+    pill.borderWidth = 0.8;
+    if (actionId && typeof pill.setAction === 'function') pill.setAction(label, { id: actionId });
+    else if (url) pill.url = url;
+    addCinemaSymbol(pill, icon, 8.5, color);
+    addLabel(pill, label, PALETTE.textPrimary, 8.2, true);
+  };
+
+  const addOpenLink = function (hdr, url, color) {
+    if (!validAppUrl(url)) return;
+    hdr.addSpacer(5);
+    const link = hdr.addStack();
+    link.centerAlignContent();
+    link.setPadding(3, 5, 3, 5);
+    link.cornerRadius = 7;
+    link.backgroundColor = hex('#FFFFFF', 0.05);
+    link.borderColor = hex(color, 0.24);
+    link.borderWidth = 0.7;
+    link.url = url;
+    addCinemaSymbol(link, 'arrow.up.right', 8, color);
+  };
+
+  if (tab === 'finora') {
+    const hdr = w.addStack();
+    hdr.centerAlignContent();
+    addCinemaSymbol(hdr, 'wallet.pass', 10, PALETTE.mint);
+    hdr.addSpacer(5);
+    addLabel(hdr, 'RECENT', PALETTE.mint, 9, true);
+    if (f.pendingReviewCount > 0) {
+      hdr.addSpacer(6);
+      const rev = hdr.addStack();
+      rev.setPadding(1.5, 5, 1.5, 5);
+      rev.cornerRadius = 6;
+      rev.backgroundColor = hex(PALETTE.amber, 0.14);
+      addLabel(rev, 'Review ' + f.pendingReviewCount, PALETTE.amber, 7.5, true);
     }
-    const sub = [t.dateShort || '', t.category || ''].filter(Boolean).join(' · ');
-    if (sub) addLabel(left, sub, PALETTE.textMuted, 8.8, false);
-    row.addSpacer();
-    const amtNum = Number(t.amount) || 0;
-    const isPos = amtNum > 0;
-    const amtTxt = (isPos ? '+' : '-') + formatInrCompact(Math.abs(amtNum));
-    const amtEl = row.addText(amtTxt);
-    amtEl.font = Font.semiboldSystemFont(12);
-    amtEl.textColor = hex(isPos ? PALETTE.mint : PALETTE.textPrimary, 0.96);
-    amtEl.lineLimit = 1;
-    if (i < txns.length - 1) {
-      w.addSpacer(2);
-      const div = w.addStack();
-      div.size = new Size(0, 1);
-      div.backgroundColor = hex('#FFFFFF', 0.06);
-      w.addSpacer(2);
+    hdr.addSpacer();
+    addTabPill(hdr, 'Expense', 'plus', PALETTE.mint, orbitQuickActionUrl('cash'), null);
+    addOpenLink(hdr, getKey(KEYS.finoraUrl), PALETTE.mint);
+    w.addSpacer(6);
+    if (!f.ok) {
+      addLabel(w, 'FINORA unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
+    } else if (hideF) {
+      addLabel(w, 'Transactions masked in privacy mode.', PALETTE.textSecondary, 11, false);
+      w.addSpacer(3);
+      addLabel(w, 'Remove :private or disable Privacy Mask to view.', PALETTE.textMuted, 9, false);
+    } else {
+      const txns = Array.isArray(f.recentTxns) ? f.recentTxns.slice(0, isSmall ? 2 : 3) : [];
+      if (!txns.length) {
+        addLabel(w, 'No recent transactions yet.', PALETTE.textSecondary, 11, false);
+      } else {
+        txns.forEach(function (t, i) {
+          const row = w.addStack();
+          row.centerAlignContent();
+          row.setPadding(2.2, 0, 2.2, 0);
+          const left = row.addStack();
+          left.layoutVertically();
+          const titleRow = left.addStack();
+          titleRow.centerAlignContent();
+          titleRow.spacing = 4;
+          const label = cleanMerchantLabel(t.merchant, t.category);
+          const merch = titleRow.addText(truncateDeckText(label, isSmall ? 14 : 24));
+          merch.font = Font.semiboldSystemFont(11);
+          merch.textColor = hex(PALETTE.textPrimary, 0.96);
+          merch.lineLimit = 1;
+          if (t.needsReview) {
+            const badge = titleRow.addStack();
+            badge.setPadding(1, 3.5, 1, 3.5); badge.cornerRadius = 4; badge.backgroundColor = hex(PALETTE.amber, 0.14);
+            addLabel(badge, 'Check', PALETTE.amber, 6.6, true);
+          } else if (t.passThrough) {
+            const badge = titleRow.addStack();
+            badge.setPadding(1, 3.5, 1, 3.5); badge.cornerRadius = 4; badge.backgroundColor = hex('#FFFFFF', 0.08);
+            addLabel(badge, 'Owed', PALETTE.textSecondary, 6.6, true);
+          }
+          const sub = [t.dateShort || '', t.category || ''].filter(Boolean).join(' · ');
+          if (sub) addLabel(left, sub, PALETTE.textMuted, 8.2, false);
+          row.addSpacer();
+          const amtNum = Number(t.amount) || 0;
+          const isPos = amtNum > 0;
+          const amtEl = row.addText((isPos ? '+' : '-') + formatInrCompact(Math.abs(amtNum)));
+          amtEl.font = Font.semiboldSystemFont(11.5);
+          amtEl.textColor = hex(isPos ? PALETTE.mint : PALETTE.textPrimary, 0.96);
+          amtEl.lineLimit = 1;
+          if (i < txns.length - 1) {
+            w.addSpacer(1.5);
+            const div = w.addStack();
+            div.size = new Size(0, 1);
+            div.backgroundColor = hex('#FFFFFF', 0.06);
+            w.addSpacer(1.5);
+          }
+        });
+      }
     }
-  });
+  } else if (tab === 'yutori') {
+    const hdr = w.addStack();
+    hdr.centerAlignContent();
+    addCinemaSymbol(hdr, 'figure.walk', 10, '#FFDA92');
+    hdr.addSpacer(5);
+    addLabel(hdr, 'YUTORI · DETAIL', '#FFDA92', 9, true);
+    hdr.addSpacer();
+    if (canWater) addTabPill(hdr, '0.5 L', 'drop.fill', '#96E7FF', null, 'water_plus');
+    else addTabPill(hdr, 'Log', 'plus', '#FFDA92', orbitQuickActionUrl('water'), null);
+    addOpenLink(hdr, getKey(KEYS.yutoriUrl), '#FFDA92');
+    w.addSpacer(6);
+    if (!y.ok) {
+      addLabel(w, 'YUTORI unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
+    } else if (isPrivate) {
+      addLabel(w, 'Personal routine masked in privacy mode.', PALETTE.textSecondary, 11, false);
+    } else {
+      const wBonus = getOptimisticWaterBonus();
+      const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
+      const doneIds = Array.isArray(st.doneIds) ? st.doneIds : [];
+      const topTarget = pickTopCompletableYutori(snap);
+      const metrics = [
+        (y.completedToday || 0) + '/' + Math.max(1, y.dailyGoal || 5) + ' done',
+        typeof y.streakDays === 'number' ? (y.streakDays + 'd streak') : '',
+        typeof y.stepsToday === 'number' ? (y.stepsToday.toLocaleString('en-IN') + ' steps') : '',
+        (typeof y.waterToday === 'number' || wBonus > 0) ? ((Math.round(waterVal * 10) / 10) + ' L') : '',
+        typeof y.sleepToday === 'number' ? (y.sleepToday + 'h sleep') : ''
+      ].filter(Boolean).join(' · ');
+      const mLine = w.addText(metrics || 'Steady rhythm');
+      mLine.font = Font.semiboldSystemFont(10.5);
+      mLine.textColor = hex(PALETTE.textPrimary, 0.94);
+      mLine.lineLimit = 1;
+      mLine.minimumScaleFactor = 0.8;
+      w.addSpacer(5);
+      const openDue = (Array.isArray(y.dueTasks) && y.dueTasks.length)
+        ? y.dueTasks.filter(function (t) { return t && t.id && !doneIds.includes('T:' + t.id); }).map(function (t) { return t.title; })
+        : prioritizeByTime(y.dueTaskTitles, hr);
+      const openRem = (Array.isArray(y.remainingItems) && y.remainingItems.length)
+        ? y.remainingItems.filter(function (a) { return a && a.id && !doneIds.includes('A:' + a.id); }).map(function (a) { return a.name; })
+        : prioritizeByTime(y.remainingActivities, hr);
+      const nextItems = openDue.concat(openRem).slice(0, 2);
+      if (nextItems.length) {
+        nextItems.forEach(function (item, idx) {
+          const r = w.addStack(); r.centerAlignContent(); r.spacing = 5;
+          addCinemaSymbol(r, idx === 0 ? 'circle.dotted' : 'chevron.right', 9, '#FFDA92');
+          const txt = r.addText(smartHeadline(item));
+          txt.font = Font.mediumSystemFont(10.8);
+          txt.textColor = hex(PALETTE.textPrimary, 0.92);
+          txt.lineLimit = 1;
+          r.addSpacer();
+          if (idx === 0 && topTarget && isCaptureConfigured()) {
+            addTabPill(r, 'Done', 'checkmark', PALETTE.mint, null, 'yutori_complete_top');
+          }
+          if (idx === 0) w.addSpacer(3);
+        });
+      } else {
+        addLabel(w, 'All planned items clear for today.', PALETTE.mint, 10.5, false);
+      }
+      if (b.rhythmStory) {
+        w.addSpacer(4);
+        const stEl = w.addText(b.rhythmStory);
+        stEl.font = serifFont(9.8, true);
+        stEl.textColor = hex(PALETTE.textSecondary, 0.9);
+        stEl.lineLimit = 1;
+      }
+    }
+  } else if (tab === 'growing') {
+    const hdr = w.addStack();
+    hdr.centerAlignContent();
+    addCinemaSymbol(hdr, 'heart.fill', 10, '#E5C7FF');
+    hdr.addSpacer(5);
+    addLabel(hdr, 'GROWING · DETAIL', '#E5C7FF', 9, true);
+    hdr.addSpacer();
+    addTabPill(hdr, 'Memory', 'plus', '#E5C7FF', orbitQuickActionUrl('memory'), null);
+    addOpenLink(hdr, getKey(KEYS.familyUrl), '#E5C7FF');
+    w.addSpacer(6);
+    if (!g.ok) {
+      addLabel(w, 'Growing Together unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
+    } else if (hideG) {
+      addLabel(w, 'Personal care details masked in privacy mode.', PALETTE.textSecondary, 11, false);
+    } else {
+      const careTitle = g.nextTitle || 'All care caught up';
+      const titleEl = w.addText(careTitle);
+      titleEl.font = Font.semiboldSystemFont(12);
+      titleEl.textColor = hex(g.overdueCount > 0 ? '#FF9A94' : PALETTE.textPrimary, 0.98);
+      titleEl.lineLimit = 1;
+      const careSub = [
+        g.childName ? (g.childName + (g.ageShort ? (' · ' + g.ageShort) : '')) : '',
+        g.nextDateShort || g.nextDayShort || '',
+        typeof g.daysUntil === 'number' ? (g.daysUntil < 0 ? (Math.abs(g.daysUntil) + 'd overdue') : g.daysUntil === 0 ? 'Today' : ('in ' + g.daysUntil + 'd')) : ''
+      ].filter(Boolean).join(' · ');
+      if (careSub) { w.addSpacer(2); addLabel(w, careSub, PALETTE.textMuted, 9, false); }
+      if (g.prepAction) { w.addSpacer(3); addLabel(w, g.prepAction, PALETTE.textSecondary, 9.5, false); }
+      if (g.latestMemoryTitle) {
+        w.addSpacer(4);
+        const memEl = w.addText('“' + g.latestMemoryTitle + '”' + (typeof g.daysSinceMemory === 'number' ? (' · ' + g.daysSinceMemory + 'd ago') : ''));
+        memEl.font = serifFont(10, true);
+        memEl.textColor = hex('#E5C7FF', 0.92);
+        memEl.lineLimit = 1;
+      }
+    }
+  } else {
+    const hdr = w.addStack();
+    hdr.centerAlignContent();
+    addCinemaSymbol(hdr, isGemini ? 'sparkles' : 'text.alignleft', 10, '#FFDA92');
+    hdr.addSpacer(5);
+    addLabel(hdr, isGemini ? 'AI SUMMARY' : 'DAILY SUMMARY', '#FFDA92', 9, true);
+    hdr.addSpacer();
+    addTabPill(hdr, 'AI Log', 'sparkles', '#FFDA92', orbitQuickActionUrl('capture'), null);
+    w.addSpacer(5);
+    if (isPrivate) {
+      addLabel(w, 'Summary masked in privacy mode.', PALETTE.textSecondary, 11, false);
+    } else {
+      const hTxt = w.addText(b.headline || 'Calm snapshot ready');
+      hTxt.font = Font.semiboldSystemFont(11.5);
+      hTxt.textColor = hex(PALETTE.textPrimary, 0.98);
+      hTxt.lineLimit = 1;
+      w.addSpacer(3);
+      const lines = [
+        b.moneyStory && !hideF ? ['wallet.pass', PALETTE.mint, b.moneyStory] : null,
+        b.rhythmStory ? ['figure.walk', '#FFDA92', b.rhythmStory] : null,
+        b.gentlePrompt && !hideG ? ['heart.fill', '#E5C7FF', b.gentlePrompt] : null
+      ].filter(Boolean);
+      lines.forEach(function (pair, idx) {
+        const r = w.addStack(); r.centerAlignContent(); r.spacing = 5;
+        addCinemaSymbol(r, pair[0], 9, pair[1]);
+        const t = r.addText(pair[2]);
+        t.font = Font.systemFont(9.6);
+        t.textColor = hex(PALETTE.textSecondary, 0.94);
+        t.lineLimit = 1;
+        t.minimumScaleFactor = 0.85;
+        if (idx < lines.length - 1) w.addSpacer(2.5);
+      });
+    }
+  }
+
   w.addSpacer();
+
+  if (!isSmall) {
+    const dock = w.addStack();
+    dock.centerAlignContent();
+    dock.setPadding(3, 0, 0, 0);
+    addActionButton(dock, '', 'detail_prev', {
+      symbol: 'chevron.left', size: 9.5, padding: 4.5, label: 'Previous detail',
+      color: PALETTE.textPrimary, background: '#FFFFFF', opacity: 0.08
+    });
+    dock.addSpacer();
+    [
+      ['finora', 'FINORA', PALETTE.mint],
+      ['yutori', 'YUTORI', '#FFDA92'],
+      ['growing', 'GROWING', '#E5C7FF'],
+      ['brief', isGemini ? 'AI' : 'BRIEF', '#FFDA92']
+    ].forEach(function (item) {
+      const active = tab === item[0];
+      const cell = dock.addStack();
+      cell.layoutVertically();
+      cell.centerAlignContent();
+      cell.setPadding(2, 6, 2, 6);
+      if (typeof cell.setAction === 'function') cell.setAction(item[1], { id: 'detail_' + item[0] });
+      addLabel(cell, item[1], active ? item[2] : '#8FA0B4', 7.8, true);
+      cell.addSpacer(1.5);
+      const bar = cell.addStack();
+      bar.size = new Size(18, 1.8);
+      bar.cornerRadius = 1;
+      bar.backgroundColor = hex(item[2], active ? 0.95 : 0);
+    });
+    dock.addSpacer();
+    addActionButton(dock, '', 'detail_next', {
+      symbol: 'chevron.right', size: 9.5, padding: 4.5, label: 'Next detail',
+      color: PALETTE.textPrimary, background: '#FFFFFF', opacity: 0.08
+    });
+  }
   return w;
 }
 
-function buildQuickActionsWidget(w, family, isPrivate) {
+function buildQuickActionsWidget(w, snap, family, isPrivate) {
   const isSmall = family === 'small';
-  w.setPadding(isSmall ? 10 : 12, isSmall ? 10 : 13, isSmall ? 10 : 12, isSmall ? 10 : 13);
+  const qLen = readOutbox().length;
+  const f = (snap && snap.finora) || {};
+  const g = (snap && snap.family) || {};
+  const y = (snap && snap.yutori) || {};
+  const hideF = isPrivate || Boolean(f.hidden);
+  const hideG = isPrivate || Boolean(g.hidden);
+  const wBonus = getOptimisticWaterBonus();
+  const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
+  const subWater = (!isPrivate && y.ok && (typeof y.waterToday === 'number' || wBonus > 0)) ? ((Math.round(waterVal * 10) / 10) + ' L today') : 'Tap to log';
+  const subExp = (!hideF && f.ok && f.pendingReviewCount > 0) ? (f.pendingReviewCount + ' to review') : 'Quick cash';
+  const subMem = (!hideG && g.ok && typeof g.daysSinceMemory === 'number' && g.daysSinceMemory >= 0) ? (g.daysSinceMemory + 'd ago') : 'Log moment';
+  const subAi = qLen > 0 ? ('Queued ' + qLen) : 'Text / Voice';
+
+  const padX = isSmall ? 9 : 12;
+  const padY = isSmall ? 9 : 11;
+  const gap = isSmall ? 7 : 8;
+  const tileW = isSmall ? 61 : 148;
+  const tileH = isSmall ? (qLen > 0 ? 52 : 60) : 50;
+  w.setPadding(padY, padX, padY, padX);
   w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, getEffectiveHour());
 
-  const qLen = readOutbox().length;
   if (!isSmall || qLen > 0) {
     const hdr = w.addStack();
     hdr.centerAlignContent();
     if (!isSmall) addLabel(hdr, 'QUICK LOG', PALETTE.textMuted, 8.5, true);
     hdr.addSpacer();
-    if (qLen > 0) addLabel(hdr, 'Queued ' + qLen, PALETTE.amber, 8, true);
-    w.addSpacer(isSmall ? 4 : 7);
+    if (qLen > 0) addLabel(hdr, 'Queued ' + qLen, PALETTE.amber, 7.8, true);
+    w.addSpacer(isSmall ? 4 : 6);
+  } else {
+    w.addSpacer();
   }
 
-  const mkTile = function (row, label, icon, color, opts) {
+  const mkTile = function (row, label, sub, icon, color, opts) {
     const tile = row.addStack();
     tile.layoutVertically();
     tile.centerAlignContent();
-    tile.setPadding(isSmall ? 6 : 6, 6, isSmall ? 6 : 6, 6);
+    tile.setPadding(4, 4, 4, 4);
     tile.cornerRadius = 12;
-    tile.backgroundColor = hex('#FFFFFF', 0.045);
-    tile.borderColor = hex('#FFFFFF', 0.10);
+    tile.backgroundColor = hex('#FFFFFF', 0.05);
+    tile.borderColor = hex('#FFFFFF', 0.11);
     tile.borderWidth = 0.8;
-    tile.size = new Size(0, isSmall ? 62 : 52);
+    tile.size = new Size(tileW, tileH);
     if (opts && opts.actionId && typeof tile.setAction === 'function') {
       tile.setAction(label, { id: opts.actionId });
     } else if (opts && opts.url) {
       tile.url = opts.url;
     }
-    addCinemaSymbol(tile, icon, isSmall ? 15 : 16, color);
-    tile.addSpacer(4);
+    addCinemaSymbol(tile, icon, isSmall ? 13.5 : 14.5, color);
+    tile.addSpacer(3);
     const t = tile.addText(label);
-    t.font = Font.semiboldSystemFont(isSmall ? 10 : 11);
-    t.textColor = hex(PALETTE.textPrimary, 0.92);
+    t.font = Font.semiboldSystemFont(isSmall ? 9.5 : 11);
+    t.textColor = hex(PALETTE.textPrimary, 0.94);
     t.lineLimit = 1;
+    t.minimumScaleFactor = 0.78;
+    t.centerAlignText();
+    if (sub) {
+      const s = tile.addText(sub);
+      s.font = Font.mediumSystemFont(isSmall ? 7.2 : 8.2);
+      s.textColor = hex(PALETTE.textMuted, 0.92);
+      s.lineLimit = 1;
+      s.minimumScaleFactor = 0.8;
+      s.centerAlignText();
+    }
   };
 
-  const r1 = w.addStack(); r1.spacing = 7;
-  mkTile(r1, '+0.5 L', 'drop.fill', PALETTE.cyan, isPrivate ? { url: orbitQuickActionUrl('water') } : { actionId: 'water_plus' });
-  mkTile(r1, '+ Expense', 'wallet.pass', PALETTE.mint, { url: orbitQuickActionUrl('cash') });
-  w.addSpacer(7);
-  const r2 = w.addStack(); r2.spacing = 7;
-  mkTile(r2, '+ Memory', 'heart.fill', PALETTE.lavender, { url: orbitQuickActionUrl('memory') });
-  mkTile(r2, 'AI Log', 'sparkles', PALETTE.gold, { url: orbitQuickActionUrl('capture') });
+  const r1 = w.addStack();
+  r1.centerAlignContent();
+  r1.addSpacer();
+  mkTile(r1, '+0.5 L', subWater, 'drop.fill', PALETTE.cyan, isPrivate ? { url: orbitQuickActionUrl('water') } : { actionId: 'water_plus' });
+  r1.addSpacer(gap);
+  mkTile(r1, '+ Expense', subExp, 'wallet.pass', PALETTE.mint, { url: orbitQuickActionUrl('cash') });
+  r1.addSpacer();
+  w.addSpacer(gap);
+  const r2 = w.addStack();
+  r2.centerAlignContent();
+  r2.addSpacer();
+  mkTile(r2, '+ Memory', subMem, 'heart.fill', PALETTE.lavender, { url: orbitQuickActionUrl('memory') });
+  r2.addSpacer(gap);
+  mkTile(r2, 'AI Log', subAi, 'sparkles', PALETTE.gold, { url: orbitQuickActionUrl('capture') });
+  r2.addSpacer();
+  w.addSpacer();
   return w;
 }
 
@@ -1554,6 +1896,7 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
 
   const sceneMood = b.sceneMood || (gOverdue || f.paceState === 'over' ? 'alert' : 'calm');
   const cue = !isPrivate && b.cinemaCue ? String(b.cinemaCue).trim() : '';
+  const aiSource = !isPrivate && b.source === 'gemini' ? 'gemini' : '';
 
   if (sheet === 'yutori') {
     const due = prioritizeByTime(y.dueTaskTitles, effectiveHour);
@@ -1566,10 +1909,11 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
     if (y.ok && !isPrivate && (typeof y.waterToday === 'number' || wBonus > 0)) metrics.push({ icon: 'drop.fill', text: (Math.round(waterVal * 10) / 10) + ' L', waterPlus: canWater });
     if (y.ok && typeof y.streakDays === 'number' && metrics.length < 3) metrics.push({ icon: 'flame.fill', text: y.streakDays + 'd streak' });
     const nextAlt = (!isPrivate && due.length > 1) ? due[1] : (!isPrivate && rem[0] && smartHeadline(rem[0]) !== headline ? rem[0] : '');
+    const story = !isPrivate && b.rhythmStory ? String(b.rhythmStory).trim() : '';
     const detailLine = isPrivate
       ? 'Personal routine details masked.'
-      : [typeof y.sleepToday === 'number' ? ('Sleep ' + y.sleepToday + 'h') : '', nextAlt ? ('Next: ' + nextAlt) : '', cue].filter(Boolean).join(' · ') || '7-day activity rhythm';
-    return { sheet: 'yutori', title: 'YUTORI', eyebrowRight: phase.toUpperCase(), accent: pack.yutori.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, rhythm7d: (!isPrivate && Array.isArray(y.rhythm7d)) ? y.rhythm7d : [], goalMet: goalMet, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
+      : [typeof y.sleepToday === 'number' ? ('Sleep ' + y.sleepToday + 'h') : '', nextAlt ? ('Next: ' + nextAlt) : '', story || cue].filter(Boolean).join(' · ') || '7-day activity rhythm';
+    return { sheet: 'yutori', title: 'YUTORI', eyebrowRight: phase.toUpperCase(), accent: pack.yutori.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, aiSource: aiSource, rhythm7d: (!isPrivate && Array.isArray(y.rhythm7d)) ? y.rhythm7d : [], goalMet: goalMet, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
   }
 
   if (sheet === 'finora') {
@@ -1607,14 +1951,15 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
         : ''))
       : '';
     const revNote = f.pendingReviewCount > 0 ? (f.pendingReviewCount + ' unreviewed · ') : '';
+    const story = !hideF && b.moneyStory ? String(b.moneyStory).trim() : '';
     const detailLine = hideF
       ? 'Amounts masked in privacy mode.'
       : (mf.overCap
-        ? (revNote + 'Pause optional spend' + commitNote + deltaNote)
+        ? (revNote + (story || 'Pause optional spend') + commitNote + deltaNote)
         : (gapInfo
-          ? (revNote + 'Actual ' + formatInrCompact(gapInfo.actual) + ' vs Plan ' + formatInrCompact(gapInfo.planned) + commitNote + deltaNote)
-          : (revNote + (cue || ('Actual vs Plan' + commitNote + deltaNote)))));
-    return { sheet: 'finora', title: 'FINORA', eyebrowRight: eyebrowRight, accent: mf.overCap ? pack.warn : pack.finora.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, gapInfo: gapInfo, overCap: mf.overCap, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
+          ? (revNote + 'Actual ' + formatInrCompact(gapInfo.actual) + ' vs Plan ' + formatInrCompact(gapInfo.planned) + (story ? (' · ' + story) : '') + commitNote + deltaNote)
+          : (revNote + (story || cue || ('Actual vs Plan' + commitNote + deltaNote)))));
+    return { sheet: 'finora', title: 'FINORA', eyebrowRight: eyebrowRight, accent: mf.overCap ? pack.warn : pack.finora.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, aiSource: aiSource, gapInfo: gapInfo, overCap: mf.overCap, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
   }
 
   // Growing sheet — care visit or quiet memory quote ONLY when day is truly complete & no urgent care
@@ -1630,13 +1975,14 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
   if (g.ok && !hideG && (g.nextDayShort || g.nextDateShort) && !memoryMode) metrics.push({ icon: 'calendar', text: g.nextDayShort || g.nextDateShort });
   else if (g.ok && memoryMode && typeof g.memoryCount === 'number') metrics.push({ icon: 'book.closed.fill', text: String(g.memoryCount) + ' saved' });
   const memAgeNote = (typeof g.daysSinceMemory === 'number' && g.daysSinceMemory >= 0) ? ('Last memory · ' + g.daysSinceMemory + 'd ago') : '';
+  const story = !hideG && b.gentlePrompt ? String(b.gentlePrompt).trim() : '';
   const detailLine = hideG
     ? 'Personal care details masked.'
-    : ([g.prepAction || '', memAgeNote, (!memoryMode && g.latestMemoryTitle) ? ('“' + g.latestMemoryTitle + '”') : '', cue].filter(Boolean).join(' · ') || 'Scheduled care timeline');
+    : ([g.prepAction || '', memAgeNote, (!memoryMode && g.latestMemoryTitle) ? ('“' + g.latestMemoryTitle + '”') : '', story || cue].filter(Boolean).join(' · ') || 'Scheduled care timeline');
   return {
     sheet: 'growing', title: 'GROWING', eyebrowRight: eyebrowRight, accent: gOverdue ? pack.warn : pack.growing.accent,
     headline: headline, supBadge: '', italic: memoryMode, metrics: metrics,
-    detailLine: detailLine, cue: cue, overdue: gOverdue, doneVaccines: g.doneVaccines || 0, totalVaccines: Math.max(1, g.totalVaccines || 1),
+    detailLine: detailLine, cue: cue, aiSource: aiSource, overdue: gOverdue, doneVaccines: g.doneVaccines || 0, totalVaccines: Math.max(1, g.totalVaccines || 1),
     sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack
   };
 }
@@ -1674,6 +2020,17 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
   const eyebrowRow = stage.addStack();
   eyebrowRow.centerAlignContent();
   addLabel(eyebrowRow, model.title, model.accent, 9.5, true);
+  if (model.aiSource === 'gemini') {
+    eyebrowRow.addSpacer(6);
+    const aiPill = eyebrowRow.addStack();
+    aiPill.centerAlignContent();
+    aiPill.spacing = 2.5;
+    aiPill.setPadding(1, 4.5, 1, 4.5);
+    aiPill.backgroundColor = hex('#050608', 0.56);
+    aiPill.cornerRadius = 4;
+    addCinemaSymbol(aiPill, 'sparkles', 7.2, model.accent);
+    addLabel(aiPill, 'AI', model.accent, 6.8, true);
+  }
   if (state.freshness === 'stale') {
     eyebrowRow.addSpacer(6);
     addLabel(eyebrowRow, 'STALE', PALETTE.amber, 7.2, true);
@@ -1694,6 +2051,16 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     er.font = Font.semiboldSystemFont(7.8);
     er.textColor = hex(PALETTE.textPrimary, 0.96);
     er.lineLimit = 1;
+  }
+  const sheetAppUrl = model.sheet === 'finora' ? getKey(KEYS.finoraUrl) : model.sheet === 'growing' ? getKey(KEYS.familyUrl) : getKey(KEYS.yutoriUrl);
+  if (validAppUrl(sheetAppUrl)) {
+    eyebrowRow.addSpacer(4);
+    const open = eyebrowRow.addStack();
+    open.setPadding(1.5, 3.5, 1.5, 3.5);
+    open.backgroundColor = hex('#050608', 0.56);
+    open.cornerRadius = 4;
+    open.url = sheetAppUrl;
+    addCinemaSymbol(open, 'arrow.up.right', 7.2, model.accent);
   }
 
   stage.addSpacer(isDetail ? 6 : 8);

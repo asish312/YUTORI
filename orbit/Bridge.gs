@@ -733,16 +733,31 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
     const rowDateIso = cDate !== -1 ? toIsoDate_(row[cDate], tz) : '';
     const rowPeriod = rowBudPeriod || (rowDateIso ? rowDateIso.slice(0, 7) : '');
 
+    const catRaw = cCat !== -1 ? String(row[cCat] || '').trim() : '';
+    const catKey = catRaw.toLowerCase();
+    const merchRawClean = String((cMerchClean !== -1 && row[cMerchClean]) || (cMerch !== -1 && row[cMerch]) || '').replace(/\s+/g, ' ').trim();
+    const merchTxt = /^(unspecified|unknown|n\/a|na|-+|none|null)$/i.test(merchRawClean) ? '' : merchRawClean;
+    const notesTxt = cNotes !== -1 ? String(row[cNotes] || '') : '';
+    const fullTxt = merchTxt + ' ' + notesTxt;
+    const isCardPay = (cIsCardPay !== -1 && isTrue_(row[cIsCardPay])) || txnType === 'card_payment' || catKey === 'credit card payments';
+    const hasNegatedTransfer = /\bnot\s+(?:an?\s+)?(?:self|internal|own[\s-]*account)\s*transfer\b/i.test(fullTxt);
+    const isSelfTransferText = !hasNegatedTransfer && /\b(self\s*transfer|internal\s*transfer|own\s*account\s*transfer)\b/i.test(fullTxt);
+    const isIntTrans = (cIntTrans !== -1 && isTrue_(row[cIntTrans])) ||
+      isSelfTransferText ||
+      catKey === 'transfers' || catKey === 'transfer' ||
+      (txnType === 'transfer' && (!catKey || catKey === 'uncategorized' || catKey === 'transfers' || catKey === 'transfer' || catKey === 'opening balance'));
+    const isOpeningBal = catKey === 'opening balance';
+
     // Collect compact recent transaction candidates (non-rejected, non-zero) across sheet
     // so the Last-3 widget stays informative even on the 1st of a new month.
+    // Hide card settlements, internal transfers, and opening balance noise unless flagged for review.
     if (!isHardRejected && !isExcluded) {
       const rAmt = cAmt !== -1 ? parseNum_(row[cAmt]) : 0;
-      if (rAmt !== 0 && txnType !== 'card_payment') {
-        const rNotes = cNotes !== -1 ? String(row[cNotes] || '') : '';
-        const rMerch = String((cMerchClean !== -1 && row[cMerchClean]) || (cMerch !== -1 && row[cMerch]) || (cCat !== -1 && row[cCat]) || 'Transaction').replace(/\s+/g, ' ').trim().slice(0, 26);
+      const rNeeds = needsRev || revStatus === 'PENDING' || flag === 'NEEDS_REVIEW' || flag === 'DUPLICATE_CANDIDATE' || flag === 'SOURCE_CONFLICT';
+      if (rAmt !== 0 && (rNeeds || (!isCardPay && !isIntTrans && !isOpeningBal))) {
         const rCat = cCat !== -1 ? shortCategory_(row[cCat]) : '';
-        const rPass = (txnId && Boolean(exIds[txnId])) || /\[(pass[\s-]*through|reimbursable)\]/i.test(rNotes);
-        const rNeeds = needsRev || revStatus === 'PENDING' || flag === 'NEEDS_REVIEW' || flag === 'DUPLICATE_CANDIDATE' || flag === 'SOURCE_CONFLICT';
+        const rMerch = (merchTxt || rCat || 'Transaction').slice(0, 26);
+        const rPass = (txnId && Boolean(exIds[txnId])) || /\[(pass[\s-]*through|reimbursable)\]/i.test(notesTxt);
         recentCandidates.push({
           rowIdx: r,
           id: txnId.slice(0, 20),
@@ -766,12 +781,6 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
     const amtRaw = cAmt !== -1 ? parseNum_(row[cAmt]) : 0;
     if (!amtRaw) continue;
 
-    const catRaw = cCat !== -1 ? String(row[cCat] || '').trim() : '';
-    const catKey = catRaw.toLowerCase();
-    const merchTxt = String((cMerchClean !== -1 && row[cMerchClean]) || (cMerch !== -1 && row[cMerch]) || '');
-    const notesTxt = cNotes !== -1 ? String(row[cNotes] || '') : '';
-    const fullTxt = merchTxt + ' ' + notesTxt;
-
     // Pass-through / reimbursable isolation: keeps CC liabilities intact in sheet while
     // keeping personal Living Spend & Safe/Day honest!
     // Trigger via Script Property FINORA_EXCLUDE_TXN_IDS OR [PASS-THROUGH] / [REIMBURSABLE] tag in User Notes.
@@ -785,7 +794,6 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
     }
 
     // Mirror FINORA MobileDataService.gs classifyTransaction_ flags & category checks!
-    const isCardPay = (cIsCardPay !== -1 && isTrue_(row[cIsCardPay])) || txnType === 'card_payment' || catKey === 'credit card payments';
     if (isCardPay) { bump('card_settlement'); continue; }
 
     const isInv = (cIsInv !== -1 && isTrue_(row[cIsInv])) || txnType === 'investment' || catKey === 'investment & savings';
@@ -795,12 +803,6 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
       continue;
     }
 
-    const hasNegatedTransfer = /\bnot\s+(?:an?\s+)?(?:self|internal|own[\s-]*account)\s*transfer\b/i.test(fullTxt);
-    const isSelfTransferText = !hasNegatedTransfer && /\b(self\s*transfer|internal\s*transfer|own\s*account\s*transfer)\b/i.test(fullTxt);
-    const isIntTrans = (cIntTrans !== -1 && isTrue_(row[cIntTrans])) ||
-      isSelfTransferText ||
-      catKey === 'transfers' || catKey === 'transfer' ||
-      (txnType === 'transfer' && (!catKey || catKey === 'uncategorized' || catKey === 'transfers' || catKey === 'transfer' || catKey === 'opening balance'));
     if (isIntTrans) { bump('internal_transfer'); continue; }
 
     if (txnType === 'income') {
@@ -1404,6 +1406,7 @@ function readYutori_(props, tz, now) {
   let openTasks = 0;
   let dueTodayTasks = 0;
   const dueTaskTitles = [];
+  const dueTasks = [];
   taskRows.forEach(function (r) {
     if (!r.task_id) return;
     if (String(r.status || '').trim().toUpperCase() !== 'OPEN') return;
@@ -1412,7 +1415,11 @@ function readYutori_(props, tz, now) {
     if (!d || d <= todayIso) {
       dueTodayTasks++;
       const tTitle = String(r.title || '').trim();
-      if (tTitle && dueTaskTitles.length < 3) dueTaskTitles.push(wordEllipsis_(tTitle, 34));
+      if (tTitle && dueTaskTitles.length < 3) {
+        const shortT = wordEllipsis_(tTitle, 34);
+        dueTaskTitles.push(shortT);
+        dueTasks.push({ id: String(r.task_id).trim(), title: shortT });
+      }
     }
   });
 
@@ -1439,11 +1446,12 @@ function readYutori_(props, tz, now) {
     }
     return 500; // Unscheduled anytime habits (Reading, Reflection)
   };
-  const remainingActivities = remainingPool
+  const remainingItems = remainingPool
     .slice()
     .sort(function (a, b) { return scoreAct(a) - scoreAct(b); })
-    .map(function (a) { return a.name; })
-    .slice(0, 4);
+    .slice(0, 4)
+    .map(function (a) { return { id: String(a.id || '').trim(), name: a.name }; });
+  const remainingActivities = remainingItems.map(function (a) { return a.name; });
 
   return {
     ok: true,
@@ -1451,12 +1459,14 @@ function readYutori_(props, tz, now) {
     dailyGoal: dailyGoal,
     missedToday: missedToday,
     remainingActivities: remainingActivities,
+    remainingItems: remainingItems,
     sleepToday: sleepToday,
     waterToday: waterToday,
     stepsToday: stepsToday,
     openTasks: openTasks,
     dueTodayTasks: dueTodayTasks,
     dueTaskTitles: dueTaskTitles,
+    dueTasks: dueTasks,
     activeDays7d: activeDays7d,
     streakDays: streakDays,
     deltaVsPrevWeek: deltaVsPrevWeek,

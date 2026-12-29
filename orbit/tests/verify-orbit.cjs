@@ -1329,21 +1329,62 @@ async function testOrbitRenders() {
   await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', navCtx.ctx, { filename: 'Orbit.js' });
   assert.equal(navUrls.length, 0, 'Navigation tap cinema_next must NOT hit the network');
 
-  // Verify finora-txns (public + private) & actions (small + medium) widgets
+  // Verify finora-txns / details 4-tab deck (public + private, ‹ › nav, merchant cleanup) & actions (small + medium)
+  assert.equal(helperRun.ctx.cleanMerchantLabel('unspecified', 'Debt Service'), 'Debt Service');
+  assert.equal(helperRun.ctx.cleanMerchantLabel('', 'Dining'), 'Dining');
   const txPub = mkCinemaCtx('finora-txns', null, true);
   await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', txPub.ctx, { filename: 'Orbit.js' });
   assert.ok(txPub.texts.join(' ').includes('Corner Bakery') && txPub.texts.join(' ').includes('Check') && txPub.texts.join(' ').includes('Expense'));
-  const txPriv = mkCinemaCtx('finora-txns:private', null, true);
-  await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', txPriv.ctx, { filename: 'Orbit.js' });
-  assert.doesNotMatch(txPriv.texts.join(' '), /Corner Bakery|City Metro|₹/);
-  assert.ok(txPriv.texts.join(' ').includes('masked'));
+  assert.ok(txPub.actions.includes('detail_prev') && txPub.actions.includes('detail_next'));
+  for (const [actId, mustInclude] of [['detail_yutori', 'YUTORI · DETAIL'], ['detail_growing', 'GROWING · DETAIL'], ['detail_brief', 'DAILY SUMMARY']]) {
+    const dtR = mkCinemaCtx('details', actId, true);
+    await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', dtR.ctx, { filename: 'Orbit.js' });
+    assert.ok(dtR.texts.join(' ').includes(mustInclude), `details (${actId}) missing ${mustInclude}`);
+  }
+  for (const privAct of ['detail_finora', 'detail_yutori', 'detail_growing', 'detail_brief']) {
+    const txPriv = mkCinemaCtx('details:private', privAct, true);
+    await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', txPriv.ctx, { filename: 'Orbit.js' });
+    assert.doesNotMatch(txPriv.texts.join(' '), /Corner Bakery|City Metro|₹|Ishu|Pentavalent/);
+    assert.ok(txPriv.texts.join(' ').includes('masked'), `details:private (${privAct}) must show masked notice`);
+  }
+  const aiSnap = Object.assign(helperRun.ctx.demoSnapshot(), {
+    generatedAt: new Date().toISOString(),
+    brief: Object.assign({}, helperRun.ctx.demoSnapshot().brief, { source: 'gemini' })
+  });
+  const aiDetail = mkCinemaCtx('details', 'detail_brief', true);
+  aiDetail.ctx.Keychain.contains = (k) => ['orbit.v2.url', 'orbit.v2.token', 'orbit.v4.snapshot'].includes(k);
+  aiDetail.ctx.Keychain.get = (k) => k === 'orbit.v4.snapshot' ? JSON.stringify(aiSnap) : k === 'orbit.v2.url' ? 'https://script.google.com/macros/s/abc/exec' : 'x'.repeat(64);
+  await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', aiDetail.ctx, { filename: 'Orbit.js' });
+  assert.ok(aiDetail.texts.join(' ').includes('AI SUMMARY'), 'details brief tab must label AI SUMMARY when source=gemini');
+  const aiCinema = mkCinemaCtx('cinema,sheet:finora', 'cinema_detail', true);
+  aiCinema.ctx.Keychain.contains = aiDetail.ctx.Keychain.contains;
+  aiCinema.ctx.Keychain.get = aiDetail.ctx.Keychain.get;
+  await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', aiCinema.ctx, { filename: 'Orbit.js' });
+  assert.ok(aiCinema.texts.includes('AI'), 'cinema must display AI pill when brief.source is gemini');
   for (const sz of ['small', 'medium']) {
     const actR = mkCinemaCtx('actions', null, true);
     actR.ctx.config.widgetFamily = sz;
     await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', actR.ctx, { filename: 'Orbit.js' });
     assert.ok(actR.actions.includes('water_plus'), `actions (${sz}) must expose inline water_plus`);
     assert.ok(actR.texts.includes('+0.5 L') && actR.texts.includes('+ Expense') && actR.texts.includes('+ Memory') && actR.texts.includes('AI Log'));
+    assert.ok(actR.texts.some((t) => /L today|Tap to log/.test(t)), `actions (${sz}) must include water micro-stat`);
   }
+  const doneSnap = Object.assign(helperRun.ctx.demoSnapshot(), {
+    generatedAt: new Date().toISOString(),
+    yutori: Object.assign({}, helperRun.ctx.demoSnapshot().yutori, {
+      dueTasks: [{ id: 'T-101', title: 'Pay bill' }],
+      remainingItems: [{ id: 'WALK', name: 'Walk' }]
+    })
+  });
+  const ytDone = mkCinemaCtx('details', 'detail_yutori', true);
+  const ytOrigHas = ytDone.ctx.Keychain.contains;
+  const ytOrigGet = ytDone.ctx.Keychain.get;
+  ytDone.ctx.Keychain.contains = (k) => k === 'orbit.v4.snapshot' || k === 'orbit.v2.url' || k === 'orbit.v2.token' || ytOrigHas(k);
+  ytDone.ctx.Keychain.get = (k) => k === 'orbit.v4.snapshot' ? JSON.stringify(doneSnap) : k === 'orbit.v2.url' ? 'https://script.google.com/macros/s/abc/exec' : k === 'orbit.v2.token' ? 'x'.repeat(64) : ytOrigGet(k);
+  await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', ytDone.ctx, { filename: 'Orbit.js' });
+  assert.ok(ytDone.actions.includes('yutori_complete_top'), 'details yutori tab must expose 1-tap Done when capture is configured and task/habit id exists');
+  assert.equal(helperRun.ctx.pickTopCompletableYutori(doneSnap).payload.action, 'yutori_task_complete');
+  assert.equal(helperRun.ctx.pickTopCompletableYutori(doneSnap).payload.taskId, 'T-101');
 
   // Verify Tactile Obsidian Diorama plates exist, are valid lightweight JPEGs, and fallback works cleanly
   const assetDir = path.join(ROOT, 'assets');
