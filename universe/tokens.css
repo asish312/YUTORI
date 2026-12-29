@@ -1,0 +1,136 @@
+/* =====================================================================
+   YUTORI UNIVERSE · SHARED CINEMATIC TOKENS (Single Source of Truth)
+   Consumed by YUTORI directly; syncable to GrowingTogether & FINORA.
+   Pure CSS GPU motion only — honors prefers-reduced-motion.
+   ===================================================================== */
+:root {
+  --y-bg: #050914;
+  --y-gold-rgb: 245, 200, 107;
+  --y-emerald-rgb: 75, 227, 181;
+  --y-sky-rgb: 120, 200, 255;
+  --y-amber-rgb: 247, 178, 103;
+  --y-rose-rgb: 242, 181, 200;
+  --y-violet-rgb: 194, 155, 255;
+  --y-chapter-rgb: var(--y-gold-rgb);
+  --y-hairline: rgba(255, 255, 255, 0.09);
+  --y-hairline-soft: rgba(255, 255, 255, 0.055);
+  --y-glass: rgba(8, 13, 26, 0.72);
+  --y-glass-border: rgba(255, 255, 255, 0.14);
+}
+@keyframes yOrbDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4vw, -3vh, 0) scale(1.12); }
+  100% { transform: translate3d(-3vw, 4vh, 0) scale(0.94); }
+}
+@keyframes yMagicReveal {
+  from { opacity: 0; transform: translateY(16px) scale(0.99); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes yBpSpin { to { transform: rotate(360deg); } }
+@keyframes yBpDash { to { stroke-dashoffset: -72; } }
+@keyframes yBpPulse {
+  0%, 100% { transform: scale(1); opacity: 0.78; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+@keyframes yBpDraw {
+  from { stroke-dashoffset: 640; opacity: 0.3; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes yBpFloat {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.5); }
+  30% { opacity: 0.95; }
+  70% { opacity: 0.75; }
+  100% { opacity: 0; transform: translate(16px, -18px) scale(1.2); }
+}
+/* Shared Celestial Drafting-Star Boot Loader */
+.y-boot-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(ellipse 60% 45% at 50% 45%, rgba(245, 200, 107, 0.08), transparent 70%), #050914;
+  color: rgba(244, 238, 224, 0.92);
+  pointer-events: none;
+}
+html[data-boot]:not([data-skip-opening]) .y-boot-overlay {
+  display: flex;
+}
+.y-boot-svg {
+  width: min(500px, 90vw);
+  height: auto;
+  overflow: visible;
+}
+.y-boot-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: yBpSpin 28s linear infinite;
+}
+.y-boot-ring.r2 { animation-duration: 18s; animation-direction: reverse; }
+.y-boot-ring.r3 { animation-duration: 36s; }
+.y-boot-axis { animation: yBpDash 12s linear infinite; }
+.y-boot-axis-d { animation-duration: 16s; animation-direction: reverse; }
+.y-boot-glow, .y-boot-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: yBpPulse 3s ease-in-out infinite;
+}
+.y-boot-star {
+  stroke-dasharray: 640;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 14px rgba(245, 200, 107, 0.3));
+  animation: yBpDraw 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.y-boot-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: yBpFloat 4s ease-in-out infinite;
+}
+.y-boot-dot.d2 { animation-delay: -0.9s; }
+.y-boot-dot.d3 { animation-delay: -1.8s; }
+.y-boot-dot.d4 { animation-delay: -2.6s; }
+.y-boot-dot.d5 { animation-delay: -3.3s; }
+.y-boot-label {
+  font: 500 13px/1.4 Georgia, serif;
+  letter-spacing: 0.08em;
+  color: rgba(232, 224, 206, 0.72);
+}
+/* Shared Ambient Bokeh Field */
+.y-magic-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.y-magic-field i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(74px);
+  opacity: 0.22;
+  will-change: transform;
+  animation: yOrbDrift 28s ease-in-out infinite alternate;
+}
+.y-magic-field i:nth-child(1) { width: 32vw; height: 32vw; top: -8vw; left: 20vw; background: rgba(var(--y-chapter-rgb), 0.52); }
+.y-magic-field i:nth-child(2) { width: 24vw; height: 24vw; bottom: 2vw; right: -4vw; background: rgba(var(--y-emerald-rgb), 0.38); animation-duration: 34s; animation-delay: -9s; }
+.y-magic-field i:nth-child(3) { width: 22vw; height: 22vw; top: 36vh; left: -6vw; background: rgba(var(--y-violet-rgb), 0.34); animation-duration: 32s; animation-delay: -14s; }
+.y-magic-field i:nth-child(4) { width: 14vw; height: 14vw; top: 18vh; right: 20vw; background: rgba(var(--y-gold-rgb), 0.36); filter: blur(46px); animation-duration: 24s; animation-delay: -6s; }
+:root[data-route='today'] .y-magic-field { opacity: 0.35; }
+:root[data-motion='false'] .y-magic-field i,
+:root[data-motion='false'] .y-boot-ring,
+:root[data-motion='false'] .y-boot-axis,
+:root[data-motion='false'] .y-boot-star,
+:root[data-motion='false'] .y-boot-dot,
+:root[data-motion='false'] .y-boot-glow,
+:root[data-motion='false'] .y-boot-core {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .y-magic-field i, .y-boot-ring, .y-boot-axis, .y-boot-star, .y-boot-dot, .y-boot-glow, .y-boot-core {
+    animation: none !important;
+  }
+}

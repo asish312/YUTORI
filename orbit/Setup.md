@@ -1,0 +1,162 @@
+# Orbit Setup Guide (`v1.0`)
+
+[Try the portrait demo](https://asish312.github.io/YUTORI/orbit/) or [download Orbit.scriptable](https://asish312.github.io/YUTORI/orbit/Orbit.scriptable) on your iPhone. The same script powers the Home Screen and Lock Screen. The demo wallpaper and sample controls stay in the browser.
+
+> **CRITICAL — 2 separate Apps Script projects:** Never put `Bridge.gs` and `CaptureGateway.gs` in the same project (Apps Script only runs one `doPost()` per project).
+> ```text
+> Project 1: Orbit Widget Bridge   → Bridge.gs         → URL #1 ("orbit-bridge")          → ORBIT_TOKEN       → Connect Read Bridge
+> Project 2: Orbit Capture Gateway → CaptureGateway.gs → URL #2 ("orbit-capture-gateway") → ORBIT_WRITE_TOKEN → Connect Quick Capture
+> ```
+
+> **Why `preview.html` shows code on GitHub:** GitHub displays `.html` files as source text. Download [preview.html](preview.html) and open it locally in Chrome/Safari to preview the mock UI — or skip it and preview live inside Scriptable on your iPhone (Step 1).
+
+---
+
+## Which Widgets You Can Add on iPhone
+
+| Widget | Size | Script | Parameter | When Interacting |
+|---|---|---|---|---|
+| **Main (Recommended)** | **Medium** | `Orbit` | `cinema` | **`Run Script`** |
+| **FINORA Recent 3** *(optional)* | **Medium** | `Orbit` | `finora-txns` | `Open App` *(or default)* |
+| **Quick Capture Dock** *(optional)* | **Small / Medium** | `Orbit` | `actions` | **`Run Script`** |
+
+**Optional modifiers** (comma-separated in Parameter):
+- `pack:cinema` *(default)* · `pack:obsidian` · `pack:aurora`
+- `font:editorial` *(default)* · `font:modern` · `font:compact`
+- `sky:natural` (default) · `sky:universe` (occasional Saturn) · `sky:minimal` (still scenery)
+- `sim:18:30` sets a test time. Remove it to follow the device clock.
+- `sheet:yutori` · `sheet:finora` · `sheet:growing`
+- `:private` — masks amounts, child name/age, habits, curves, and story details
+
+Example: `cinema,pack:obsidian,font:modern` or `cinema:private`
+
+## Lock Screen
+
+1. For a new installation, open [Orbit.scriptable](https://asish312.github.io/YUTORI/orbit/Orbit.scriptable) in Scriptable. For an existing installation, replace the script contents with [Orbit.js](Orbit.js) and keep the same name. Run **Orbit → Preview Lock Screen**. Orbit labels sample data until you connect a read Bridge.
+2. Customize the iPhone Lock Screen. Add a rectangular Scriptable widget under the clock, choose the `Orbit` script and leave the parameter blank for Next Up. For just the headline, use `next` inline above the clock instead.
+3. Optionally add one circular Scriptable widget with the same script. Leave the parameter blank for `water` (litres logged today, including pending additions) or enter `oxygen` for Daily Oxygen progress. Missing values stay unknown.
+
+**Privacy.** The cue can reveal a category such as care or spending. Use `next:private` to hide it, or enable the global Privacy Mask to hide all widgets including circles. Lock Screen widgets ignore `:amounts`, use fixed phrases and never log entries. A cue can link to the relevant configured app URL.
+
+**Priority.** Next Up checks overdue or same-day care, a payment dated today, an open commitment, tomorrow’s care, spending over plan, a time-appropriate unfinished activity, then pending reviews and routine progress. Between 23:00 and 06:00 device time it shows “Rest well” on refresh. Circles with explicit measurements remain available. Missing, stale or prior-day data cannot produce an “All clear” for the combined view. Refresh timing is controlled by iOS. Try `next,sim:18:30` for a test, then remove the simulated time.
+
+**Optional payment reminder.** Only this cue requires updating and redeploying [Bridge.gs](Bridge.gs) on an existing setup. Set the read Bridge Script Property `FINORA_NEXT_PAYMENT_DATE` to a single date in `YYYY-MM-DD` format in the Bridge time zone. Clear it when paid or replace it with the next due date. This is a manual reminder. An outstanding balance alone never triggers it, and hidden FINORA data suppresses it.
+
+---
+
+## Updating an existing installation
+
+Replace the contents of the existing **Orbit** script with [Orbit.js](Orbit.js). Keep the same script name. Run **Preview Orbit**. The 16 cached images, connections and Apps Script projects remain unchanged. The widget displays snapshots. [Open the browser preview](https://asish312.github.io/YUTORI/orbit/preview.html) to try optional motion.
+
+## Step 1 — Install `Orbit.js` on iPhone
+
+1. Install **Scriptable** from the App Store.
+2. Open [the portrait preview](https://asish312.github.io/YUTORI/orbit/) in Safari. Choose **Get Orbit** and download **Orbit.scriptable**.
+3. Open the file in Scriptable and add **Orbit**. If the import is unavailable, copy [Orbit.js](Orbit.js) from the GitHub Raw view into a new script named **Orbit**.
+4. Tap **▶** to open the **Orbit v1.0** menu → tap **`Sync Diorama Plates`** (downloads all 16 `~481 KB` camera-locked Shared Watershed Trilogy plates — synchronized `Dawn / Day / Dusk / Night` + state variants — once into `OrbitPlates_v4/`; automatic pure-vector fallback if skipped) → tap **`Preview Orbit`**. *(Front view shows pure living world; tap the headline for the Detail view with labeled charts.)*
+5. Add the **Medium** widget to your Home Screen using the table above.
+
+---
+
+## Step 2 — Deploy `Orbit Widget Bridge` (Read-Only Connector)
+
+1. Open [script.google.com/home](https://script.google.com/home) (signed into the Google account that owns all 3 sheets).
+2. Create a **New project** → rename to **`Orbit Widget Bridge`**.
+3. Replace `Code.gs` with the contents of [Bridge.gs](Bridge.gs) → **Save**.
+4. Open **Project Settings** (gear icon):
+   - Check **Show "appsscript.json" manifest file in editor**.
+   - In **Editor → `appsscript.json`**, paste [appsscript.ai.json](appsscript.ai.json) *(if using Gemini stories)* or [appsscript.json](appsscript.json) *(Sheets only)* → **Save**.
+     *(Both use the `spreadsheets` scope because `SpreadsheetApp.openById()` requires it; `Bridge.gs` makes zero writes.)*
+   - Under **Script properties**, add the **3 required Sheet IDs** (the ID between `/d/` and `/edit` in each sheet URL):
+
+| Required Property | Value |
+|---|---|
+| `FINORA_SHEET_ID` | FINORA Google Sheet ID |
+| `FAMILY_SHEET_ID` | GrowingTogether Google Sheet ID |
+| `YUTORI_SHEET_ID` | YUTORI Google Sheet ID |
+
+**Optional properties** *(all fall back automatically to `ORBIT_DEFAULTS` in `Bridge.gs` when omitted)*:
+
+| Property | Default | Purpose |
+|---|---|---|
+| `TZ` | `Asia/Kolkata` | Timezone |
+| `CACHE_TTL_SEC` | `2700` | Server cache TTL in seconds (`60–21600`) |
+| `QUIET_HOURS_ENABLED` | `FALSE` | Set `TRUE` to skip overnight `warmCache()` runs (`QUIET_START_HR=23`, `QUIET_END_HR=6`) |
+| `GEMINI_ENABLED` | `FALSE` | Set `TRUE` for Gemini stories *(requires `GEMINI_API_KEY`; default `GEMINI_MODEL=gemini-2.5-flash`)* |
+| `FINORA_MONTHLY_CAP` | `0` | Monthly spending cap (`0` = derive from sheet) |
+| `FINORA_UNPAID_COMMITMENTS` | `0` | Unpaid fixed bills/EMIs left this month |
+| `FINORA_NEXT_PAYMENT_DATE` | *(unset)* | Optional `YYYY-MM-DD` due date for Lock Screen `Payment due today` cue |
+| `FINORA_HIDE_INCOME` | `FALSE` | Redact all `₹` amounts server-side *(never weakens sheet `PFIS_HIDE_INCOME=TRUE`)* |
+| `FAMILY_HIDE_PERSONAL` | `FALSE` | Redact child/vaccine details server-side *(never weakens sheet `HIDE_PERSONAL_DATA=TRUE`)* |
+| `CHILD_NAME` | `Little one` | Fallback display name (auto-masked when private) |
+| `CARE_TAB` | `Immunisation Schedule` | Override vaccination sheet name if renamed |
+| `YUTORI_GOAL` | `0` | Daily activity target (`0` = auto-count enabled `Activity_Config` rows) |
+| `FINORA_EXCLUDE_TXN_IDS` | *(leave unset)* | Comma-separated pass-through txn IDs *(Apps Script disallows saving empty values; leave unset or use `NONE`)* |
+| `GEMINI_API_KEY` | *(secret, unset)* | Google AI Studio key (only needed if `GEMINI_ENABLED=TRUE`) |
+
+> Optional: Run **`initDefaultProperties`** once from the editor dropdown to populate missing non-empty defaults visibly in Project Settings without overwriting any existing value.
+
+5. From the Editor function dropdown:
+   - Run **`verify`** → approve permissions → confirm `finora.ok`, `family.ok`, `yutori.ok` are `true` *(lists keys still using defaults in `usingDefaults`)*.
+   - Run **`rotateKey`** → open **Project Settings → Script properties** and copy the generated **`ORBIT_TOKEN`** (64-char hex). Never put it in URLs or files.
+6. Click **Deploy → New deployment → Web app**:
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone` *(auth is enforced via POST JSON body `ORBIT_TOKEN`)*
+   - Click **Deploy** and copy the **`/exec`** URL.
+7. Left sidebar → **Triggers → Add Trigger**:
+   - Function: **`warmCache`**
+   - Event source: **Time-driven → Minutes timer → Every 15 minutes** → **Save**.
+
+---
+
+## Step 3 — Connect iPhone to Bridge
+
+1. Open **Scriptable** → run **`Orbit`**.
+2. Tap **`Connect Read Bridge`**.
+3. Fill in:
+   - **Bridge Web App URL (`https://.../exec`):** your Bridge `/exec` URL
+   - **ORBIT_TOKEN (64-char hex):** from Step 2.5
+   - **FINORA / GrowingTogether / YUTORI App URL (optional):** HTTPS links for quick open
+4. Tap **`Save & Test`** → confirm `Connected · Snapshot received in ...ms`.
+5. Return to your Home Screen — tapping the dock switches `‹` | `YUTORI` | `FINORA` | `GROWING` | `›`.
+
+> **Night-Sleep:** Background refreshes automatically pause between `23:00–05:59` and resume at `06:00` (manual taps stay instant).
+
+---
+
+## Step 4 — Deploy `Orbit Capture Gateway` (Optional Quick Inputs)
+
+Only needed if you want **`+0.5L` water**, **Quick Log**, or **AI Smart Capture** writing back to your sheets. Deploy as a **separate** Apps Script project so read and write tokens stay isolated.
+
+1. Create a **New project** at [script.google.com/home](https://script.google.com/home) → rename to **`Orbit Capture Gateway`**.
+2. Replace `Code.gs` with [CaptureGateway.gs](CaptureGateway.gs) and `appsscript.json` with [appsscript.capture.json](appsscript.capture.json) → **Save**.
+3. In **Project Settings → Script properties**, add:
+   - **Required:** `FINORA_SHEET_ID`, `FAMILY_SHEET_ID`, `YUTORI_SHEET_ID`
+   - **Optional:** `TZ` *(default `Asia/Kolkata`)*, `GEMINI_MODEL` *(default `gemini-2.5-flash`)*, `GEMINI_API_KEY` *(only for AI Smart Capture)*
+   - *(Optional: run `initCaptureDefaultProperties` once to populate missing non-empty defaults.)*
+4. Run **`rotateCaptureKey`** → copy **`ORBIT_WRITE_TOKEN`** from Script Properties.
+5. Run **`verifyCaptureGateway`** → confirm all 5 sheet checks return `ok: true`.
+6. **Deploy → New deployment → Web app:** Execute as **`Me`**, Who has access **`Anyone`** → copy the Capture **`/exec`** URL.
+7. On iPhone → run **`Orbit`** → tap **`Connect Quick Capture`** → paste Capture `/exec` URL + `ORBIT_WRITE_TOKEN` → **`Save & Test`**.
+
+*(Tip: see [SHORTCUTS.md](SHORTCUTS.md) to trigger `refresh`, `brief-text`, or `capture` from iOS Shortcuts / Action Button.)*
+
+---
+
+## Updating Code Later
+
+- **Bridge / Capture Gateway:** Paste updated `.gs` → **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy** *(saving alone does not update `/exec`)*.
+- **Scriptable (`Orbit.js`):** Paste updated code into your `Orbit` script — Keychain credentials stay intact.
+
+---
+
+## Troubleshooting
+
+| Error / Symptom | Fix |
+|---|---|
+| `UNAUTHORIZED` | Re-run `rotateKey` (or `rotateCaptureKey`) and re-paste exact token in Scriptable |
+| `BRIDGE_NOT_CONFIGURED` / `GATEWAY_NOT_CONFIGURED` | Token missing or `<24` chars — run `rotateKey` / `rotateCaptureKey` |
+| `HTML_RESPONSE` | Web app access is not set to **`Anyone`**, or wrong URL (must end in `/exec`) |
+| `REQUEST_ERROR` | Add the 15-min `warmCache` trigger and re-check with **`Diagnostics`** |
+| Tapping widget opens Scriptable instead of switching tabs | Set widget **When Interacting** to **`Run Script`** |
+| Widget shows stale numbers | Run **`Orbit`** → **`Force Refresh`**, or deploy a **New version** after editing `.gs` |

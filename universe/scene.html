@@ -1,0 +1,212 @@
+<div id="living-universe"></div>
+<template id="living-ui">
+<!-- atlas -->
+<style>
+:host{color-scheme:dark;font:14px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+dialog{position:fixed;inset:0;color:#fff4d9;background:#02050d;width:100%;height:100%;min-height:100vh;min-height:100dvh;max-width:none;max-height:none;overflow:hidden;overscroll-behavior:contain;border:0;padding:0;margin:0;isolation:isolate;box-shadow:0 0 0 4px #02050d}
+dialog::backdrop{background:#02050d}
+canvas,#space,#worlds{position:absolute;inset:-2px;width:calc(100% + 4px);height:calc(100% + 4px);touch-action:none}
+#space{isolation:isolate;overflow:hidden;cursor:grab}
+#space:active{cursor:grabbing}
+canvas{pointer-events:none}
+button,a,input{font:inherit;color:inherit}
+button,a{background:none;border:0;padding:0;text-decoration:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid #ffda99;outline-offset:3px}
+#worlds{pointer-events:none;z-index:1}
+#worlds a{position:absolute;left:0;top:0;display:block;border-radius:50%;transform:translate(-50%,-50%);color:#ffe4a7;pointer-events:none}
+#worlds a:nth-child(2){color:#daf4ff}
+#worlds i,#worlds span{pointer-events:auto;position:absolute;display:grid;place-items:center;inset:0;border-radius:50%}
+#worlds i{min-width:44px;min-height:44px;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
+#worlds span{inset:auto;min-height:44px;transform:translate(-50%,-50%);padding:0 8px;white-space:nowrap;font-size:clamp(12px,1.1vw,18px);letter-spacing:.11em;font-weight:450;text-shadow:0 1px 4px black,0 2px 8px black,0 0 18px #000;transition:opacity .32s}
+#worlds a:is(:focus-visible,:hover) span{color:white;text-shadow:0 0 12px currentColor,0 0 4px #000}
+#worlds a:is(:focus-visible,:hover) i{box-shadow:0 0 30px #ffe09450}
+#worlds a:nth-child(3) i{border-radius:45%;transform:translate(-50%,-50%) rotate(-20deg);width:164%;height:72%}
+header,footer{display:flex;position:absolute;align-items:center;justify-content:center;gap:3px}
+header{right:3%;top:max(9px,env(safe-area-inset-top))}
+footer{bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+header button,footer button{display:grid;place-items:center;width:44px;height:44px;color:#dce9ff;opacity:.77;border-radius:50%;transition:background .3s,opacity .3s}
+button:hover,a:hover{opacity:1;background:#abceff14}
+#worlds a:hover{background:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#quick svg{width:30px;height:22px;color:#ffeac0}
+#album,#routes{z-index:5;max-height:calc(100% - 128px);overflow-y:auto;overflow-x:hidden;position:absolute;left:50%;bottom:64px;transform:translateX(-50%);padding:18px 22px;width:min(92%,390px);border:1px solid #ffffff24;border-radius:22px;background:#060a14ee;box-shadow:0 15px 50px #0009}
+#album{font-size:14px;overscroll-behavior:contain}
+#album h2{font-size:24px;margin-bottom:10px}
+#day{font-size:16px;color:#ffebc2;margin:4px 0}
+#summary{margin:0 0 12px}
+#timeline{stroke:none}
+#album #date{margin-inline:0;padding-inline:0}
+#album .buttons:not(.actions){display:grid;grid-template-columns:1fr 1fr}
+#album button,#album a{min-height:42px;display:grid;place-items:center;text-align:center}
+#album button:disabled{opacity:.42;cursor:default}
+#album .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#album .steps button{padding:6px 2px;font-size:13px}
+#album .actions{margin:10px 0;border-block:1px solid #cfdeff24;padding:5px 0;justify-content:space-evenly;color:#aadaff}
+#album .actions:has(> [hidden]:first-child + [hidden]){display:none}
+#album .actions button{border:none;padding:0 4px}
+#album .buttons:not(.actions) button{flex:auto;padding:8px 10px}
+#routes{padding:8px;width:min(90%,260px)}
+#routes a{display:flex;align-items:center;gap:16px;border-radius:14px;padding:14px}
+#routes a:before{content:'';background:currentColor;box-shadow:0 0 12px;border-radius:50%;width:7px;height:7px}
+#routes a:nth-child(2){color:#c2eaff}
+#routes a:last-child{color:#f3c578}
+form{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#080d18f7;border:1px solid #ffe3a32e;border-radius:24px;padding:24px;width:min(94%,470px);max-height:92%;overflow:auto}
+h2{font:normal 28px/1.1 Georgia,serif;margin:0 0 14px}
+input:not([type=checkbox]){display:block;width:100%;background:#01050e;color:#eee;padding:11px;border:1px solid #566078;border-radius:10px;margin-top:5px;accent-color:#f8ca82}
+label{display:block;margin:13px 0}
+form button,#album button{border:1px solid #ffe4af5e;border-radius:24px;padding:10px 15px}
+form button[type=submit]{background:#ffe4af;color:#191105}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}
+small,output{display:block;color:#c0c9d9;margin:10px 0}
+@media(max-height:499px){footer{left:3%;transform:none}}
+#moon{position:absolute;width:36px;height:36px;border-radius:50%;transform:translate(-50%,-50%)}
+#moon:hover{box-shadow:0 0 16px #a5d3ff40}
+#lens{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 47%,rgba(0,0,0,.34) 100%)}
+#space{background:radial-gradient(ellipse at 50% 48%,#071122,#030814 55%,#02050d)}
+#light,#scene,#sky,#eclipse{opacity:0}
+#photosphere{inset:50% auto auto 50%;opacity:.92;animation:solarFade .6s ease-out}
+@keyframes solarFade{from{opacity:0}}
+#eclipse{z-index:1}
+#lens{z-index:1}
+#lens::after{content:'';position:absolute;inset:0;opacity:.02;background-image:var(--grain)}
+#worlds span{font-size:clamp(10px,.9vw,15px);text-transform:uppercase;letter-spacing:.15em;font-weight:500;opacity:0;pointer-events:none;transition:opacity .34s,letter-spacing .55s}
+#worlds span small{display:block;margin:0;position:absolute;top:calc(50% + .85em);font:9px/1.1 system-ui;letter-spacing:.11em;color:#b0bccb}
+#worlds a[data-lit] span,#worlds a:focus-visible span{opacity:1;pointer-events:auto;letter-spacing:.12em}
+header,footer{opacity:0;transition:opacity .4s}
+dialog[data-ready] :is(header,footer){opacity:.62}
+dialog[data-ready] :is(header,footer):is(:hover,:focus-within){opacity:1}
+dialog[data-ready] :is(header,footer) button{opacity:1}
+@media(max-width:550px),(max-height:499px){#worlds span{font-size:10px;letter-spacing:.12em}#worlds span small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){#worlds span,header,footer{transition:none}}
+#planets button{position:absolute;transform:translate(-50%,-50%);width:max(44px,var(--d));height:max(44px,var(--d));border-radius:50%}
+#planets canvas,#planets button:after{content:'';position:absolute;inset:0;margin:auto;width:var(--d);height:var(--d);border-radius:50%}
+#planets button:after{box-shadow:inset 0 0 2px #fff3,0 0 12px #b9ceff24}
+#planets button:hover:after,#planets button:focus-visible:after{box-shadow:0 0 20px #ffedd488}
+#fact,#continue{position:absolute;color:#d3def0;font-size:12px;line-height:1.45;text-shadow:0 1px 5px #000}
+#fact{top:max(16px,env(safe-area-inset-top));left:3%;max-width:min(36vw,360px);padding:4px 8px;border-radius:8px;background:linear-gradient(100deg,#030811a8,transparent)}
+#fact img{width:42px;height:42px;float:left;object-fit:cover;border-radius:50%;margin-right:9px;box-shadow:0 0 14px #f8ce8966}
+#fact strong{display:block;color:#ffda99;text-transform:uppercase;letter-spacing:.15em;font-size:10px}
+#fact span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#continue{bottom:max(12px,env(safe-area-inset-bottom));right:3%;padding:8px 14px;background:transparent}
+@media(max-width:640px){#fact{max-width:54vw;font-size:11px;left:2%}footer{left:3%;transform:none}#continue{font-size:11px}}
+#explore{width:60px;height:34px;border-radius:18px;border:1px solid #ffda9980;color:#ffe1af;font-size:13px}
+@media(max-width:380px){#continue{padding-inline:7px;font-size:10px}footer{gap:0;left:1%}#explore{width:48px}}
+#continue{min-height:42px;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#continue:hover{color:#ffdfaa;text-shadow:0 0 10px #ffcd8399}
+dialog[data-diving]::backdrop{background:transparent}
+dialog[data-diving] :is(header,#fact,#worlds span,#planets span,#moon){opacity:0!important;transition:opacity .32s ease}
+dialog[data-diving] #worlds a:is(:hover,:focus-visible) span{opacity:1!important}
+dialog[data-diving] #worlds a:is(:hover,:focus-visible){filter:drop-shadow(0 0 10px rgba(255,220,164,.55))}
+dialog[data-diving] footer{opacity:.72;left:max(2%,env(safe-area-inset-left));transform:none;bottom:max(16px,env(safe-area-inset-bottom))}
+dialog[data-diving] #continue{inset:auto max(2%,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;display:flex;align-items:center;gap:9px;min-height:44px;white-space:nowrap;background:linear-gradient(115deg,#0f1726ab,#070d17da);border:1px solid #d1dcff30;border-radius:24px;color:#ffedce;padding:0 15px;font:12px/1.4 ui-monospace,monospace;letter-spacing:.025em}
+dialog[data-diving] #continue span{width:17ch;text-align:left}
+dialog[data-diving] #continue span:after{content:'';display:inline-block;height:1em;border-left:1px solid #ffe7b4;vertical-align:-.1em;animation:ytCaret .82s steps(2,end) infinite}
+dialog[data-diving] #continue small{font:11px ui-monospace,monospace;color:#d8d6cf;min-width:3ch;text-align:right}
+dialog[data-diving] #continue:before{content:'›';display:grid;place-items:center;color:#ffdb9b;font:20px/1 system-ui;border-radius:50%;width:24px;height:24px;background:linear-gradient(#101421,#101421) padding-box,conic-gradient(#ffda96 calc(var(--p,0)*1turn),#ffe3aa38 0) border-box;border:1px solid transparent}
+dialog[data-diving] #continue:after{content:'Skip';font:600 12px system-ui;color:#ffe2b4;border-left:1px solid #ffe2b440;padding-left:8px}
+dialog[data-diving] #continue:is(:hover,:focus-visible){border-color:#ffe6a9;background:#171d30}
+@keyframes ytCaret{50%{opacity:.18}}
+@media(max-width:460px){
+ dialog[data-diving] #continue{font-size:11px;gap:5px;padding:0 9px;right:max(10px,env(safe-area-inset-right))}
+ dialog[data-diving] footer{gap:0;left:8px}
+ dialog[data-diving] #explore{width:49px}
+ dialog[data-diving] #continue span{width:16ch}
+}
+@media(max-width:386px){
+ dialog[data-diving] #continue{right:50%;transform:translateX(50%);bottom:calc(58px + env(safe-area-inset-bottom))}
+ dialog[data-diving] footer{left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){dialog[data-diving] #continue span:after{animation:none}}
+@media(min-width:641px) and (max-width:720px){footer{left:3%;transform:none}}
+#planets button span{position:absolute;top:calc(50% + var(--d)/2 + 6px);left:50%;transform:translateX(-50%);font:500 11px/1.2 system-ui;letter-spacing:.05em;color:#dee7ff;text-shadow:0 1px 4px #000,0 0 6px black;pointer-events:none}
+#planets button[data-above] span{top:auto;bottom:calc(50% + var(--d)/2 + 6px)}
+#planets button[data-crowded]:not(:focus-visible,:hover) span,#planets[inert] span{visibility:hidden}
+#chapter{position:absolute;top:max(22px,env(safe-area-inset-top));left:clamp(18px,4vw,80px);width:min(75%,520px);pointer-events:none;text-shadow:0 2px 12px #000}
+#chapter span{display:block;font-size:clamp(10px,1vw,13px);font-weight:600;text-transform:uppercase;letter-spacing:.18em;color:#ffe2a8;margin-bottom:6px;text-shadow:0 0 10px rgba(255,212,130,.55),0 0 22px rgba(255,176,78,.28),0 1px 6px #000}
+#chapter strong{display:block;font:400 clamp(18px,2vw,32px)/1.15 Georgia,serif;letter-spacing:-.015em;color:#fbf8ff;text-wrap:balance;text-shadow:0 0 14px rgba(255,244,218,.38),0 0 34px rgba(182,212,255,.22),0 2px 10px #000;animation:ytLume 4.8s ease-in-out infinite alternate}
+@keyframes ytLume{from{text-shadow:0 0 10px rgba(255,240,210,.26),0 0 24px rgba(176,208,255,.14),0 2px 10px #000}to{text-shadow:0 0 18px rgba(255,246,222,.52),0 0 38px rgba(192,220,255,.3),0 2px 10px #000}}
+#worlds a[data-lit] span{text-shadow:0 0 12px rgba(255,232,188,.34),0 1px 4px #000,0 2px 8px #000}
+#worlds a:nth-child(2)[data-lit] span{text-shadow:0 0 12px rgba(180,228,255,.38),0 1px 4px #000,0 2px 8px #000}
+#fact strong{text-shadow:0 0 10px rgba(255,214,132,.48),0 1px 4px #000}
+dialog[data-diving] #continue span{text-shadow:0 0 10px rgba(255,232,184,.36),0 1px 4px #000}
+dialog[data-diving] #continue:after{text-shadow:0 0 10px rgba(255,220,148,.48)}
+@media(prefers-reduced-motion:reduce){#chapter strong{animation:none}}
+#pause-flight,#sound-flight{position:absolute;top:max(14px,env(safe-area-inset-top));right:3%;width:44px;height:44px;border:1px solid #d1dcff38;border-radius:50%;background:#07122380;display:grid;place-items:center}
+#sound-flight{right:calc(3% + 52px);color:#ffe2b4}
+#sound-flight[aria-pressed="false"],#sound-toggle[aria-pressed="false"]{opacity:.88}
+#sound-flight[aria-pressed="false"] .waves,#sound-toggle[aria-pressed="false"] .waves{opacity:.25}
+#sound-flight[aria-pressed="true"] .mute-slash,#sound-toggle[aria-pressed="true"] .mute-slash{display:none}
+#pause-flight:before{content:'';width:5px;height:13px;border-inline:2px solid #ffe2b4}
+#pause-flight[data-paused]:before{width:0;height:0;border:7px solid transparent;border-right:0;border-left:11px solid #ffe2b4;margin-left:3px}
+#pause-flight:hover,#sound-flight:hover{background:#14233d}
+@media(max-height:490px){#chapter strong{font-size:16px}#chapter{top:12px}}
+</style>
+<dialog aria-label="YUTORI universe" autofocus>
+ <div id="space">
+  <canvas id="sky" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="light" aria-hidden="true"></canvas>
+  <canvas id="photosphere" hidden aria-hidden="true"></canvas>
+  <canvas id="eclipse" aria-hidden="true"></canvas>
+  <div id="lens"></div>
+  <canvas id="stardust" aria-hidden="true"></canvas><div id="planets"></div>
+  <button id="moon" aria-label="Moon · Rewind your memories" title="Rewind your memories"></button>
+  <nav id="worlds" aria-label="Explore worlds">
+   <a data-id="yutori" aria-label="YUTORI"><i></i><span>YUTORI</span></a>
+   <a data-id="family" aria-label="GrowingTogether"><i></i><span>Growing Together</span></a>
+   <a data-id="finora" aria-label="FINORA"><i></i><span>FINORA</span></a>
+  </nav>
+ </div>
+ <canvas id="passage" hidden aria-hidden="true"></canvas>
+ <div id="chapter" hidden><span></span><strong></strong></div>
+ <button id="sound-flight" hidden aria-label="Space audio" aria-pressed="true" title="Mute space sound"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7m3-9.5a8.5 8.5 0 0 1 0 12"/><path class="mute-slash" d="M16 9l5 6m0-6l-5 6"/></svg></button>
+ <button id="pause-flight" hidden aria-label="Pause flight"></button>
+ <a id="fact" target="_blank" rel="noopener noreferrer"><strong></strong><span></span></a>
+ <button id="continue" hidden></button>
+ <header>
+  <button id="sound-toggle" aria-label="Space audio" aria-pressed="true" title="Mute space sound"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7m3-9.5a8.5 8.5 0 0 1 0 12"/><path class="mute-slash" d="M16 9l5 6m0-6l-5 6"/></svg></button>
+  <button id="zen" aria-label="Zen mode" title="Zen mode"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="2"/></svg></button>
+  <button id="close" aria-label="Close Galaxy" title="Close Galaxy"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+  <button id="settings" aria-label="Universe settings" title="Universe settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button>
+ </header>
+ <footer>
+  <button id="explore" title="Explore planets and beyond" aria-label="Explore solar atlas">Atlas</button>
+  <button id="rewind" title="Rewind your year" aria-label="Rewind your year" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6m2-3v5l3 2"/></svg></button>
+  <button id="quick" aria-label="Switch worlds" aria-expanded="false" title="Switch worlds"><svg viewBox="0 0 32 20" fill="currentColor"><circle cx="5" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><circle cx="27" cy="10" r="2"/></svg></button>
+ </footer>
+ <nav id="routes" aria-label="Quick destinations" hidden></nav>
+ <section id="album" hidden aria-label="Rewind your year"><h2>Rewind your year</h2>
+  <output for="date" id="day"></output>
+  <small id="summary"></small>
+  <input type="range" id="date" min="0" aria-label="Day of year"><svg id="timeline" viewBox="0 0 320 26" style="width:100%;height:26px;display:block;margin:6px 0 0" aria-hidden="true"></svg><div style="display:flex;gap:12px;font-size:11px;color:#b8c4d9;margin:2px 0 6px" aria-hidden="true"><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#f6c473;margin-right:4px;vertical-align:middle"></i>Habit</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#8de0ff;margin-right:4px;vertical-align:middle"></i>Memory</span><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffe699;margin-right:4px;vertical-align:middle"></i>Win</span></div>
+  <div class="steps">
+    <button id="earlier" aria-label="Previous recorded day">‹ Earlier</button>
+    <button id="play">Replay</button>
+    <button id="later" aria-label="Next recorded day">Later ›</button>
+  </div>
+  <div class="buttons actions">
+    <button id="open-day" hidden>Open this day</button>
+    <a id="threads" hidden rel="noopener noreferrer">Life Threads ↗︎</a>
+  </div>
+  <div class="buttons" role="group" aria-label="Mark this date in this browser">
+    <button id="star">+ Memory</button><button id="habit">+ Habit</button><button id="win">+ Win</button><button id="undo">Undo</button>
+  </div>
+  <small id="privacy"></small>
+ </section>
+ <form hidden>
+   <h2>Universe settings</h2>
+   <small>Trusted HTTPS destinations for this browser</small>
+   <label>YUTORI<input type="url" required name="yutori"></label>
+   <label>GrowingTogether<input type="url" required name="family"></label>
+   <label>FINORA<input type="url" required name="finora"></label>
+   <label>Opening duration<select name="flight" style="display:block;width:100%;background:#01050e;color:#eee;padding:11px;border:1px solid #566078;border-radius:10px;margin-top:5px"><option value="60">60 seconds · Full voyage (default)</option><option value="30">30 seconds · Classic</option><option value="15">15 seconds · Quick</option><option value="8">8 seconds · Eclipse only</option></select></label>
+   <label><input type="checkbox" name="sound"> Sound</label>
+   <label><input type="checkbox" name="touch"> Haptics where supported</label>
+   <label><input type="checkbox" name="still"> Reduce motion</label>
+   <div class="buttons"><button type="button" id="reset">Defaults</button><button type="button" id="cancel">Cancel</button><button type="submit">Save</button></div>
+   <output id="status" role="status"></output>
+   <small>Earth by NASA GSFC. Sky by ESO/S. Brunier and ESO/H. Drass et al. Surface maps by Solar System Scope. ESO and Solar System Scope imagery adapted under CC BY 4.0.</small>
+ </form>
+<div id="atlas" hidden></div></dialog>
+</template>

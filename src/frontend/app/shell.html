@@ -1,0 +1,10 @@
+<!doctype html><html lang="en" data-runtime="__RUNTIME__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>YUTORI — Make room for life</title><script>(() => {
+  const page = document.documentElement;
+  page.setAttribute('data-boot','');
+  const skip = () => {
+    if (page.hasAttribute('data-boot') && !page.hasAttribute('data-universe-open'))
+      page.setAttribute('data-skip-opening','');
+  };
+  for (const type of ['pointerdown','keydown','wheel'])
+    window.addEventListener(type,skip,{once:true,passive:true});
+})()</script><style>__STYLE__</style></head><body><div class="y-magic-field" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="first-light-status" role="status">Opening YUTORI…</div><div id="app"><noscript>YUTORI requires JavaScript.</noscript></div><script>__SCRIPT__</script></body></html>
