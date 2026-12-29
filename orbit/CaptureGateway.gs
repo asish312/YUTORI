@@ -548,7 +548,7 @@ function writeFinoraNoteUpdate_(props, tz, now, body, tagPassThrough) {
 }
 
 // ============================================================================
-// Phase 4: Gemini Natural-Text Smart Capture Parser (ZERO WRITES!)
+// Gemini Natural-Text Smart Capture Parser (ZERO WRITES!)
 // ============================================================================
 
 function handleParseCapture_(props, rawText, localDate) {

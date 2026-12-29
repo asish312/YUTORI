@@ -1,5 +1,5 @@
 /**
- * Orbit Widget Bridge — Read-Only Google Apps Script Connector (v2.0)
+ * Orbit Widget Bridge — Read-Only Google Apps Script Connector (v1.0)
  *
  * Connects your three separate Google Sheets safely WITHOUT modifying any
  * repository, sheet, or existing web-app release gate:
@@ -39,7 +39,7 @@ const ORBIT_DEFAULTS = Object.freeze({
 // (or set to NONE / - if entering a placeholder).
 const ORBIT_CACHE_TTL_SEC = ORBIT_DEFAULTS.CACHE_TTL_SEC;
 const ORBIT_BRIEF_KEY = 'ORBIT_AI_BRIEF_V2';
-const ORBIT_SCHEMA_VERSION = '2.0';
+const ORBIT_SCHEMA_VERSION = '1.0';
 
 // ============================================================================
 // Web App Entry Points

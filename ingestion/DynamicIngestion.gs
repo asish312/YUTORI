@@ -1,11 +1,11 @@
 /**
- * File 1 of 3: DynamicIngestion.gs (v2.4.0 — Core Entry & Router)
+ * File 1 of 3: DynamicIngestion.gs (v1.0 — Core Entry & Router)
  * Standalone Apps Script Ingestion Web App (separate from YUTORI/apps-script UI doGet).
  * Requires: DynamicIngestionProcessor.gs and DynamicIngestionHelpers.gs in the same project.
  * Script Property required: YUTORI_INGEST_SECRET (never commit secrets).
  */
 
-const YUTORI_ENGINE_VERSION = '2.4.0';
+const YUTORI_ENGINE_VERSION = '1.0';
 const YUTORI_MAX_BODY_CHARS = 250000;
 
 const YUTORI_SHEETS = Object.freeze({

@@ -1,8 +1,5 @@
 /**
- * File 3 of 3: DynamicIngestionHelpers.gs (v2.4.0 — UI, Registry, Validation & Sheet I/O)
- * Fixed in v2.4.0: removed duplicate shadowed definitions of applyRegistryDefaults_,
- * validatePayload_, and findDateColumn_ (restoring timestamp validation & _derive skipping),
- * and added '-' formula-prefix neutralization in sanitizeCell_.
+ * File 3 of 3: DynamicIngestionHelpers.gs (v1.0 — UI, Registry, Validation & Sheet I/O)
  */
 
 const YUTORI_DEFAULT_UI = Object.freeze({

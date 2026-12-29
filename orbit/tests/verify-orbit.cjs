@@ -695,7 +695,7 @@ async function testOrbitRenders() {
   assert.equal(device.readCache(), null);
   assert.ok(!storage.has('orbit.v4.snapshot'));
   assert.equal(device.parseParam('family:unknown:amounts').showAmounts, false);
-  // v5.0 multi-token, simulation & time-of-day OLED tests
+  // Multi-token, simulation & time-of-day OLED tests
   const simP = device.parseParam('deck:private,sim:21:30,card:2');
   assert.equal(simP.world, 'deck');
   assert.equal(simP.forcePrivate, true);
@@ -707,7 +707,7 @@ async function testOrbitRenders() {
   assert.equal(device.timeAtmosphere(19).period, 'dusk');
   assert.equal(device.timeAtmosphere(23).period, 'night');
 
-  // v5.2 mindful finance & time-aware prioritization tests
+  // Mindful finance & time-aware prioritization tests
   const mfWatch = device.mindfulFinance({ safeToSpend: 4648, dailyAllowance: 930, daysLeft: 5, paceState: 'watch' });
   assert.equal(mfWatch.overCap, false);
   assert.ok(mfWatch.targetDaily < 930 && mfWatch.bufferReserve === 930, 'Mindful guardrail must reserve 20% cushion');
@@ -830,7 +830,7 @@ async function testOrbitRenders() {
     }
   }
 
-  // Verify Orbit v5.0 Deck: all 4 cards × Front/Detail × public/private (16 renders)
+  // Verify Orbit Deck: all 4 cards × Front/Detail × public/private (16 renders)
   let deckRendered = 0;
   for (let cardIdx = 0; cardIdx < 4; cardIdx++) {
     for (const detail of [false, true]) {
@@ -897,7 +897,7 @@ async function testOrbitRenders() {
   console.log(`✓ Orbit.js passed all ${rendered}/40 classic renders + ${deckRendered}/16 Deck renders + 2/2 Shortcut brief-text tests!`);
 
   // ============================================================================
-  // 3. Test Orbit Capture Gateway (Phase 3 & Phase 4) + Outbox ring buffer
+  // 3. Test Orbit Capture Gateway + Outbox ring buffer
   // ============================================================================
   const captureCode = fs.readFileSync(path.join(ROOT, 'CaptureGateway.gs'), 'utf8');
   const writeToken = 'w'.repeat(32);
@@ -998,7 +998,7 @@ async function testOrbitRenders() {
   assert.equal(finTxSheet._data[1][26], 'NEEDS_REVIEW');
   assert.equal(capPost({ token: writeToken, action: 'finora_tag_passthrough', requestId: 'req_fin_002', transactionId: finRes.transactionId }).ok, true);
   assert.ok(finTxSheet._data[1][7].includes('[PASS-THROUGH]'));
-  // Phase 4 parse_capture returns preview with ZERO sheet writes!
+  // parse_capture returns preview with ZERO sheet writes!
   const beforeLen = finTxSheet._data.length;
   const parseRes = capPost({ token: writeToken, action: 'parse_capture', text: '250 auto cash' });
   assert.equal(parseRes.ok, true);
@@ -1033,7 +1033,7 @@ async function testOrbitRenders() {
   obCtx.writeOutbox([]);
   assert.equal(obCtx.getOptimisticWaterBonus(), 0, 'Water bonus must drop to 0 once Outbox flushes');
 
-  console.log('✓ CaptureGateway.gs (Phases 3–4) + Orbit Outbox passed all security, idempotency, 🔒-protection & AI-parse tests!');
+  console.log('✓ CaptureGateway.gs + Orbit Outbox passed all security, idempotency, 🔒-protection & AI-parse tests!');
 
   // ============================================================================
   // 4. Test Orbit · Cinema (3 scenes, 5-control dock, SCENE_PACKS, night sleep,

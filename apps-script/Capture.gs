@@ -61,7 +61,7 @@ function healthMetricsTable_(c) {
   return c.healthTable;
 }
 
-/** Read-only bridge from ingestion/ v2.4.0 Health_Daily_Metrics into accepted observations. */
+/** Read-only bridge from ingestion/ Health_Daily_Metrics into accepted observations. */
 function healthDailyMetricsEvents_(c) {
   if (!c.db.getSheetByName('Health_Daily_Metrics')) return [];
   try {

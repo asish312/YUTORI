@@ -1,5 +1,5 @@
 /**
- * File 2 of 3: DynamicIngestionProcessor.gs (v2.4.0 — Event Processing & Conflict Rules)
+ * File 2 of 3: DynamicIngestionProcessor.gs (v1.0 — Event Processing & Conflict Rules)
  */
 
 function safeProcessSingleEvent_(ss, evt, ctx) {

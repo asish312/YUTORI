@@ -1,4 +1,4 @@
-# YUTORI Ingestion API (`v2.4.0`)
+# YUTORI Ingestion API (`v1.0`)
 
 Standalone **Google Apps Script Web App** that receives JSON events from **iPhone Shortcuts** (automations, 1-tap widgets, or voice) and stores clean, validated facts into the YUTORI Google Sheet.
 
@@ -7,12 +7,12 @@ Standalone **Google Apps Script Web App** that receives JSON events from **iPhon
 
 ---
 
-## What was fixed in `v2.4.0`
-1. **Removed duplicate shadowed functions** in `DynamicIngestionHelpers.gs` (`applyRegistryDefaults_`, `validatePayload_`, `findDateColumn_`) — previously the older copies overwrote the newer ones, breaking `type: "timestamp"` validation and failing to skip `_derive`.
-2. **Added deterministic `_derive.hourly_steps` parser** — converts raw Apple Health strings like `"00: 12,01: 31,14: 1916"` into `steps` (exact total), `active_hours`, `peak_hour`, `peak_steps`, and normalized `hourly_json` with zero AI cost.
+## Key capabilities
+1. **Registry-driven validation** (`applyRegistryDefaults_`, `validatePayload_`, `findDateColumn_`) with timestamp validation and `_derive` support.
+2. **Deterministic `_derive.hourly_steps` parser** — converts raw Apple Health strings like `"00: 12,01: 31,14: 1916"` into `steps` (exact total), `active_hours`, `peak_hour`, `peak_steps`, and normalized `hourly_json` with zero AI cost.
 3. **Case-insensitive field normalization (`_aliases` + automatic match)** — `"App"`, `"Purpose"`, `"Worth"`, `"Notes"` map cleanly to lowercase `app`, `purpose`, `worth`, `notes`.
-4. **Neutralized `-` formula prefix** in `sanitizeCell_` (`/^[=+@-]/`).
-5. **Passed `ctx.timeZone` consistently** to `formatRecordValue_` (no silent `'Asia/Kolkata'` fallback).
+4. **Formula-injection protection** in `sanitizeCell_` (`/^[=+@-]/`).
+5. **Consistent timezone handling** via `ctx.timeZone` in `formatRecordValue_`.
 
 ---
 

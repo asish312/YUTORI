@@ -2240,7 +2240,7 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
 }
 
 // ============================================================================
-// 0. ORBIT · DECK — Dinner-Deck Dual-Axis Interactive Medium Widget (v5.0)
+// 0. ORBIT · DECK — Dinner-Deck Dual-Axis Interactive Medium Widget
 // ============================================================================
 
 function buildDeckMedium(w, snap, state, isPrivate, effectiveHour, opts) {
@@ -3795,25 +3795,6 @@ function serifFont(size, italic) {
   } catch (_) {
     return Font.regularSystemFont ? Font.regularSystemFont(size) : Font.systemFont(size);
   }
-}
-
-// Zero-RAM stack pill progress bar (avoids full-width DrawContext bitmaps).
-function addPillBar(parent, ratio, width, height, fillHex, trackAlpha) {
-  const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
-  const bar = parent.addStack();
-  bar.size = new Size(width, height);
-  bar.backgroundColor = hex('#FFFFFF', trackAlpha || 0.14);
-  bar.cornerRadius = height / 2;
-  bar.layoutHorizontally();
-  const fillW = Math.round(width * clamped);
-  if (fillW > 0) {
-    const fill = bar.addStack();
-    fill.size = new Size(Math.max(height, fillW), height);
-    fill.backgroundColor = hex(fillHex, 0.96);
-    fill.cornerRadius = height / 2;
-  }
-  bar.addSpacer();
-  return bar;
 }
 
 // Dinner-Deck style native iOS 17+ interactive stack button (feature-detected).
