@@ -17,7 +17,7 @@
  *     respecting all privacy flags.
  */
 
-const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V3';
+const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V4';
 const ORBIT_DEFAULTS = Object.freeze({
   TZ: 'Asia/Kolkata',
   CACHE_TTL_SEC: 2700,           // 45 minutes (prevents misses between 15–30 min warmCache runs)
@@ -410,9 +410,15 @@ function readFinora_(props, tz, now) {
   const monthLabel = formatDate_(now, tz, 'MMMM');
 
   // Either privacy setting can restrict output. A property cannot weaken a sheet restriction.
-  const cfgHide = readFinoraConfigFlag_(ss, 'PFIS_HIDE_INCOME');
+  const config = ss.getSheetByName('Config');
+  const rows = config && config.getLastRow() >= 2 ? config.getDataRange().getValues() : [];
+  const cfgHide = rows.some(row => String(row[0] || '').trim().toUpperCase() === 'PFIS_HIDE_INCOME' && isTrue_(row[1]));
   const hideIncome = cfgHide || getBoolProp_(props, 'FINORA_HIDE_INCOME', ORBIT_DEFAULTS.FINORA_HIDE_INCOME);
 
+  // Use the same Config read for reminders. Never include a payee or amount in a reminder.
+  const nextPayment = hideIncome ? '' : nextFinoraPayment_(rows, todayIso, tz) ||
+    paymentDateIso_(getStrProp_(props, 'FINORA_NEXT_PAYMENT_DATE', ''), tz);
+  const paymentInDays = nextPayment && nextPayment >= todayIso ? diffDays_(todayIso, nextPayment) : null;
   const monthlyCapOverride = hasPropValue_(props, 'FINORA_MONTHLY_CAP')
     ? getNumProp_(props, 'FINORA_MONTHLY_CAP', ORBIT_DEFAULTS.FINORA_MONTHLY_CAP, 0)
     : getNumProp_(props, 'LIMIT', ORBIT_DEFAULTS.FINORA_MONTHLY_CAP, 0);
@@ -538,9 +544,8 @@ function readFinora_(props, tz, now) {
     passThroughOpen: hideIncome ? null : passThroughOpen,
     passThroughCount: txInfo.passThroughCount || 0,
     unpaidCommitted: hideIncome ? null : unpaidCommitments,
-    // A total alone says nothing about when a payment is due. Send no bill details.
-    paymentInDays: hideIncome ? null : diffDays_(todayIso, getStrProp_(props, 'FINORA_NEXT_PAYMENT_DATE', '')),
-    paymentDueToday: !hideIncome && getStrProp_(props, 'FINORA_NEXT_PAYMENT_DATE', '') === todayIso,
+    paymentInDays: paymentInDays,
+    paymentDueToday: paymentInDays === 0,
     safeToSpend: hideIncome ? null : safeToSpend,
     overCapBy: hideIncome ? null : overCapBy,
     usedPct: hideIncome ? null : usedPct,
@@ -567,16 +572,62 @@ function readFinora_(props, tz, now) {
   };
 }
 
-function readFinoraConfigFlag_(ss, key) {
-  const sheet = ss.getSheetByName('Config');
-  if (!sheet || sheet.getLastRow() < 2) return false;
-  const rows = sheet.getDataRange().getValues();
-  const target = String(key).trim().toLowerCase();
-  for (let r = 0; r < rows.length; r++) {
-    const k = String(rows[r][0] || '').trim().toLowerCase();
-    if (k === target) return isTrue_(rows[r][1]);
+// Reject impossible dates and ambiguous text before deriving a recurring schedule.
+function paymentDateIso_(value, tz) {
+  if (typeof value === 'string' && !/^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/-]\d{1,2}[\/-]\d{4})$/.test(value.trim())) return '';
+  if (typeof value === 'number' && !(value > 20000 && value < 90000)) return '';
+  if (!(value instanceof Date) && typeof value !== 'string' && typeof value !== 'number') return '';
+  const iso = toIsoDate_(value, tz);
+  const ms = Date.parse(iso + 'T00:00:00Z');
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === iso ? iso : '';
+}
+
+// Keep the original day, so a Jan 31 schedule returns to the 31st after February.
+function nextScheduledDate_(anchor, cadence, from) {
+  if (anchor >= from) return anchor;
+  const intervals = { monthly: 1, quarterly: 3, annual: 12, annually: 12, yearly: 12 };
+  if (!Object.prototype.hasOwnProperty.call(intervals, cadence)) return '';
+  const interval = intervals[cadence];
+  const [year, month, day] = anchor.split('-').map(Number);
+  const gap = (Number(from.slice(0, 4)) - year) * 12 + Number(from.slice(5, 7)) - month;
+  const offset = Math.ceil(gap / interval) * interval;
+  function occurrence(n) {
+    const lastDay = new Date(Date.UTC(year, month + n, 0)).getUTCDate();
+    return new Date(Date.UTC(year, month - 1 + n, Math.min(day, lastDay))).toISOString().slice(0, 10);
   }
-  return false;
+  const next = occurrence(offset);
+  return next >= from ? next : occurrence(offset + interval);
+}
+
+function nextFinoraPayment_(rows, today, tz) {
+  if (rows.length < 2) return '';
+  // FINORA Config has three side-by-side tables. Only R:AC contains commitments.
+  const headers = rows[0].slice(17, 29);
+  const idx = buildHeaderIndex_(headers);
+  const col = aliases => findCol_(idx, aliases, -1, headers.length);
+  const name = col(['merchant / obligation', 'merchant / commitment', 'commitment', 'obligation', 'recurring commitment', 'recurring item', 'merchant', 'name', 'description']);
+  const cadence = col(['cadence', 'frequency']);
+  const date = col(['next payment date', 'next date']);
+  const status = col(['verification status', 'status']);
+  const start = col(['start date']);
+  const end = col(['end date']);
+  if ([name, cadence, date, status].includes(-1)) return '';
+  let earliest = '';
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i].slice(17, 29);
+    const label = String(row[name] || '').trim();
+    const frequency = String(row[cadence] || '').trim().toLowerCase();
+    if (!label || !frequency || /\b(subtotal|total|summary|pipeline|runway|capacity|pending alert)\b/i.test(label)) continue;
+    if (String(row[status] || '').trim().toUpperCase() !== 'CONFIRMED') continue;
+    const anchor = paymentDateIso_(row[date], tz);
+    if (!anchor) continue;
+    const first = paymentDateIso_(row[start], tz);
+    const last = paymentDateIso_(row[end], tz);
+    if ((row[start] && !first) || (row[end] && !last)) continue;
+    const due = nextScheduledDate_(anchor, frequency, first > today ? first : today);
+    if (due && (!last || due <= last) && (!earliest || due < earliest)) earliest = due;
+  }
+  return earliest;
 }
 
 function readFinoraMonthlySummary_(ss, period, tz) {

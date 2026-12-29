@@ -319,13 +319,45 @@ const f = ctx1.readFinora_(ctx1.PropertiesService.getScriptProperties(), 'Asia/K
 assert.equal(f.paymentDueToday, false, 'An unpaid total alone is not a dated reminder');
 assert.equal(f.paymentInDays, null);
 for (const [date, hideIncome, due, days] of [
-  ['2026-12-26',false,true,0], ['2026-12-25',false,false,-1],
+  ['2026-12-26',false,true,0], ['2026-12-25',false,false,null],
   ['2026-12-28',false,false,2], ['2026-12-26',true,false,null]
 ]) {
   const bridge = createBridgeContext({...baseProps, FINORA_NEXT_PAYMENT_DATE:date},buildTestWorkbooks({hideIncome}));
   const bill = bridge.readFinora_(bridge.PropertiesService.getScriptProperties(),'Asia/Kolkata',fixedNow);
   assert.equal(bill.paymentDueToday,due);
   assert.equal(bill.paymentInDays, days);
+}
+// Same three side-by-side Config tables as FINORA. Only the schedule should leave the reader.
+{
+  const scheduled = (items, extra = {}, hide = false) => {
+    const rows = [Array(17).fill('').concat(['Merchant / Obligation','Category','Cadence','Typical Amount',
+      'Estimated Monthly','Estimated Annual','Payment Account / Evidence','Next Payment Date',
+      'Payment Mode','Start Date','End Date','Verification Status'])];
+    for (const [date, cadence='Monthly', status='Confirmed', start='', end=''] of items) {
+      rows.push(Array(17).fill('').concat(['Secret payee','Bills',cadence,2000,2000,24000,'',date,'',start,end,status]));
+    }
+    if (hide) rows.push(['PFIS_HIDE_INCOME', 'TRUE']);
+    const books = buildTestWorkbooks();
+    const original = books.FINORA_ID.getSheetByName;
+    books.FINORA_ID.getSheetByName = name => name === 'Config' ? makeSheet(rows) : original(name);
+    const c = createBridgeContext({...baseProps,...extra}, books);
+    const result = c.readFinora_(c.PropertiesService.getScriptProperties(), 'Asia/Kolkata', fixedNow);
+    assert.ok(!JSON.stringify(result).includes('Secret payee'));
+    assert.equal(result.safeToSpend, hide ? null : f.safeToSpend);
+    return result;
+  };
+  const items = [['2026-12-26','Monthly','Unconfirmed'], ['2026-12-26','Monthly','Excluded'],
+    ['2026-12-26','Monthly','Confirmed','','2026-12-25'], ['2026-12-26','Monthly','Confirmed','2027-01-01'],
+    ['2026-12-31'], ['28/12/2026'], ['28/12/2026']];
+  assert.equal(scheduled(items,{FINORA_NEXT_PAYMENT_DATE:'2026-12-26'}).paymentInDays, 2);
+  assert.equal(scheduled(items,{},true).paymentInDays, null);
+  assert.equal(scheduled([['2026-11-26']]).paymentDueToday, true);
+  assert.equal(scheduled([['2026-09-28','Quarterly']]).paymentInDays, 2);
+  assert.equal(scheduled([['2025-12-27','Yearly']]).paymentInDays, 1);
+  assert.equal(scheduled([['2026-12-25','Once'],['2026-02-30'],['']]).paymentInDays, null);
+  assert.equal(scheduled([['2027-01-02']]).paymentInDays, 7);
+  assert.equal(ctx1.nextScheduledDate_('2024-01-31','monthly','2024-02-01'), '2024-02-29');
+  assert.equal(ctx1.nextScheduledDate_('2024-01-31','monthly','2024-03-01'), '2024-03-31');
 }
 assert.strictEqual(f.ok, true);
 // Spent = 18000 + 9500 + 4200 - 1200 (refund) + 500 (cross-month budget shift) = 31000
@@ -1402,6 +1434,17 @@ async function testOrbitRenders() {
     assert.doesNotMatch(txPriv.texts.join(' '), /Corner Bakery|City Metro|₹|Ishu|Pentavalent/);
     assert.ok(txPriv.texts.join(' ').includes('masked'), `details:private (${privAct}) must show masked notice`);
   }
+  const typo = mkCinemaCtx('details,unknown', 'detail_growing', true);
+  await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', typo.ctx);
+  assert.match(typo.texts.join(' '), /masked · unrecognized widget parameter/);
+  assert.doesNotMatch(typo.texts.join(' '), /Ishu|Pentavalent/);
+  const hiddenCare = mkCinemaCtx('details', 'detail_growing', false);
+  vm.runInContext(orbitCode.slice(0,orbitCode.indexOf('// Scriptable supports top-level await.')), hiddenCare.ctx);
+  const privateSample = hiddenCare.ctx.demoSnapshot();
+  privateSample.family.hidden = true;
+  hiddenCare.ctx.buildWidget('details','medium',{snapshot:privateSample,freshness:'live'},false,false,{actionId:'detail_growing'});
+  assert.match(hiddenCare.texts.join(' '), /Growing Together or Bridge privacy settings/);
+  assert.doesNotMatch(hiddenCare.texts.join(' '), /Ishu|Pentavalent/);
   const aiSnap = Object.assign(helperRun.ctx.demoSnapshot(), {
     generatedAt: new Date().toISOString(),
     brief: Object.assign({}, helperRun.ctx.demoSnapshot().brief, { source: 'gemini' })

@@ -48,7 +48,13 @@ Orbit keeps up to 25 unsynced entries on the device. When the queue is full, a n
 
 **Priority.** Next Up checks overdue or same-day care, a payment dated today, an open commitment, tomorrow’s care, spending over plan, a time-appropriate unfinished activity, then pending reviews and routine progress. Between 23:00 and 06:00 device time it shows “Rest well” on refresh. Circles with explicit measurements remain available. Missing, stale or prior-day data cannot produce an “All clear” for the combined view. Refresh timing is controlled by iOS. Try `next,sim:18:30` for a test, then remove the simulated time.
 
-**Optional payment reminder.** Only this cue requires updating and redeploying [Bridge.gs](Bridge.gs) on an existing setup. Set the read Bridge Script Property `FINORA_NEXT_PAYMENT_DATE` to a single date in `YYYY-MM-DD` format in the Bridge time zone. Cinema and Details show a reminder up to seven days ahead. The Lock Screen prompts on the due date. Clear it when paid or replace it with the next due date. This is a manual reminder. An outstanding balance alone never triggers it, and hidden FINORA data suppresses it.
+### Automatic bill reminders
+
+On an existing installation, update the read [Bridge.gs](Bridge.gs) deployment once, then use **Force Refresh**. The Capture Gateway stays unchanged. Leave `FINORA_NEXT_PAYMENT_DATE` unset.
+
+Orbit reads the **Recurring Commitments** table in FINORA’s **Config** sheet (R–AC). Enter the obligation, cadence, next payment date and **Confirmed** verification status in FINORA. Monthly, quarterly and annual schedules advance from that date, with short months capped at the last day. Start and end dates constrain the schedule. For other cadences Orbit uses the recorded date only. The earliest eligible date supplies one countdown even if several bills fall on the same day. Cinema and Details show the next seven days, and the Lock Screen can remind you on the day.
+
+A reminder indicates a scheduled payment. An early payment might still show until you update the schedule in FINORA. This calculation never changes the spending balance. The optional legacy property is a one-off fallback when there is no eligible schedule. Remove any example date you copied. FINORA privacy settings suppress the reminder.
 
 ---
 
@@ -92,11 +98,11 @@ Replace the contents of the existing **Orbit** script with [Orbit.js](Orbit.js).
 | `QUIET_HOURS_ENABLED` | `FALSE` | Set `TRUE` to skip overnight `warmCache()` runs (`QUIET_START_HR=23`, `QUIET_END_HR=6`) |
 | `GEMINI_ENABLED` | `FALSE` | Set `TRUE` for Gemini stories *(requires `GEMINI_API_KEY`; default `GEMINI_MODEL=gemini-2.5-flash`)* |
 | `FINORA_MONTHLY_CAP` | `0` | Monthly spending cap (`0` = derive from sheet) |
-| `FINORA_UNPAID_COMMITMENTS` | `0` | Unpaid fixed bills/EMIs left this month |
-| `FINORA_NEXT_PAYMENT_DATE` | *(unset)* | Optional `YYYY-MM-DD` date for seven-day reminders and the due-day Lock Screen cue |
+| `FINORA_UNPAID_COMMITMENTS` | `0` | Optional manual reserve. Count only current unpaid amounts outside recorded spending. |
+| `FINORA_NEXT_PAYMENT_DATE` | *(unset)* | Legacy one-off fallback only. Leave unset when using FINORA schedules. |
 | `FINORA_HIDE_INCOME` | `FALSE` | Redact all `₹` amounts server-side *(never weakens sheet `PFIS_HIDE_INCOME=TRUE`)* |
 | `FAMILY_HIDE_PERSONAL` | `FALSE` | Redact child/vaccine details server-side *(never weakens sheet `HIDE_PERSONAL_DATA=TRUE`)* |
-| `CHILD_NAME` | `Little one` | Fallback display name (auto-masked when private) |
+| `CHILD_NAME` | `Little one` | Optional name override. Omit to use Growing Together’s APP CONFIG name. |
 | `CARE_TAB` | `Immunisation Schedule` | Override vaccination sheet name if renamed |
 | `YUTORI_GOAL` | `0` | Daily activity target (`0` = auto-count enabled `Activity_Config` rows) |
 | `FINORA_EXCLUDE_TXN_IDS` | *(leave unset)* | Comma-separated pass-through txn IDs *(Apps Script disallows saving empty values; leave unset or use `NONE`)* |
@@ -159,6 +165,8 @@ Only needed if you want **`+0.5L` water**, **Quick Log**, or **AI Smart Capture*
 ---
 
 ## Troubleshooting
+
+If the Orbit menu says **Enable Privacy Mask**, the global switch is off. Each widget can still mask data independently. Check **Edit Widget → Parameter**. Older releases mask unknown options, including goals and shortcut order. Use `cinema`, `details` and `actions` until you update the existing script. If only Growing is masked, check `HIDE_PERSONAL_DATA` in Growing Together’s APP CONFIG and `FAMILY_HIDE_PERSONAL` in the read Bridge. Either can require masking. Keep any privacy restrictions you intend.
 
 | Error / Symptom | Fix |
 |---|---|

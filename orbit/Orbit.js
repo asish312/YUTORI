@@ -417,7 +417,7 @@ async function main() {
     state.feedback = feedback;
     const widget = buildWidget(parsed.world, config.widgetFamily || 'medium', state, parsed.forcePrivate, parsed.showAmounts, {
       actionId: actionId,
-      simTime: parsed.simTime,
+      simTime: parsed.simTime, invalidOption: parsed.invalidOption,
       initialCard: parsed.initialCard,
       pack: parsed.pack,
       font: parsed.font, stepsGoal: parsed.stepsGoal, waterGoal: parsed.waterGoal, order: parsed.order,
@@ -469,7 +469,7 @@ function parseParam(raw) {
   let pack = 'cinema';
   let sky = 'natural';
   let font = 'editorial';
-  let stepsGoal, waterGoal, order;
+  let stepsGoal, waterGoal, order, invalidOption = false;
 
   if (parts.slice(1).some(function (p) { return !validFlags.includes(p); })) {
     return { world: 'brief', forcePrivate: true, showAmounts: false, simTime: null, initialCard: null, initialSheet: null, pack: 'cinema', font: 'editorial' };
@@ -504,13 +504,14 @@ function parseParam(raw) {
       font = t.slice(5);
     } else {
       forcePrivate = true;
+      invalidOption = true;
       showAmounts = false;
     }
   }
 
   return {
     world: validWorlds.includes(first) ? first : 'brief',
-    forcePrivate: forcePrivate,
+    forcePrivate: forcePrivate, invalidOption,
     showAmounts: showAmounts,
     simTime: simTime,
     initialCard: initialCard,
@@ -1523,6 +1524,18 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
   w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, hr);
 
   const statusText = widgetStatus(state, isPrivate);
+  const maskNotice = source => {
+    let reason = source + ' privacy settings';
+    if (isPrivate) {
+      reason = getGlobalPrivate() ? 'Orbit Privacy Mask' : 'private widget parameter';
+      if (opts && opts.invalidOption) reason = 'unrecognized widget parameter';
+    }
+    addLabel(w, 'Details masked · ' + reason, PALETTE.textSecondary, 11, false);
+    if (isPrivate && opts && opts.invalidOption) {
+      w.addSpacer(3);
+      addLabel(w, 'Edit Widget → Parameter → details', PALETTE.textMuted, 10, false);
+    }
+  };
   const addTabPill = function (hdr, label, icon, color, url, actionId) {
     const pill = hdr.addStack();
     pill.centerAlignContent();
@@ -1577,9 +1590,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     if (!f.ok) {
       addLabel(w, 'FINORA unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
     } else if (hideF) {
-      addLabel(w, 'Transactions masked in privacy mode.', PALETTE.textSecondary, 11, false);
-      w.addSpacer(3);
-      addLabel(w, 'Remove :private or disable Privacy Mask to view.', PALETTE.textMuted, 9, false);
+      maskNotice('FINORA or Bridge');
     } else {
       const txns = Array.isArray(f.recentTxns) ? f.recentTxns.slice(0, isSmall ? 2 : 3) : [];
       if (!txns.length) {
@@ -1644,7 +1655,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     if (!y.ok) {
       addLabel(w, 'YUTORI unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
     } else if (isPrivate) {
-      addLabel(w, 'Personal routine masked in privacy mode.', PALETTE.textSecondary, 11, false);
+      maskNotice('YUTORI');
     } else {
       const wBonus = getOptimisticWaterBonus();
       const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
@@ -1708,7 +1719,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     if (!g.ok) {
       addLabel(w, 'Growing Together unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
     } else if (hideG) {
-      addLabel(w, 'Personal care details masked in privacy mode.', PALETTE.textSecondary, 11, false);
+      maskNotice('Growing Together or Bridge');
     } else {
       const careTitle = g.nextTitle || 'All care caught up';
       const titleEl = w.addText(careTitle);
@@ -1740,7 +1751,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     addTabPill(hdr, 'AI Log', 'sparkles', '#FFDA92', orbitQuickActionUrl('capture'), null);
     w.addSpacer(5);
     if (isPrivate) {
-      addLabel(w, 'Summary masked in privacy mode.', PALETTE.textSecondary, 11, false);
+      maskNotice('Orbit');
     } else {
       const hTxt = w.addText(b.headline || 'Calm snapshot ready');
       hTxt.font = Font.semiboldSystemFont(11.5);
