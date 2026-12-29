@@ -29,7 +29,12 @@ try {
       console.log(width, name, (await page.locator('body').innerText()).slice(0, 220));
     }
     try {
-      const response = await page.goto(url + '?view=today', { waitUntil: 'domcontentloaded' });
+      const response = await page.goto(width === 1440 ? url : url + '?view=today', { waitUntil: 'domcontentloaded' });
+      if (width === 1440) {
+        const intro = page.locator('#living-universe dialog[aria-label="YUTORI universe"]');
+        await intro.locator('#continue').click();
+        await intro.waitFor({ state: 'hidden' });
+      }
       assert.equal(response.status(), 200);
       await page.locator('.sanctuary-explore-btn').waitFor();
       await capture('today');
