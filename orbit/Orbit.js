@@ -15,7 +15,9 @@
  *   cinema | finora-txns | details | actions | deck | finora | family | yutori | brief | capture
  *   Append :private to mask ₹ amounts, child name/age, habits, curves & story details
  *   Lock screen: next (one cue) | water (litres) | oxygen (daily progress). :amounts is ignored.
- *   Cinema options (comma/space separated): pack:cinema|obsidian|aurora · font:editorial|modern|compact · sheet:yutori|finora|growing · sky:natural|universe|minimal · sim:21:30
+ *   Cinema options (comma/space separated): pack:cinema|obsidian|aurora|minimal · font:editorial|modern|compact · sheet:yutori|finora|growing · sky:natural|universe|minimal · sim:21:30
+ *   Orbit Studio saves goals, appearance, density, progress, opening scene and privacy on this device.
+ *   Choose Map in Details for activity, net spending or memories when the read bridge has history.
  *   refresh             Silent background cache refresh + Outbox flush (iOS Shortcuts)
  *   brief-text          Action-first text summary for Morning/Evening Shortcuts
  *   brief-text:private  Masked action-first text summary
@@ -32,7 +34,7 @@ const URGENT_REFRESH_MINUTES = 20;
 const QUIET_START_HOUR = 23;
 const QUIET_END_HOUR = 6;
 const SOFT_STALE_MINUTES = 25;
-const NAV_ONLY_ACTIONS = ['cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_finora', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
+const NAV_ONLY_ACTIONS = ['detail_map', 'cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_finora', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
 const DETAIL_TABS = ['finora', 'yutori', 'growing', 'brief'];
 const DECK_CARD_COUNT = 4;
 const CINEMA_SHEETS = ['yutori', 'finora', 'growing'];
@@ -317,7 +319,7 @@ function demoSnapshot() {
         { id: 'DEMO-2', dateIso: '2026-12-17', dateShort: '17 Dec', merchant: 'City Metro', category: 'Transport', amount: -160, type: 'expense', needsReview: false, passThrough: false },
         { id: 'DEMO-1', dateIso: '2026-12-16', dateShort: '16 Dec', merchant: 'Fresh Market', category: 'Shopping', amount: -1280, type: 'expense', needsReview: false, passThrough: false }
       ],
-      burnSeries: burn, idealSeries: ideal
+      dailyNet: burn.map((v,i) => v === null ? null : dailyOut[i+1]), burnSeries: burn, idealSeries: ideal
     },
     family: {
       ok: true, hidden: false, childName: 'Aria', ageLabel: '6 weeks old', ageShort: '6w',
@@ -325,12 +327,14 @@ function demoSnapshot() {
       prepAction: 'Prep: Book slot · Pack file', totalVaccines: 14, doneVaccines: 3, pctDone: 21,
       overdueCount: 0, nextTitle: 'Pentavalent-1 +2', nextDateIso: '2026-12-29',
       nextDateShort: '29 Dec', nextDayShort: 'Tue 29 Dec', daysUntil: 3,
+      memoryDays: Array.from({length:30}, (_,i)=>i%3===1 && i<=25 ? 1 : 0),
       timelineOverdue: 0, memoryCount: 12, latestMemoryTitle: 'First Big Smile', daysSinceMemory: 4
     },
     yutori: {
       ok: true, completedToday: 3, dailyGoal: 5, missedToday: 1,
       remainingActivities: ['Water', 'Read'], openTasks: 2, dueTodayTasks: 1,
       dueTaskTitles: ['Log dinner walk'], activeDays7d: 6, streakDays: 6,
+      rhythm30d: [1,2,0,4,3,5,5,0,2,4,3,4,5,1,4,0,3,3,5,1,4,3,2,2,4,3,5,1,4,3],
       todayState: 'flowing', rhythm7d: [2, 4, 3, 5, 1, 4, 3],
       sleepToday: 6.8, waterToday: 1.8, stepsToday: 7420,
       intention: 'Make room for what matters.'
@@ -360,6 +364,9 @@ async function main() {
   const accessory = config.runsInWidget && isLockFamily(config.widgetFamily);
   const defaultAccessory = config.widgetFamily === 'accessoryCircular' ? 'water' : 'next';
   const parsed = parseParam(accessory && !String(args.widgetParameter || '').trim() ? defaultAccessory : args.widgetParameter);
+  const studio = readStudio();
+  if (['cinema','details','finora-txns','actions'].includes(parsed.world) && !accessory &&
+      studio.privacy === 'private') parsed.forcePrivate = true;
   // Never invoke Home Screen captures, shortcut output or manual sync from a lock widget.
   if (accessory && !['next', 'water', 'oxygen', 'brief', 'cinema', 'deck', 'family', 'yutori', 'finora'].includes(parsed.world)) {
     parsed.world = 'next';
@@ -419,7 +426,7 @@ async function main() {
       actionId: actionId,
       simTime: parsed.simTime, invalidOption: parsed.invalidOption,
       initialCard: parsed.initialCard,
-      pack: parsed.pack,
+      studio, ...parsed.style,
       font: parsed.font, stepsGoal: parsed.stepsGoal, waterGoal: parsed.waterGoal, order: parsed.order,
       sky: parsed.sky,
       initialSheet: parsed.initialSheet
@@ -431,10 +438,10 @@ async function main() {
 
   const qAction = (args.queryParameters && args.queryParameters.orbitAction) ? String(args.queryParameters.orbitAction).toLowerCase() : '';
   // Older Scriptable hosts only support URLs. Open a read-only medium preview.
-  if (/^(cinema_(prev|next|yutori|finora|growing|detail)|detail_(prev|next|finora|yutori|growing|brief))$/.test(qAction)) {
+  if (/^(cinema_(prev|next|yutori|finora|growing|detail)|detail_(prev|next|finora|yutori|growing|brief|map))$/.test(qAction)) {
     const world = qAction.startsWith('cinema_') ? 'cinema' : 'details';
     const cached = await loadSnapshotForWidget(false, { cacheOnly: true });
-    const preview = buildWidget(world, 'medium', cached, args.queryParameters.mask === '1', false, { actionId: qAction });
+    const preview = buildWidget(world, 'medium', cached, args.queryParameters.mask === '1', false, { actionId: qAction, privacy: args.queryParameters.discreet === '1' ? 'discreet' : undefined });
     await preview.presentMedium();
     Script.complete();
     return;
@@ -467,6 +474,7 @@ function parseParam(raw) {
   let initialCard = null;
   let initialSheet = null;
   let pack = 'cinema';
+  const style = {};
   let sky = 'natural';
   let font = 'editorial';
   let stepsGoal, waterGoal, order, invalidOption = false;
@@ -496,8 +504,12 @@ function parseParam(raw) {
       initialCard = parseInt(t.slice(5), 10);
     } else if (/^sheet:(yutori|finora|growing)$/.test(t)) {
       initialSheet = t.slice(6);
-    } else if (/^pack:(cinema|obsidian|aurora)$/.test(t)) {
-      pack = t.slice(5);
+    } else if (/^pack:(cinema|obsidian|aurora|minimal)$/.test(t)) {
+      pack = style.pack = t.slice(5);
+    } else if (/^(progress|density|landscape|focus):/.test(t) && ORBIT_STUDIO[t.split(':')[0]].includes(t.slice(t.indexOf(':') + 1))) {
+      style[t.split(':')[0]] = t.split(':')[1];
+    } else if (t === 'discreet') {
+      style.privacy = 'discreet';
     } else if (/^sky:(natural|universe|minimal)$/.test(t)) {
       sky = t.slice(4);
     } else if (/^font:(editorial|modern|compact)$/.test(t)) {
@@ -517,7 +529,7 @@ function parseParam(raw) {
     initialCard: initialCard,
     initialSheet: initialSheet,
     sky: sky,
-    pack: pack,
+    pack: pack, style,
     font: font, stepsGoal, waterGoal, order
   };
 }
@@ -923,7 +935,21 @@ function widgetStatus(state, isPrivate) {
 
 function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
   let snap = state.snapshot;
-  const isPrivate = Boolean(forcePrivate || getGlobalPrivate());
+  const usesStudio = !isLockFamily(family) && ['cinema','details','finora-txns','actions'].includes(world);
+  const prefs = usesStudio ? ((opts && opts.studio) || readStudio()) : {};
+  opts = Object.assign({}, prefs, opts || {});
+  opts.privacy = prefs.privacy === 'private' ? 'private' : opts.privacy || prefs.privacy;
+  opts.stepsGoal = opts.stepsGoal || prefs.stepsGoal;
+  opts.waterGoal = opts.waterGoal || prefs.waterGoal;
+  const isPrivate = Boolean(forcePrivate || getGlobalPrivate() || prefs.privacy === 'private');
+  if (usesStudio && snap && (opts.privacy === 'discreet' || prefs.privacy === 'discreet')) {
+    snap = Object.assign({}, snap, {
+      family:{ok:!!(snap.family && snap.family.ok),hidden:true},
+      finora:{ok:!!(snap.finora && snap.finora.ok),hidden:true,safeToSpend:null},
+      brief:{headline:'Discreet view'}
+    });
+    opts.discreet = true;
+  }
   const w = new ListWidget();
   const effectiveHour = getEffectiveHour(opts && opts.simTime);
   const fam = (snap && snap.family) || {};
@@ -985,6 +1011,10 @@ function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
 // ============================================================================
 // Companion Widgets: FINORA Recent 3 (`finora-txns`) & Quick Actions (`actions`)
 // ============================================================================
+
+function orbitNavigationUrl(id, masked, discreet) {
+  return orbitQuickActionUrl(id) + (masked ? '&mask=1' : discreet ? '&discreet=1' : '');
+}
 
 function orbitQuickActionUrl(action) {
   const safe = String(action || '').replace(/[^a-z_]/gi, '');
@@ -1132,6 +1162,57 @@ function paintWatershed(p, env, scene, seconds) {
     return;
   }
 
+  // Anchor clusters to the rocky overlook and the sapling in the grove.
+  const life = scene.life;
+  if (scene.seasonal) {
+    const season = Math.floor(((env.month + 1) % 12) / 3);
+    const tint = ['#e6f4ff','#ffc4da','#fff0a9','#ffb662'][season];
+    glow(306, 46, 128, 86, tint, 0.1);
+    for (let k = 0; k < 15; k++) {
+      const u = (orbitNoise(k + 113) + t * 0.04) % 1;
+      const x = 193 + orbitNoise(k + 55) * 155 + wave(k, 0.7) * 4;
+      ellipse(x, 14 + 100*u, season ? 1 : 0.65, 0.54, tint, Math.sin(Math.PI*u)*0.65);
+    }
+  }
+  if (life && scene.sheet === 'yutori') {
+    const flowers = Math.min(28, life.active + Math.floor(life.streak / 3));
+    for (let i = 0; i < flowers; i++) {
+      const x = 286 + orbitNoise(73+i)*73;
+      const y = 119 - (x-286)*0.16 + orbitNoise(831+i)*13;
+      line(x,y,0.8,4,'#8cab65',0.63,0.58);
+      const c = i%3 ? '#ffd887' : '#efe1fc';
+      ellipse(x,y,1.1,0.75,c,0.88);
+      ellipse(x-0.55,y-0.64,0.56,0.6,c,0.77);
+    }
+    if (life.streak >= 7 && !daylit) {
+      const flight = ((t + 0.7) % 18) / 1.4;
+      if (flight < 1) {
+        const x = 343 - flight*77, y = 12 + flight*33, fade = Math.sin(flight*Math.PI);
+        for (let j=0;j<7;j++) line(x+j*3,y-j*1.3,3,-1.3,'#fff2cf',fade*(0.89-j*0.12),0.85);
+        glow(x,y,4,4,'#fff7ca',fade*0.75);
+      }
+    }
+  } else if (life && scene.sheet === 'finora') {
+    const stress = ink(-life.gap / 18);
+    if (stress > 0) {
+      for (let i=0;i<4;i++) glow(240+i*26+wave(i,0.25)*5,83+i*6,67,15,'#adbfce',stress*0.19);
+    } else if (life.gap > 0) {
+      glow(284,50,100,55,night ? '#71eabd' : '#ffc168',0.1+ink(life.gap/20)*0.29);
+    }
+  } else if (life && scene.sheet === 'growing') {
+    const blooms = Math.round(life.growth * 32);
+    for (let i=0;i<blooms;i++) {
+      const y = 47 + orbitNoise(751+i)*43;
+      const x = 223 + (orbitNoise(328+i)-0.5)*(y-28);
+      ellipse(x+1,y,2.6,1.05,'#a5d889',0.48);
+      ellipse(x,y,1.24,1.12,'#f7b9d4',0.8);
+      ellipse(x+0.43,y-0.6,0.7,0.67,'#fff0db',0.96);
+    }
+    if (life.soon) {
+      glow(257,115,26,24,'#ffad46',0.7);
+      glow(257,115,7,8,'#fff5ba',0.95);
+    }
+  }
   const sky = view.sky;
   const rainy = scene.plate === 'finora_over.jpg';
   const overcast = rainy || scene.plate === 'finora_tight.jpg';
@@ -1246,7 +1327,7 @@ function paintWatershed(p, env, scene, seconds) {
       const j = Math.floor(u), a = falls[j], b = falls[j + 1];
       const x = a[0] + (b[0] - a[0]) * (u - j);
       const y = a[1] + (b[1] - a[1]) * (u - j);
-      line(x + noise(i) - 0.5, y, (b[0] - a[0]) * 0.23, (b[1] - a[1]) * 0.23, pale, cfg.waterStrength * (night ? 0.1 : 0.25), 0.58);
+      line(x + noise(i) - 0.5, y, (b[0] - a[0]) * 0.23, (b[1] - a[1]) * 0.23, pale, cfg.waterStrength * (night ? 0.1 : 0.25) + (life ? life.water * 0.65 : 0), 0.58 + (life ? life.water * 1.35 : 0));
     }
     glow(237 + wave(1, 0.7), 101, 6, 2.5, pale, 0.17 + 0.05 * wave(12, 0.92));
     if (scene.goal) {
@@ -1259,7 +1340,8 @@ function paintWatershed(p, env, scene, seconds) {
     if (warm) {
       const occupancy = dusk ? ink((hour - 17) / 2) : dawn ? ink((9 - hour) / 3.5) : hour >= 20.5 && hour < 23 ? 0.86 : 0.23;
       windows.forEach(([x,y], i) => {
-        const lit = orbitNoise(day + i * 8) < occupancy;
+        const lit = orbitNoise(day + i * 8) < ink(occupancy + (life ? life.gap / 30 : 0));
+        if (lit && life) ellipse(x,y,1.4,1.1,'#ffcd77',0.9);
         glow(x,y,4.6,3.4,lit ? '#ffb66c' : '#05090f', lit ? 0.37 : 0.76);
         glow(x,136,2.6,12,lit ? '#ffc68a' : '#060a10', lit ? 0.13 : 0.39);
       });
@@ -1362,6 +1444,58 @@ function orbitTxnStatus(t) {
   if (t.needsReview) return 'Check';
   if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
   return t.passThrough ? (t.amount > 0 ? 'Received' : 'Owed') : '';
+}
+// A private or missing world has no progress data, even for decorative effects.
+function orbitHistory(sheet, snap, masked) {
+  const data = snap && snap[sheet === 'growing' ? 'family' : sheet];
+  if (masked || !data || !data.ok || data.hidden) return null;
+  const finance = sheet === 'finora';
+  if (finance && data.safeToSpend === null) return null;
+  const series = finance ? data.dailyNet : sheet === 'growing' ? data.memoryDays : data.rhythm30d;
+  if (!Array.isArray(series) || !series.length) return null;
+  const values = series.slice(-(finance ? 31 : 30));
+  const peak = Math.max(1, ...values.filter(Number.isFinite));
+  const scale = sheet === 'yutori' ? Math.max(1, data.dailyGoal || peak) : peak;
+  const active = values.filter(n => n > 0).length;
+  const total = values.reduce((sum,n) => sum + (Number.isFinite(n) ? n : 0), 0);
+  const summary = finance ? active + ' spend days' : sheet === 'growing'
+    ? total + (total === 1 ? ' memory' : ' memories') : active + '/' + values.length + ' active days';
+  return {
+    summary, period: finance ? 'This month' : 'Last ' + values.length + ' days',
+    values, intensity: values.map(v => Number.isFinite(v) ? Math.max(0, Math.min(1, v / scale)) : null)
+  };
+}
+function orbitPace(f, masked) {
+  if (masked || !f || !f.ok || f.hidden || f.safeToSpend === null || !(f.budgetCap > 0) ||
+      !Number.isFinite(f.expectedPct) || !Number.isFinite(f.usedPct)) return null;
+  const month = Math.round(f.expectedPct), used = Math.round(f.usedPct);
+  const gap = month - used;
+  return { month, used, gap, text: gap === 0 ? 'On pace' :
+    Math.abs(gap) + (Math.abs(gap) === 1 ? ' point ' : ' points ') + (gap > 0 ? 'under pace' : 'over pace') };
+}
+function orbitLife(sheet, snap, masked, waterGoal, bonus) {
+  const data = snap && snap[sheet === 'growing' ? 'family' : sheet];
+  if (masked || !data || !data.ok || data.hidden) return null;
+  if (sheet === 'finora') return orbitPace(data, masked);
+  if (sheet === 'growing') return {
+    growth: Math.min(1, ((data.memoryCount || 0) + (data.doneVaccines || 0)) / 20),
+    soon: data.overdueCount > 0 || (Number.isFinite(data.daysUntil) && data.daysUntil <= 7)
+  };
+  return {
+    water: Number.isFinite(data.waterToday) && waterGoal > 0 ? Math.min(1, (data.waterToday + (bonus || 0)) / waterGoal) : 0,
+    streak: Math.max(0, data.streakDays || 0), active: Math.min(30, (data.rhythm30d || []).filter(n => n > 0).length)
+  };
+}
+const ORBIT_STUDIO = {
+  pack: ['cinema', 'obsidian', 'aurora', 'minimal'],
+  density: ['calm', 'balanced', 'detailed'],
+  progress: ['bars', 'rings', 'dots', 'none'],
+  landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
+  focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private']
+};
+function orbitLight(hr, landscape) {
+  const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };
+  return Number.isFinite(fixed[landscape]) ? fixed[landscape] : hr;
 }
 // END SHARED WATERSHED
 
@@ -1478,11 +1612,18 @@ function applyDetailAction(actionId) {
   let dirty = false;
   if (!DETAIL_TABS.includes(st.tab) || st.viewDate !== today) {
     st.tab = 'finora';
+    st.map = false;
     st.viewDate = today;
     st.doneIds = [];
     dirty = true;
   }
   const cur = DETAIL_TABS.indexOf(st.tab);
+  if (actionId === 'detail_map') {
+    st.map = !st.map;
+    writeDetailState(st);
+    return st;
+  }
+  if (actionId && actionId.startsWith('detail_')) st.map = false;
   if (actionId === 'detail_prev') {
     st.tab = DETAIL_TABS[(cur + DETAIL_TABS.length - 1) % DETAIL_TABS.length];
     dirty = true;
@@ -1525,9 +1666,9 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
 
   const statusText = widgetStatus(state, isPrivate);
   const maskNotice = source => {
-    let reason = source + ' privacy settings';
+    let reason = opts && opts.discreet ? 'Discreet view' : source + ' privacy settings';
     if (isPrivate) {
-      reason = getGlobalPrivate() ? 'Orbit Privacy Mask' : 'private widget parameter';
+      reason = getGlobalPrivate() ? 'Orbit Privacy Mask' : opts && opts.privacy === 'private' ? 'Orbit Studio privacy' : 'private widget parameter';
       if (opts && opts.invalidOption) reason = 'unrecognized widget parameter';
     }
     addLabel(w, 'Details masked · ' + reason, PALETTE.textSecondary, 11, false);
@@ -1565,7 +1706,21 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     addCinemaSymbol(link, 'arrow.up.right', 8, color);
   };
 
-  if (tab === 'finora') {
+  const history = isSmall || tab === 'brief' ? null : orbitHistory(tab,snap,isPrivate);
+  function mapControl(hdr, color) {
+    if (history) addTabPill(hdr, st.map ? 'List' : 'Map', st.map ? 'list.bullet' : 'square.grid.3x3.fill',
+      color, orbitNavigationUrl('detail_map', isPrivate, opts && opts.discreet), 'detail_map');
+  }
+  if (history && st.map) {
+    const hdr = w.addStack(); hdr.centerAlignContent();
+    const color = tab === 'finora' ? PALETTE.mint : tab === 'growing' ? PALETTE.lavender : PALETTE.gold;
+    addLabel(hdr, {finora:'NET SPENDING',growing:'MEMORIES',yutori:'ACTIVITY'}[tab],color,10,true);
+    hdr.addSpacer();
+    if (statusText) addLabel(hdr,statusText,PALETTE.amber,8,true);
+    mapControl(hdr,color);
+    w.addSpacer(3);
+    renderOrbitMap(w,history,tab === 'finora' ? orbitPace(f,isPrivate) : null,color);
+  } else if (tab === 'finora') {
     const hdr = w.addStack();
     hdr.centerAlignContent();
     addCinemaSymbol(hdr, 'wallet.pass', 10, PALETTE.mint);
@@ -1584,6 +1739,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       addLabel(rev, orbitPaymentLabel(f) || (f.pendingReviewCount + ' to review'), PALETTE.amber, 8.5, true);
     }
     hdr.addSpacer();
+    mapControl(hdr,PALETTE.mint);
     addTabPill(hdr, 'Expense', 'plus', PALETTE.mint, orbitQuickActionUrl('cash'), null);
     addOpenLink(hdr, getKey(KEYS.finoraUrl), PALETTE.mint);
     w.addSpacer(6);
@@ -1648,6 +1804,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     addLabel(hdr, 'YUTORI · DETAIL', '#FFDA92', 9, true);
     hdr.addSpacer();
     if (statusText && !isSmall) addLabel(hdr, statusText, PALETTE.amber, 8, true);
+    mapControl(hdr,'#FFDA92');
     if (canWater) addTabPill(hdr, '0.5 L', 'drop.fill', '#96E7FF', orbitQuickActionUrl('water'), 'water_plus');
     else addTabPill(hdr, 'Log', 'plus', '#FFDA92', orbitQuickActionUrl('water'), null);
     addOpenLink(hdr, getKey(KEYS.yutoriUrl), '#FFDA92');
@@ -1713,6 +1870,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.addSpacer(5);
     addLabel(hdr, 'GROWING · DETAIL', '#E5C7FF', 9, true);
     hdr.addSpacer();
+    mapControl(hdr,'#E5C7FF');
     addTabPill(hdr, 'Memory', 'plus', '#E5C7FF', orbitQuickActionUrl('memory'), null);
     addOpenLink(hdr, getKey(KEYS.familyUrl), '#E5C7FF');
     w.addSpacer(6);
@@ -1799,7 +1957,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       cell.centerAlignContent();
       cell.setPadding(2, 6, 2, 6);
       if (typeof cell.setAction === 'function') cell.setAction(item[1], { id: 'detail_' + item[0] });
-      else cell.url = orbitQuickActionUrl('detail_' + item[0]) + (isPrivate ? '&mask=1' : '');
+      else cell.url = orbitNavigationUrl('detail_' + item[0], isPrivate, opts && opts.discreet);
       addLabel(cell, item[1], active ? item[2] : '#8FA0B4', 7.8, true);
       cell.addSpacer(1.5);
       const bar = cell.addStack();
@@ -2061,7 +2219,9 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
     const metrics = [];
     if (y.ok && !isPrivate && typeof y.stepsToday === 'number') metrics.push({ icon: 'shoeprints.fill', text: y.stepsToday.toLocaleString('en-IN') + (opts && opts.stepsGoal ? '/' + opts.stepsGoal.toLocaleString('en-IN') : '') });
     if (y.ok && !isPrivate && (typeof y.waterToday === 'number' || wBonus > 0)) metrics.push({ icon: 'drop.fill', text: (Math.round(waterVal * 100) / 100) + (opts && opts.waterGoal ? '/' + opts.waterGoal : '') + ' L', waterPlus: canWater });
-    if (!isPrivate && y.ok && typeof y.streakDays === 'number' && metrics.length < 3) metrics.push({ icon: 'flame.fill', text: y.streakDays + 'd streak' });
+    if (!isPrivate && y.ok && Number.isFinite(y.completedToday) && y.dailyGoal > 0) {
+      metrics.push({ icon: 'checkmark.circle', text: y.completedToday + '/' + y.dailyGoal, ratio:y.completedToday / y.dailyGoal });
+    }
     const story = !isPrivate && b.rhythmStory ? String(b.rhythmStory).trim() : '';
     const detailLine = isPrivate
       ? 'Personal routine details masked.'
@@ -2152,26 +2312,56 @@ function addCinemaSymbol(parent, name, size, colorHex) {
 }
 
 function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
-  const act = applyCinemaAction(opts && opts.actionId, snap, opts && opts.initialSheet);
+  const first = opts.initialSheet || (opts.focus !== 'auto' && opts.focus) || null;
+  const act = opts.preview ? {sheet:first || pickInitialCinemaSheet(snap),detail:false}
+    : applyCinemaAction(opts.actionId, isPrivate ? null : snap, first || (isPrivate ? 'yutori' : null));
+  const landscapeHour = orbitLight(effectiveHour, opts.landscape);
   const model = buildCinemaModel(snap, act.sheet, isPrivate, effectiveHour, {
     pack: opts && opts.pack,
-    stepsGoal: opts && opts.stepsGoal, waterGoal: opts && opts.waterGoal,
+    stepsGoal: opts.density === 'calm' ? null : opts.stepsGoal || 8000,
+    waterGoal: opts.density === 'calm' ? null : opts.waterGoal || 2.5,
     captureConfigured: isCaptureConfigured()
   });
+  model.life = orbitLife(act.sheet,snap,isPrivate,opts.waterGoal || 2.5,getOptimisticWaterBonus());
+  model.seasonal = opts.landscape === 'seasonal';
+  model.theme = opts.pack;
+  if (act.sheet === 'yutori') model.eyebrowRight = watershedTimePhase(landscapeHour).toUpperCase();
+  const data = snap[act.sheet === 'growing' ? 'family' : act.sheet] || {};
+  if (!isPrivate && !data.hidden && data.ok) {
+    if (act.sheet === 'yutori') {
+      const water = (data.waterToday || 0) + getOptimisticWaterBonus();
+      for (const m of model.metrics) {
+        if (m.icon === 'shoeprints.fill') m.ratio = data.stepsToday / (opts.stepsGoal || 8000);
+        if (m.icon === 'drop.fill') m.ratio = water / (opts.waterGoal || 2.5);
+      }
+      model.footer.yutori.label = Number.isFinite(data.streakDays) ? data.streakDays + 'd streak' : model.footer.yutori.label;
+    } else if (act.sheet === 'finora') {
+      const pace = orbitPace(data,false);
+      if (pace) {
+        const bill = model.metrics.find(m => m.icon === 'calendar');
+        model.metrics = [{icon:'calendar',text:'Month '+pace.month+'%',ratio:pace.month/100},
+          {icon:'wallet.pass',text:'Budget '+pace.used+'%',ratio:pace.used/100,warn:pace.gap < 0}];
+        if (bill) model.metrics.push(bill);
+      }
+    } else if (data.totalVaccines > 0 && model.metrics.length < 3) {
+      model.metrics.push({icon:'checkmark.circle', text:data.doneVaccines+'/'+data.totalVaccines+' doses', ratio:data.doneVaccines/data.totalVaccines});
+    }
+  }
+  if (opts.density === 'calm') model.metrics = model.metrics.slice(0,2);
   const fontPreset = (opts && opts.font) || 'editorial';
   const pack = model.pack;
   const isDetail = Boolean(act.detail);
 
   w.setPadding(12, 14, 7, 14);
   // Render at exact pt dimensions (370×168) with respectScreenScale=true -> native crisp Retina at 1/4th RAM!
-  w.backgroundImage = renderCinemaCanvas(370, 168, model, snap, isPrivate, effectiveHour, isDetail, opts && opts.sky);
+  w.backgroundImage = renderCinemaCanvas(370, 168, model, snap, isPrivate, landscapeHour, isDetail, opts.pack === 'minimal' ? 'minimal' : opts.sky);
 
   // Upper 71%: single cinematic story OR detail view (tap headline to toggle detail!)
   const stage = w.addStack();
   stage.layoutVertically();
   stage.setPadding(0, 2, 0, 2);
   if (typeof stage.setAction === 'function') stage.setAction('Toggle detail', { id: 'cinema_detail' });
-  else stage.url = orbitQuickActionUrl('cinema_detail') + (isPrivate ? '&mask=1' : '');
+  else stage.url = orbitNavigationUrl('cinema_detail', isPrivate, opts && opts.discreet);
 
   const eyebrowRow = stage.addStack();
   eyebrowRow.centerAlignContent();
@@ -2249,13 +2439,24 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     }
     hRow.addSpacer();
 
-    stage.addSpacer(10);
+    if (opts.density === 'detailed' && !isPrivate && !data.hidden) {
+      const left = Math.max(0, data.dailyGoal - data.completedToday);
+      const progress = act.sheet === 'yutori' && data.dailyGoal > 0 && Number.isFinite(left)
+        ? (left === 0 ? 'Goal met' : left + (left === 1 ? ' activity left' : ' activities left')) + ' · ' : '';
+      const hint = stage.addText(model.life && act.sheet === 'finora' ? model.life.text : progress + model.detailLine);
+      hint.font = Font.mediumSystemFont(9); hint.textColor = hex('#DBEAFF',0.95); hint.lineLimit = 1;
+    }
+    stage.addSpacer(opts.density === 'detailed' ? 3 : 7);
 
     // Compact icon-led metric strip (ZERO duplicates with footer!)
     const mRow = stage.addStack();
     mRow.centerAlignContent();
     model.metrics.forEach(function (m, idx) {
-      const item = mRow.addStack();
+      const withMeter = Number.isFinite(m.ratio) && opts.progress !== 'none';
+      const column = mRow.addStack();
+      column.layoutVertically();
+      const item = column.addStack();
+      const metricColor = m.warn ? pack.warn : m.icon === 'drop.fill' ? pack.water : model.accent;
       item.centerAlignContent();
       item.spacing = 4;
       if (m.waterPlus) {
@@ -2265,7 +2466,13 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
         if (typeof item.setAction === 'function') item.setAction('Log 0.5L water', { id: 'water_plus' });
         else item.url = orbitQuickActionUrl('water');
       }
-      addCinemaSymbol(item, m.icon, 11, m.warn ? pack.warn : (m.waterPlus ? pack.water : model.accent));
+      if (withMeter && opts.progress === 'rings') {
+        item.addImage(progressImage('rings',m.ratio,metricColor)).imageSize = new Size(15,15);
+      } else addCinemaSymbol(item, m.icon, 11, metricColor);
+      if (withMeter && opts.progress !== 'rings') {
+        column.addSpacer(3);
+        column.addImage(progressImage(opts.progress,m.ratio,metricColor)).imageSize = new Size(62,5);
+      }
       const t = item.addText(m.text + (m.waterPlus ? ' +' : ''));
       t.font = Font.semiboldSystemFont(11);
       t.minimumScaleFactor = 0.78;
@@ -2298,7 +2505,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     col.centerAlignContent();
     col.setPadding(3, 8, 3, 8);
     if (typeof col.setAction === 'function') col.setAction(key, { id: fItem.id });
-    else col.url = orbitQuickActionUrl(fItem.id) + (isPrivate ? '&mask=1' : '');
+    else col.url = orbitNavigationUrl(fItem.id, isPrivate, opts && opts.discreet);
 
     const inner = col.addStack();
     inner.centerAlignContent();
@@ -2487,9 +2694,13 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
     const env = watershedState(new Date(), hr, skyMode || 'natural');
     paintWatershed(watershedPen(dc, s), env, {
       sheet: model.sheet, plate: plateName, detail: isDetail,
-      goal: !isPrivate && model.goalMet,
+      goal: !isPrivate && model.goalMet, life: !isPrivate && model.life, seasonal: model.seasonal,
       memories: isPrivate || family.hidden ? 0 : Math.max(0, Number(family.memoryCount) || 0)
     }, 0);
+    if (model.theme && model.theme !== 'cinema') {
+      dc.setFillColor(hex(model.theme === 'aurora' ? '#087d82' : '#050611',model.theme === 'aurora' ? 0.22 : model.theme === 'minimal' ? 0.64 : 0.42));
+      dc.fillRect(new Rect(0,0,W,H));
+    }
     if (isDetail) {
       dc.setFillColor(hex('#050608', 0.60));
       dc.fillRect(new Rect(0, 0, W, splitY));
@@ -2505,7 +2716,7 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
 
   if (model.sheet === 'yutori') {
     const y = (snap && snap.yutori) || {};
-    const goal = Math.max(1, Math.min(10, Number(y.dailyGoal) || 8));
+    const goal = isPrivate ? 8 : Math.max(1, Math.min(10, Number(y.dailyGoal) || 8));
     const done = isPrivate ? 0 : Math.max(0, Math.min(goal, Number(y.completedToday) || 0));
     const cx = W * 0.805; const cy = splitY - 16 * s; const r = 56 * s;
     const dayT = Math.max(0.03, Math.min(0.97, (hr - 6) / 17));
@@ -2580,9 +2791,9 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
     }
   } else if (model.sheet === 'finora') {
     const f = (snap && snap.finora) || {};
-    const hide = isPrivate || Boolean(f.hidden);
+    const hide = isPrivate || Boolean(f.hidden) || f.safeToSpend === null;
     const mf = mindfulFinance(f);
-    const accent = mf.overCap ? pack.warn : (f.paceState === 'watch' ? '#F5B85B' : pack.finora.accent);
+    const accent = hide ? pack.finora.accent : mf.overCap ? pack.warn : (f.paceState === 'watch' ? '#F5B85B' : pack.finora.accent);
     const x0 = W * (hasPlate ? 0.56 : 0.55); const x1 = W * 0.96; const topY = hasPlate ? H * 0.14 : 22 * s; const botY = hasPlate ? H * 0.53 : (splitY - 14 * s);
     const cushY = topY + (botY - topY) * 0.78;
 
@@ -2682,7 +2893,7 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
     const hide = isPrivate || Boolean(g.hidden);
     const ac = model.overdue ? pack.warn : pack.growing.accent;
     const cx = W * 0.795; const cy = splitY * 0.50;
-    const ageWks = parseAgeWeeks(g.ageShort);
+    const ageWks = hide ? 0 : parseAgeWeeks(g.ageShort);
     const chapters = [0, 6, 10, 14, 26]; // Birth, 6w, 10w, 14w, 6m
     const radii = [14, 24, 34, 44, 54];
 
@@ -2713,7 +2924,7 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
     });
 
     // Completed dose pearls nestled inside inner reached rings
-    const pearlCount = Math.min(12, Math.max(0, Number(model.doneVaccines) || 0));
+    const pearlCount = hide ? 0 : Math.min(12, Math.max(0, Number(model.doneVaccines) || 0));
     for (let k = 0; k < pearlCount; k++) {
       const rr = (k < 4 ? 14 : 24) * s;
       const ang = -Math.PI * 0.85 + k * 0.62;
@@ -3998,6 +4209,115 @@ async function previewLockScreen() {
   await widget[present]();
 }
 
+function studioPreferences(raw) {
+  const prefs = {pack:'cinema', density:'balanced', progress:'bars', landscape:'auto', focus:'auto', privacy:'full'};
+  for (const key of Object.keys(ORBIT_STUDIO)) {
+    if (raw && ORBIT_STUDIO[key].includes(raw[key])) prefs[key] = raw[key];
+  }
+  if (raw && Number.isInteger(raw.stepsGoal) && raw.stepsGoal > 0 && raw.stepsGoal <= 999999) prefs.stepsGoal = raw.stepsGoal;
+  if (raw && Number.isFinite(raw.waterGoal) && raw.waterGoal >= 0.01 && raw.waterGoal <= 99) prefs.waterGoal = raw.waterGoal;
+  return prefs;
+}
+function readStudio() {
+  try { return studioPreferences(JSON.parse(getKey('orbit.studio') || '{}')); }
+  catch (_) { return studioPreferences(); }
+}
+async function editStudio() {
+  let draft = readStudio();
+  const labels = {pack:'Appearance', density:'Detail level', progress:'Progress', landscape:'Landscape',
+    focus:'Opening scene', privacy:'Home privacy'};
+  const keys = Object.keys(labels);
+  const caption = key => ({cinema:'Cinematic',auto:'Automatic',full:'Full',discreet:'Discreet',private:'Private'})[key] ||
+    key[0].toUpperCase() + key.slice(1);
+  while (true) {
+    const menu = new Alert();
+    menu.title = 'Orbit Studio';
+    menu.message = 'For Cinema, Details and Actions. Widget options override style defaults. Privacy restrictions always apply.';
+    menu.addAction('Preview Cinema');
+    keys.forEach(k => menu.addAction(labels[k] + ' · ' + caption(draft[k])));
+    menu.addAction('Goals · ' + (draft.stepsGoal || 8000) + ' steps · ' + (draft.waterGoal || 2.5) + ' L');
+    menu.addAction('Save on this device');
+    menu.addAction('Restore style defaults');
+    menu.addCancelAction('Discard');
+    const i = await menu.presentSheet();
+    if (i < 0) return;
+    if (i === 0) {
+      const state = await loadSnapshotForWidget(false, {cacheOnly:true});
+      const preview = buildWidget('cinema','medium',state,false,false,{studio:draft, preview:true});
+      await preview.presentMedium();
+    } else if (i <= keys.length) {
+      const k = keys[i-1], pick = new Alert();
+      pick.title = labels[k];
+      if (k === 'privacy') pick.message = 'Discreet hides financial, family and brief details. Private also hides your routine. The global mask overrides both.';
+      ORBIT_STUDIO[k].forEach(v => pick.addAction((v === draft[k] ? '✓ ' : '') + caption(v)));
+      pick.addCancelAction('Back');
+      const index = await pick.presentSheet();
+      if (index >= 0) draft[k] = ORBIT_STUDIO[k][index];
+    } else if (i === keys.length+1) {
+      const input = await promptQuickFields('Steps and daily water (litres)', [
+        ['Daily steps',draft.stepsGoal || 8000],['Litres',draft.waterGoal || 2.5]]);
+      if (!input) continue;
+      const goals = studioPreferences({stepsGoal:Number(input[0]), waterGoal:Number(input[1])});
+      if (!goals.stepsGoal || !goals.waterGoal) await notifySimple('Check goals','Enter positive steps and litres.');
+      else { draft.stepsGoal = goals.stepsGoal; draft.waterGoal = goals.waterGoal; }
+    } else if (i === keys.length+2) {
+      const restart = readStudio().focus !== draft.focus;
+      Keychain.set('orbit.studio', JSON.stringify(draft));
+      if (restart) {
+        // Invalidate only the opening selection. Subsequent navigation stays manual.
+        try { writeCinemaState({viewDate:''}); } catch (_) {}
+      }
+      return notifySimple('Studio saved','Applies when widgets refresh. Use cinema, details or actions for Studio defaults.');
+    } else draft = studioPreferences({privacy:draft.privacy});
+  }
+}
+
+function progressImage(style, ratio, color) {
+  const ring = style === 'rings';
+  const dc = makeCanvas(ring ? 15 : 66, ring ? 15 : 5);
+  const portion = Math.min(1,Math.max(0,ratio));
+  if (style === 'bars') {
+    drawRoundedFill(dc,0,1,66,3,1.5,hex('#FFFFFF',0.19));
+    if (portion > 0) drawRoundedFill(dc,0,1,66*portion,3,1.5,hex(color,0.99));
+  } else {
+    const count = ring ? 36 : 10;
+    for (let i=0;i<count;i++) {
+      const a = i/count*Math.PI*2;
+      dc.setFillColor(hex(color,i < Math.round(portion*count) ? 1 : 0.2));
+      dc.fillEllipse(ring ? new Rect(6.5+6*Math.sin(a),6.5-6*Math.cos(a),2,2) : new Rect(6.8*i,0,4.6,4.6));
+    }
+  }
+  return dc.getImage();
+}
+
+function renderOrbitMap(w, history, pace, accent) {
+  const dc = makeCanvas(312,82);
+  const cols = Math.ceil(history.values.length / 3);
+  const stride = 139 / cols;
+  const last = history.values.filter(Number.isFinite).length - 1;
+  history.intensity.forEach((v,i) => {
+    const x = 170 + i%cols*stride, y = 9 + Math.floor(i/cols)*16;
+    if (i === last) drawRoundedFill(dc,x-1.5,y-1.5,14,14,4,hex('#FFFFFF',0.97));
+    drawRoundedFill(dc,x,y,11,11,3,hex('#13202A',1));
+    drawRoundedFill(dc,x,y,11,11,3,hex(accent,v === null ? 0.035 : v === 0 ? 0.13 : 0.26 + v*0.74));
+  });
+  drawMicroLabel(dc,history.summary,0,5,14,accent,1);
+  drawMicroLabel(dc,history.period,0,26,10,'#CDD8E4',0.9);
+  if (pace) {
+    drawMicroLabel(dc,pace.text,0,42,10,pace.gap < 0 ? '#FFAC90' : accent,1);
+    [pace.month,pace.used].forEach((pct,i)=>{
+      const x = i*157;
+      drawMicroLabel(dc,(i ? 'Budget ' : 'Month ') + pct+'%',x,61,9,'#EFF6FF',1);
+      drawRoundedFill(dc,x+72,65,70,4,2,hex('#FFFFFF',0.15));
+      if (pct > 0) drawRoundedFill(dc,x+72,65,70*Math.min(1,pct/100),4,2,hex(i ? accent : '#B8C8FF',1));
+    });
+  } else {
+    drawMicroLabel(dc,'Oldest to today · brighter days have more logs',0,62,9,'#B5C3D3',0.95);
+  }
+  const image = w.addImage(dc.getImage());
+  image.imageSize = new Size(312,82);
+}
+
 async function showStudioMenu() {
   const menu = new Alert();
   menu.title = 'Orbit v' + SCHEMA_VERSION;
@@ -4017,6 +4337,7 @@ async function showStudioMenu() {
   menu.addAction(priv ? 'Disable Privacy Mask' : 'Enable Privacy Mask');
   menu.addAction('Diagnostics');
   menu.addAction('Preview Lock Screen');
+  menu.addAction('Orbit Studio');
   if (qLen) menu.addAction('Review queued retries');
   menu.addCancelAction('Close');
 
@@ -4048,7 +4369,8 @@ async function showStudioMenu() {
   if (idx === 7) { await promptCaptureCredentials(); return; }
   if (idx === 8) { Keychain.set(KEYS.privateMode, priv ? 'false' : 'true'); await notifySimple('Privacy Mask Updated', priv ? 'Amounts visible.' : 'Amounts masked.'); return; }
   if (idx === 10) return previewLockScreen();
-  if (idx === 11) return reviewQueue();
+  if (idx === 11) return editStudio();
+  if (idx === 12) return reviewQueue();
   if (idx === 9) {
     const c = readCache();
     const nextR = nextRefreshDate(new Date(), { hasOutbox: qLen > 0 });
@@ -4369,7 +4691,10 @@ function addActionButton(parent, title, id, options) {
   if (opts.symbol && opts.symbolPosition === 'trailing') drawSym();
   if (typeof box.setAction === 'function') {
     box.setAction(opts.label || title || id, { id: id });
-  } else if (/^(cinema|detail)_/.test(id)) box.url = orbitQuickActionUrl(id) + (parseParam(args.widgetParameter).forcePrivate ? '&mask=1' : '');
+  } else if (/^(cinema|detail)_/.test(id)) {
+    const param = parseParam(args.widgetParameter);
+    box.url = orbitNavigationUrl(id, param.forcePrivate, param.style && param.style.privacy === 'discreet');
+  }
   else if (id === 'water_plus') box.url = orbitQuickActionUrl('water');
   return box;
 }

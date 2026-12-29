@@ -259,6 +259,57 @@ function paintWatershed(p, env, scene, seconds) {
     return;
   }
 
+  // Anchor clusters to the rocky overlook and the sapling in the grove.
+  const life = scene.life;
+  if (scene.seasonal) {
+    const season = Math.floor(((env.month + 1) % 12) / 3);
+    const tint = ['#e6f4ff','#ffc4da','#fff0a9','#ffb662'][season];
+    glow(306, 46, 128, 86, tint, 0.1);
+    for (let k = 0; k < 15; k++) {
+      const u = (orbitNoise(k + 113) + t * 0.04) % 1;
+      const x = 193 + orbitNoise(k + 55) * 155 + wave(k, 0.7) * 4;
+      ellipse(x, 14 + 100*u, season ? 1 : 0.65, 0.54, tint, Math.sin(Math.PI*u)*0.65);
+    }
+  }
+  if (life && scene.sheet === 'yutori') {
+    const flowers = Math.min(28, life.active + Math.floor(life.streak / 3));
+    for (let i = 0; i < flowers; i++) {
+      const x = 286 + orbitNoise(73+i)*73;
+      const y = 119 - (x-286)*0.16 + orbitNoise(831+i)*13;
+      line(x,y,0.8,4,'#8cab65',0.63,0.58);
+      const c = i%3 ? '#ffd887' : '#efe1fc';
+      ellipse(x,y,1.1,0.75,c,0.88);
+      ellipse(x-0.55,y-0.64,0.56,0.6,c,0.77);
+    }
+    if (life.streak >= 7 && !daylit) {
+      const flight = ((t + 0.7) % 18) / 1.4;
+      if (flight < 1) {
+        const x = 343 - flight*77, y = 12 + flight*33, fade = Math.sin(flight*Math.PI);
+        for (let j=0;j<7;j++) line(x+j*3,y-j*1.3,3,-1.3,'#fff2cf',fade*(0.89-j*0.12),0.85);
+        glow(x,y,4,4,'#fff7ca',fade*0.75);
+      }
+    }
+  } else if (life && scene.sheet === 'finora') {
+    const stress = ink(-life.gap / 18);
+    if (stress > 0) {
+      for (let i=0;i<4;i++) glow(240+i*26+wave(i,0.25)*5,83+i*6,67,15,'#adbfce',stress*0.19);
+    } else if (life.gap > 0) {
+      glow(284,50,100,55,night ? '#71eabd' : '#ffc168',0.1+ink(life.gap/20)*0.29);
+    }
+  } else if (life && scene.sheet === 'growing') {
+    const blooms = Math.round(life.growth * 32);
+    for (let i=0;i<blooms;i++) {
+      const y = 47 + orbitNoise(751+i)*43;
+      const x = 223 + (orbitNoise(328+i)-0.5)*(y-28);
+      ellipse(x+1,y,2.6,1.05,'#a5d889',0.48);
+      ellipse(x,y,1.24,1.12,'#f7b9d4',0.8);
+      ellipse(x+0.43,y-0.6,0.7,0.67,'#fff0db',0.96);
+    }
+    if (life.soon) {
+      glow(257,115,26,24,'#ffad46',0.7);
+      glow(257,115,7,8,'#fff5ba',0.95);
+    }
+  }
   const sky = view.sky;
   const rainy = scene.plate === 'finora_over.jpg';
   const overcast = rainy || scene.plate === 'finora_tight.jpg';
@@ -373,7 +424,7 @@ function paintWatershed(p, env, scene, seconds) {
       const j = Math.floor(u), a = falls[j], b = falls[j + 1];
       const x = a[0] + (b[0] - a[0]) * (u - j);
       const y = a[1] + (b[1] - a[1]) * (u - j);
-      line(x + noise(i) - 0.5, y, (b[0] - a[0]) * 0.23, (b[1] - a[1]) * 0.23, pale, cfg.waterStrength * (night ? 0.1 : 0.25), 0.58);
+      line(x + noise(i) - 0.5, y, (b[0] - a[0]) * 0.23, (b[1] - a[1]) * 0.23, pale, cfg.waterStrength * (night ? 0.1 : 0.25) + (life ? life.water * 0.65 : 0), 0.58 + (life ? life.water * 1.35 : 0));
     }
     glow(237 + wave(1, 0.7), 101, 6, 2.5, pale, 0.17 + 0.05 * wave(12, 0.92));
     if (scene.goal) {
@@ -386,7 +437,8 @@ function paintWatershed(p, env, scene, seconds) {
     if (warm) {
       const occupancy = dusk ? ink((hour - 17) / 2) : dawn ? ink((9 - hour) / 3.5) : hour >= 20.5 && hour < 23 ? 0.86 : 0.23;
       windows.forEach(([x,y], i) => {
-        const lit = orbitNoise(day + i * 8) < occupancy;
+        const lit = orbitNoise(day + i * 8) < ink(occupancy + (life ? life.gap / 30 : 0));
+        if (lit && life) ellipse(x,y,1.4,1.1,'#ffcd77',0.9);
         glow(x,y,4.6,3.4,lit ? '#ffb66c' : '#05090f', lit ? 0.37 : 0.76);
         glow(x,136,2.6,12,lit ? '#ffc68a' : '#060a10', lit ? 0.13 : 0.39);
       });
@@ -489,6 +541,58 @@ function orbitTxnStatus(t) {
   if (t.needsReview) return 'Check';
   if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
   return t.passThrough ? (t.amount > 0 ? 'Received' : 'Owed') : '';
+}
+// A private or missing world has no progress data, even for decorative effects.
+function orbitHistory(sheet, snap, masked) {
+  const data = snap && snap[sheet === 'growing' ? 'family' : sheet];
+  if (masked || !data || !data.ok || data.hidden) return null;
+  const finance = sheet === 'finora';
+  if (finance && data.safeToSpend === null) return null;
+  const series = finance ? data.dailyNet : sheet === 'growing' ? data.memoryDays : data.rhythm30d;
+  if (!Array.isArray(series) || !series.length) return null;
+  const values = series.slice(-(finance ? 31 : 30));
+  const peak = Math.max(1, ...values.filter(Number.isFinite));
+  const scale = sheet === 'yutori' ? Math.max(1, data.dailyGoal || peak) : peak;
+  const active = values.filter(n => n > 0).length;
+  const total = values.reduce((sum,n) => sum + (Number.isFinite(n) ? n : 0), 0);
+  const summary = finance ? active + ' spend days' : sheet === 'growing'
+    ? total + (total === 1 ? ' memory' : ' memories') : active + '/' + values.length + ' active days';
+  return {
+    summary, period: finance ? 'This month' : 'Last ' + values.length + ' days',
+    values, intensity: values.map(v => Number.isFinite(v) ? Math.max(0, Math.min(1, v / scale)) : null)
+  };
+}
+function orbitPace(f, masked) {
+  if (masked || !f || !f.ok || f.hidden || f.safeToSpend === null || !(f.budgetCap > 0) ||
+      !Number.isFinite(f.expectedPct) || !Number.isFinite(f.usedPct)) return null;
+  const month = Math.round(f.expectedPct), used = Math.round(f.usedPct);
+  const gap = month - used;
+  return { month, used, gap, text: gap === 0 ? 'On pace' :
+    Math.abs(gap) + (Math.abs(gap) === 1 ? ' point ' : ' points ') + (gap > 0 ? 'under pace' : 'over pace') };
+}
+function orbitLife(sheet, snap, masked, waterGoal, bonus) {
+  const data = snap && snap[sheet === 'growing' ? 'family' : sheet];
+  if (masked || !data || !data.ok || data.hidden) return null;
+  if (sheet === 'finora') return orbitPace(data, masked);
+  if (sheet === 'growing') return {
+    growth: Math.min(1, ((data.memoryCount || 0) + (data.doneVaccines || 0)) / 20),
+    soon: data.overdueCount > 0 || (Number.isFinite(data.daysUntil) && data.daysUntil <= 7)
+  };
+  return {
+    water: Number.isFinite(data.waterToday) && waterGoal > 0 ? Math.min(1, (data.waterToday + (bonus || 0)) / waterGoal) : 0,
+    streak: Math.max(0, data.streakDays || 0), active: Math.min(30, (data.rhythm30d || []).filter(n => n > 0).length)
+  };
+}
+const ORBIT_STUDIO = {
+  pack: ['cinema', 'obsidian', 'aurora', 'minimal'],
+  density: ['calm', 'balanced', 'detailed'],
+  progress: ['bars', 'rings', 'dots', 'none'],
+  landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
+  focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private']
+};
+function orbitLight(hr, landscape) {
+  const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };
+  return Number.isFinite(fixed[landscape]) ? fixed[landscape] : hr;
 }
 // END SHARED WATERSHED
 

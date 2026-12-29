@@ -10,6 +10,8 @@ There is no predetermined ending. No streak shaming. No endless dashboard to bab
 
 [**Explore the interactive preview**](https://asish312.github.io/YUTORI/) · [**Jump straight to Today**](https://asish312.github.io/YUTORI/?view=today) · *Zero sign-in · fictional data · runs in your browser*
 
+[**Try the Orbit widgets**](https://asish312.github.io/YUTORI/orbit/) · [Screenshots and setup for iPhone](orbit/README.md)
+
 ## One evening with Mira
 
 [![YUTORI at twilight with Mira’s next activity and daily progress](docs/screenshots/today.jpg)](https://asish312.github.io/YUTORI/?view=today)

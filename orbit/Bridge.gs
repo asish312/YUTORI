@@ -17,7 +17,7 @@
  *     respecting all privacy flags.
  */
 
-const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V4';
+const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V5';
 const ORBIT_DEFAULTS = Object.freeze({
   TZ: 'Asia/Kolkata',
   CACHE_TTL_SEC: 2700,           // 45 minutes (prevents misses between 15–30 min warmCache runs)
@@ -548,6 +548,8 @@ function readFinora_(props, tz, now) {
     paymentDueToday: paymentInDays === 0,
     safeToSpend: hideIncome ? null : safeToSpend,
     overCapBy: hideIncome ? null : overCapBy,
+    dailyNet: hideIncome || !txInfo.hasRows ? null : Array.from({length: daysInMonth}, (_, i) =>
+      i < dayOfMonth ? round2_(txInfo.dailySpend[i+1] || 0) : null),
     usedPct: hideIncome ? null : usedPct,
     remainingPct: hideIncome ? null : remainingPct,
     expectedPct: expectedPct,
@@ -1049,6 +1051,7 @@ function readFamily_(props, tz, now) {
     return String(r['Milestone / Experience'] || '').trim() !== '';
   });
   const memoryCount = validMemories.length;
+  const memoryDays = hidePersonal || !resolveSheet_(ss, memSource.sheetName) ? null : new Array(30).fill(0);
   let latestMemoryTitle = '';
   let daysSinceMemory = null;
   if (!hidePersonal && validMemories.length) {
@@ -1058,6 +1061,10 @@ function readFamily_(props, tz, now) {
         iso: toIsoDate_(r.Date, effectiveTz)
       };
     }).sort(function (a, b) { return (b.iso || '').localeCompare(a.iso || ''); });
+    if (memoryDays) dated.forEach(function (m) {
+      const ago = diffDays_(m.iso, todayIso);
+      if (Number.isInteger(ago) && ago >= 0 && ago < 30) memoryDays[29 - ago]++;
+    });
     if (dated[0]) {
       latestMemoryTitle = dated[0].title.slice(0, 32);
       if (dated[0].iso) daysSinceMemory = diffDays_(dated[0].iso, todayIso);
@@ -1117,6 +1124,7 @@ function readFamily_(props, tz, now) {
     timelineOpen: timelineOpen,
     timelineOverdue: timelineOverdue,
     memoryCount: memoryCount,
+    memoryDays: memoryDays,
     latestMemoryTitle: latestMemoryTitle,
     daysSinceMemory: daysSinceMemory
   };
@@ -1369,12 +1377,12 @@ function readYutori_(props, tz, now) {
     ? goalOverride
     : Math.max(1, Math.min(8, dailyApplicable.length || enabledActivities.length || 5));
 
-  // Build 14-day window (oldest -> today) for honest 7-day wave + week-over-week momentum & streak
+  // Count each enabled activity once per local calendar date, oldest first.
   const windowKeys = [];
   const windowDone = {};
-  for (let offset = 13; offset >= 0; offset--) {
-    const d = new Date(now.getTime() - offset * 86400000);
-    const k = formatDate_(d, effectiveTz, 'yyyy-MM-dd');
+  const todayMs = Date.parse(todayIso + 'T00:00:00Z');
+  for (let offset = 29; offset >= 0; offset--) {
+    const k = new Date(todayMs - offset * 86400000).toISOString().slice(0, 10);
     windowKeys.push(k);
     windowDone[k] = {};
   }
@@ -1432,9 +1440,9 @@ function readYutori_(props, tz, now) {
     });
   });
 
-  const series14 = windowKeys.map(function (k) { return Object.keys(windowDone[k]).length; });
-  const prev7Sum = series14.slice(0, 7).reduce(function (s, n) { return s + n; }, 0);
-  const rhythm7d = series14.slice(-7);
+  const rhythm30d = windowKeys.map(function (k) { return Object.keys(windowDone[k]).length; });
+  const prev7Sum = rhythm30d.slice(-14, -7).reduce(function (s, n) { return s + n; }, 0);
+  const rhythm7d = rhythm30d.slice(-7);
   const curr7Sum = rhythm7d.reduce(function (s, n) { return s + n; }, 0);
   const deltaVsPrevWeek = curr7Sum - prev7Sum;
   const completedToday = rhythm7d[rhythm7d.length - 1] || 0;
@@ -1442,9 +1450,9 @@ function readYutori_(props, tz, now) {
 
   // Honest streak: count consecutive active days ending today (or yesterday if today is still quiet)
   let streakDays = 0;
-  const startIdx = series14[series14.length - 1] > 0 ? series14.length - 1 : series14.length - 2;
+  const startIdx = rhythm30d[rhythm30d.length - 1] > 0 ? rhythm30d.length - 1 : rhythm30d.length - 2;
   for (let i = startIdx; i >= 0; i--) {
-    if (series14[i] > 0) streakDays++;
+    if (rhythm30d[i] > 0) streakDays++;
     else break;
   }
 
@@ -1524,6 +1532,7 @@ function readYutori_(props, tz, now) {
     deltaVsPrevWeek: deltaVsPrevWeek,
     todayState: todayState,
     rhythm7d: rhythm7d,
+    rhythm30d: rhythm30d,
     dayKeys7d: dayKeys,
     intention: intention.slice(0, 60)
   };

@@ -12,8 +12,24 @@ Orbit brings YUTORI routines, FINORA spending and Growing Together care reminder
 2. Choose **Finora**, then tap the landscape to see the week’s spending. Try **Simulate overspending** or mark the bakery transaction reviewed.
 3. Choose **Connection → Offline**, log water twice in quick succession, then check **History**. Return online to simulate sync or choose **Undo**.
 4. Open **Customize** to change goals and reorder shortcuts. **Get Orbit** displays the Scriptable parameters for your selections.
+5. In **Orbit Studio**, preview **Aurora**, **Rings** and **Night** together. Choose **Save style**, then **Get Orbit** to copy the matching widget parameters.
+6. Tap **Map** in Details. Pick a day to see its value in the browser. Tap **List** to go back.
 
-The browser uses fictional records and local text rules for Smart log. Reloading clears all changes. No credentials, Google Sheets or AI service are needed.
+The browser uses fictional records and local text rules for Smart log. Reloading clears sample edits. Saved Studio preferences stay in this browser until **Reset**. No credentials, Google Sheets or AI service are needed.
+
+### What the landscapes show
+
+| Orbit Studio | FINORA spending | Growing Together memories |
+|---|---|---|
+| ![A night preview with Aurora and circular progress](screens/orbit-studio.jpg) | ![December spending intensity with 94 percent of the month elapsed and 89 percent of the budget used](screens/spending-map.jpg) | ![The grove at night with three recorded memories in the past 30 days](screens/memory-map.jpg) |
+
+**YUTORI** grows wildflowers on active days. Hydration strengthens the waterfall. A week of consistency brings a shooting star outside daylight hours.
+
+**FINORA** compares the share of the month elapsed with the share of budget used. In the example, 94% of the month has passed and 89% of the budget is used. The difference is five percentage points under pace. Brighter tiles show higher net spending. Future dates stay dim.
+
+**Growing Together** adds blossoms as you log memories and complete care milestones. A lantern glows when care is due within seven days or overdue. The 30-day map counts dated memories.
+
+The browser can animate these scenes. Scriptable draws a still image on each widget refresh. See [Orbit Studio and privacy](Setup.md#orbit-studio) for device settings.
 
 ## Screens *(Sample Data)*
 
@@ -33,7 +49,7 @@ The browser uses fictional records and local text rules for Smart log. Reloading
 | **FINORA** — *What I sustain* | Lakeside Terrace Town | Quiet slate-and-timber terraces reflected in calm reservoir; `Tight` / `Over Cap` dim upper windows & bring mist, ripples & rain (labeled `Cap` / `Actual` / `Plan` / `20% kept` chart on Detail tap) |
 | **Growing Together** — *Who I nurture* | Sheltered Forest Grove | Ancient oak & living sapling, grounded stone garden lantern, zero duplicate fireflies & Full Moon shaft (`nextStage` tag on Detail tap) |
 
-The clock sets the landscape for all three views. Dawn begins at 05:30, day at 09:00, dusk at 17:00 and night at 20:30 in device time. The four special photos (goal met, tight, over cap and overdue) use dusk lighting, so they appear only at dusk with privacy off. At other hours, the headline and dock still show status. Background refresh quiet hours are independent.
+By default, the clock sets the landscape for all three views. Dawn begins at 05:30, day at 09:00, dusk at 17:00 and night at 20:30 in device time. The four special photos (goal met, tight, over cap and overdue) use dusk lighting, so they appear only at dusk with privacy off. At other hours, the headline and dock still show status. Background refresh quiet hours are independent.
 
 ## A day in the valley
 

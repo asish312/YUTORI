@@ -25,7 +25,7 @@ footer{margin-top:auto;display:flex;align-items:center;justify-content:center;fo
 @media(max-width:480px){body{padding:0;background:#080b11;display:block}#phone{width:100%;min-height:100svh;box-shadow:none;border-radius:0;display:flex;flex-direction:column}main{flex:1;gap:clamp(16px,2.4svh,24px);min-height:0}.island,.home,.status{display:none}header{margin-top:max(14px,env(safe-area-inset-top))}footer{padding-bottom:max(15px,env(safe-area-inset-bottom))}#overlay{position:fixed}#toast{position:fixed}}
 @media(max-width:360px){main{gap:15px}#tabs button{gap:4px}.segments button{font-size:11px;gap:3px}.action button{font-size:11px}.metrics{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#lock,.locked main,.locked #space,#meter[hidden]{display:none}
+#lock,.locked main,.locked #space,#meter[hidden],#history[hidden]{display:none}
 .locked #clock{visibility:hidden}
 #phone.locked{background:linear-gradient(180deg,var(--horizon,#202a43),#101527 59%,#070b13 87%)}
 .locked #lock{display:flex;flex-direction:column;flex:1;align-items:center;min-height:740px;padding:13px 5% 0;color:#fcfaff;text-shadow:0 1px 12px #10132f25}
@@ -185,6 +185,64 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
 #spending .week i{background:#87cabc77;width:70%;max-width:30px;border-radius:5px 5px 0 0}
 #spending .week span:last-child{color:white}
 #spending .week span:last-child i{background:var(--today)}
+/* The same three metrics occupy the same space as the photo changes. */
+#hero .metrics,#sample .metrics{gap:5%;bottom:13%;align-items:start}
+.reading{position:relative;white-space:nowrap;line-height:17px;min-width:18%;justify-content:flex-start;font-variant-numeric:tabular-nums}
+.reading .rail,.reading .dotTrack{position:absolute;left:0;right:0;bottom:-7px;height:3px;border-radius:4px}
+.rail{background:#ffffff30}
+.rail i,.dotTrack i{display:block;height:100%;background:var(--ink);border-radius:4px;box-shadow:0 0 7px color-mix(in srgb,var(--ink) 40%,transparent)}
+.dotTrack{display:flex;justify-content:space-between}
+.dotTrack i{width:6%;height:4px}
+.reading .ring{display:grid;place-items:center;border-radius:50%;width:21px;height:21px;background:conic-gradient(var(--ink) var(--pct),#ffffff25 0)}
+.ring svg{width:17px;height:17px;padding:2px;background:#101927;border-radius:50%}
+[data-theme=obsidian] .shade{background-color:#07061577!important}
+[data-theme=aurora] .shade{background-color:#0087863a!important}
+[data-theme=minimal] .shade{background-color:#040619bc!important}
+[data-theme=minimal] .heading strong{font-family:inherit!important;letter-spacing:-.7px}
+#deckHead .mapButton{font-size:11px;min-height:30px;gap:4px;color:var(--color);margin-left:auto}
+#deckHead .mapButton+button{margin-left:5px}
+#deckHead .mapButton svg{width:13px}
+.mapView{display:grid;gap:9px;align-content:center;min-height:132px}
+.mapLead{display:grid;grid-template-columns:40% 1fr;align-items:center;column-gap:6px}
+.mapLead b{font:600 clamp(13px,3.7cqw,16px) Georgia,serif;color:var(--color)}
+.mapLead small{display:block;color:#c2d1e1;font-size:11px;margin-top:4px}
+.mapLead .mapDay{font-size:10px;min-height:22px;color:#a8bcd1}
+.mapGrid{display:grid;grid-template-columns:repeat(var(--cols),1fr)}
+#details .dayCell{position:relative;min-height:20px;height:21px;border:0}
+.dayCell:before{content:'';position:absolute;inset:2px 1.5px;border-radius:3px;background:var(--color);opacity:var(--level)}
+.dayCell[aria-pressed=true]:after,.dayCell:hover:after{content:'';position:absolute;inset:1px 0;border-radius:4px;box-shadow:inset 0 0 0 1.4px white}
+.mapKey,.mapKey span{display:flex;align-items:center;gap:5px;color:#aebfd2;font-size:11px}
+.mapKey{justify-content:space-between}
+.mapKey i{width:9px;height:9px;background:var(--color);border-radius:2px}
+.mapKey i:first-child{opacity:.13}.mapKey i:nth-child(2){opacity:.42}.mapKey i:nth-child(3){opacity:.7}
+.pace{display:flex;gap:16px;font-size:11px;color:#dce6fc;padding:4px 0 9px}
+.pace div{flex:1}.pace b{float:right}.pace span,.pace i{display:block;height:4px;border-radius:6px;background:#ffffff20;overflow:hidden;margin-top:5px}
+.pace i{margin:0;background:#adbff7}.pace div+div i{background:#7adbc7}
+#panel:has(#sample){display:flex;flex-direction:column;gap:12px;overflow:hidden;padding:18px 20px 22px}
+#panel:has(#sample)>.between{margin:0}
+#sample{position:relative;isolation:isolate;flex:none;aspect-ratio:370/154;border-radius:20px;overflow:hidden;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px #ffffff25}
+#sample .shade,#sample canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#sample .shade{background:linear-gradient(90deg,#040710db,#09152333),linear-gradient(0deg,#05091bc9,transparent 72%)}
+#sample .heading{top:29%;max-width:95%}
+#sample .heading strong{font-size:clamp(16px,5cqw,21px)}
+#sample .heading small{font-size:10px;margin-top:2px}
+#sample .reading{font-size:clamp(9px,2.8cqw,11px)}
+.studioFields{overflow-y:auto;padding:0 1px 3px;overscroll-behavior:contain;scrollbar-width:thin}
+.optionGroup h3{margin:12px 0 7px;font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:#c3d0e2}
+.choices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+.choices.landscape{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+.choices button{flex-direction:column;border-radius:11px;font-size:12px;min-height:37px;color:#d8e4f3;background:#ffffff0b;border:1px solid #ffffff0d}
+.choices button[aria-pressed=true]{color:#ffe0a7;border-color:#f7d49090;background:#f7d49015}
+.pack button{padding:4px 4px 7px;font-size:11px}
+.pack i{height:32px;width:100%;border-radius:7px;background:linear-gradient(130deg,#191e38,#55647a,#ffc399)}
+[data-value=obsidian] i{background:linear-gradient(130deg,#070811,#30394e)}
+[data-value=aurora] i{background:linear-gradient(140deg,#303672,#3ac4b0)}
+[data-value=minimal] i{background:linear-gradient(145deg,#232631,#969ca5)}
+.studioSave{display:flex;flex:none;align-items:center;gap:20px}
+.studioSave button:first-child{min-width:30%;color:#c4cedf;font-size:13px}
+#panel .studioSave .primary{margin:0;flex:1}
+@media(max-width:380px){#hero .metrics,#sample .metrics{gap:3%}#hero .metrics span{font-size:10px}#deckHead{padding-inline:10px;gap:5px}#deckHead button{font-size:11px}.reading{gap:3px!important}}
+@media(max-height:520px){#sample{display:none}}
 </style></head>
 <body>
 <div id="landscape" aria-hidden="true"></div>
@@ -198,8 +256,8 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
   <button class="switchRow" id="motion" data-do="motion"></button>
   <button class="switchRow" id="skyBtn" data-do="sky"></button>
   <button class="switchRow" data-do="connect"><span><svg width="17" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8Q12 0 22 8M5 12Q12 6 19 12M9 16Q12 13 15 16M11 20h2"/></svg>Connection</span><span id="connection"></span></button>
-  <div class="footButtons"><button data-do="install">Get Orbit ↓</button><button data-do="settings">Customize</button></div>
-  <p class="fine">Fictional data · Changes reset when you reload.</p>
+  <div class="footButtons"><button data-do="install">Get Orbit ↓</button><button data-do="studio">Orbit Studio</button></div>
+  <p class="fine">Fictional data · Only saved styles persist.</p>
 </aside>
 <div id="phone"><canvas id="space" width="816" height="1740" aria-hidden="true"></canvas>
 <div class="status"><span id="clock"></span><span class="island"></span><span class="signal"><svg width="62" height="14" viewBox="0 0 62 14" fill="currentColor"><path d="M0 12V9h3v3zm4 0V7h3v5zm4 0V5h3v7zm4 0V2h3v10z"/><path d="M20 5q7.5-7 15 0l-2 2q-5.5-5-11 0zm3 3q4.5-4 9 0l-2 2q-2.5-2.2-5 0zm3 3q1.5-1.5 3 0l-1.5 2z"/><rect x="39" y="2" width="21" height="10" rx="3" stroke="currentColor" opacity=".65" fill="none"/><rect x="41" y="4" width="16" height="6" rx="1.5"/><rect x="61" y="5" width="1" height="4"/></svg></span></div>
@@ -377,6 +435,57 @@ function paintWatershed(p, env, scene, seconds) {
     return;
   }
 
+  // Anchor clusters to the rocky overlook and the sapling in the grove.
+  const life = scene.life;
+  if (scene.seasonal) {
+    const season = Math.floor(((env.month + 1) % 12) / 3);
+    const tint = ['#e6f4ff','#ffc4da','#fff0a9','#ffb662'][season];
+    glow(306, 46, 128, 86, tint, 0.1);
+    for (let k = 0; k < 15; k++) {
+      const u = (orbitNoise(k + 113) + t * 0.04) % 1;
+      const x = 193 + orbitNoise(k + 55) * 155 + wave(k, 0.7) * 4;
+      ellipse(x, 14 + 100*u, season ? 1 : 0.65, 0.54, tint, Math.sin(Math.PI*u)*0.65);
+    }
+  }
+  if (life && scene.sheet === 'yutori') {
+    const flowers = Math.min(28, life.active + Math.floor(life.streak / 3));
+    for (let i = 0; i < flowers; i++) {
+      const x = 286 + orbitNoise(73+i)*73;
+      const y = 119 - (x-286)*0.16 + orbitNoise(831+i)*13;
+      line(x,y,0.8,4,'#8cab65',0.63,0.58);
+      const c = i%3 ? '#ffd887' : '#efe1fc';
+      ellipse(x,y,1.1,0.75,c,0.88);
+      ellipse(x-0.55,y-0.64,0.56,0.6,c,0.77);
+    }
+    if (life.streak >= 7 && !daylit) {
+      const flight = ((t + 0.7) % 18) / 1.4;
+      if (flight < 1) {
+        const x = 343 - flight*77, y = 12 + flight*33, fade = Math.sin(flight*Math.PI);
+        for (let j=0;j<7;j++) line(x+j*3,y-j*1.3,3,-1.3,'#fff2cf',fade*(0.89-j*0.12),0.85);
+        glow(x,y,4,4,'#fff7ca',fade*0.75);
+      }
+    }
+  } else if (life && scene.sheet === 'finora') {
+    const stress = ink(-life.gap / 18);
+    if (stress > 0) {
+      for (let i=0;i<4;i++) glow(240+i*26+wave(i,0.25)*5,83+i*6,67,15,'#adbfce',stress*0.19);
+    } else if (life.gap > 0) {
+      glow(284,50,100,55,night ? '#71eabd' : '#ffc168',0.1+ink(life.gap/20)*0.29);
+    }
+  } else if (life && scene.sheet === 'growing') {
+    const blooms = Math.round(life.growth * 32);
+    for (let i=0;i<blooms;i++) {
+      const y = 47 + orbitNoise(751+i)*43;
+      const x = 223 + (orbitNoise(328+i)-0.5)*(y-28);
+      ellipse(x+1,y,2.6,1.05,'#a5d889',0.48);
+      ellipse(x,y,1.24,1.12,'#f7b9d4',0.8);
+      ellipse(x+0.43,y-0.6,0.7,0.67,'#fff0db',0.96);
+    }
+    if (life.soon) {
+      glow(257,115,26,24,'#ffad46',0.7);
+      glow(257,115,7,8,'#fff5ba',0.95);
+    }
+  }
   const sky = view.sky;
   const rainy = scene.plate === 'finora_over.jpg';
   const overcast = rainy || scene.plate === 'finora_tight.jpg';
@@ -491,7 +600,7 @@ function paintWatershed(p, env, scene, seconds) {
       const j = Math.floor(u), a = falls[j], b = falls[j + 1];
       const x = a[0] + (b[0] - a[0]) * (u - j);
       const y = a[1] + (b[1] - a[1]) * (u - j);
-      line(x + noise(i) - 0.5, y, (b[0] - a[0]) * 0.23, (b[1] - a[1]) * 0.23, pale, cfg.waterStrength * (night ? 0.1 : 0.25), 0.58);
+      line(x + noise(i) - 0.5, y, (b[0] - a[0]) * 0.23, (b[1] - a[1]) * 0.23, pale, cfg.waterStrength * (night ? 0.1 : 0.25) + (life ? life.water * 0.65 : 0), 0.58 + (life ? life.water * 1.35 : 0));
     }
     glow(237 + wave(1, 0.7), 101, 6, 2.5, pale, 0.17 + 0.05 * wave(12, 0.92));
     if (scene.goal) {
@@ -504,7 +613,8 @@ function paintWatershed(p, env, scene, seconds) {
     if (warm) {
       const occupancy = dusk ? ink((hour - 17) / 2) : dawn ? ink((9 - hour) / 3.5) : hour >= 20.5 && hour < 23 ? 0.86 : 0.23;
       windows.forEach(([x,y], i) => {
-        const lit = orbitNoise(day + i * 8) < occupancy;
+        const lit = orbitNoise(day + i * 8) < ink(occupancy + (life ? life.gap / 30 : 0));
+        if (lit && life) ellipse(x,y,1.4,1.1,'#ffcd77',0.9);
         glow(x,y,4.6,3.4,lit ? '#ffb66c' : '#05090f', lit ? 0.37 : 0.76);
         glow(x,136,2.6,12,lit ? '#ffc68a' : '#060a10', lit ? 0.13 : 0.39);
       });
@@ -608,6 +718,58 @@ function orbitTxnStatus(t) {
   if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
   return t.passThrough ? (t.amount > 0 ? 'Received' : 'Owed') : '';
 }
+// A private or missing world has no progress data, even for decorative effects.
+function orbitHistory(sheet, snap, masked) {
+  const data = snap && snap[sheet === 'growing' ? 'family' : sheet];
+  if (masked || !data || !data.ok || data.hidden) return null;
+  const finance = sheet === 'finora';
+  if (finance && data.safeToSpend === null) return null;
+  const series = finance ? data.dailyNet : sheet === 'growing' ? data.memoryDays : data.rhythm30d;
+  if (!Array.isArray(series) || !series.length) return null;
+  const values = series.slice(-(finance ? 31 : 30));
+  const peak = Math.max(1, ...values.filter(Number.isFinite));
+  const scale = sheet === 'yutori' ? Math.max(1, data.dailyGoal || peak) : peak;
+  const active = values.filter(n => n > 0).length;
+  const total = values.reduce((sum,n) => sum + (Number.isFinite(n) ? n : 0), 0);
+  const summary = finance ? active + ' spend days' : sheet === 'growing'
+    ? total + (total === 1 ? ' memory' : ' memories') : active + '/' + values.length + ' active days';
+  return {
+    summary, period: finance ? 'This month' : 'Last ' + values.length + ' days',
+    values, intensity: values.map(v => Number.isFinite(v) ? Math.max(0, Math.min(1, v / scale)) : null)
+  };
+}
+function orbitPace(f, masked) {
+  if (masked || !f || !f.ok || f.hidden || f.safeToSpend === null || !(f.budgetCap > 0) ||
+      !Number.isFinite(f.expectedPct) || !Number.isFinite(f.usedPct)) return null;
+  const month = Math.round(f.expectedPct), used = Math.round(f.usedPct);
+  const gap = month - used;
+  return { month, used, gap, text: gap === 0 ? 'On pace' :
+    Math.abs(gap) + (Math.abs(gap) === 1 ? ' point ' : ' points ') + (gap > 0 ? 'under pace' : 'over pace') };
+}
+function orbitLife(sheet, snap, masked, waterGoal, bonus) {
+  const data = snap && snap[sheet === 'growing' ? 'family' : sheet];
+  if (masked || !data || !data.ok || data.hidden) return null;
+  if (sheet === 'finora') return orbitPace(data, masked);
+  if (sheet === 'growing') return {
+    growth: Math.min(1, ((data.memoryCount || 0) + (data.doneVaccines || 0)) / 20),
+    soon: data.overdueCount > 0 || (Number.isFinite(data.daysUntil) && data.daysUntil <= 7)
+  };
+  return {
+    water: Number.isFinite(data.waterToday) && waterGoal > 0 ? Math.min(1, (data.waterToday + (bonus || 0)) / waterGoal) : 0,
+    streak: Math.max(0, data.streakDays || 0), active: Math.min(30, (data.rhythm30d || []).filter(n => n > 0).length)
+  };
+}
+const ORBIT_STUDIO = {
+  pack: ['cinema', 'obsidian', 'aurora', 'minimal'],
+  density: ['calm', 'balanced', 'detailed'],
+  progress: ['bars', 'rings', 'dots', 'none'],
+  landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
+  focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private']
+};
+function orbitLight(hr, landscape) {
+  const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };
+  return Number.isFinite(fixed[landscape]) ? fixed[landscape] : hr;
+}
 // END SHARED WATERSHED
 
 function canvasPen(ctx) {
@@ -651,6 +813,8 @@ function previewPlates(phase, state, goal, priv) {
 // Monochrome SF-style inline SVG icons (zero Apple color emojis!)
 function ic(name, color, size = 11) {
   const paths = {
+    check:'<path d="m4 12 5 5L20 6" fill="none" stroke="currentColor" stroke-width="3"/>',
+    memory:'<path d="M12 21 4 13C-2 7 6-1 12 6 18-1 26 7 20 13Z" fill="currentColor"/>',
     walk: '<circle cx="12" cy="4.5" r="1.8"/><path d="M9 21l2-7-2.2-2.2 1.8-4.3 3.4 1.2 1.6 3.5M12.5 14l2.5 7M7.5 12.5l3-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
     wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M16 14.5h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     heart: '<path d="M12 20s-7.5-4.7-7.5-10A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 3c0 5.3-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
@@ -687,9 +851,119 @@ const paths={
 };
 function icon(n,d=18){return '<svg width="'+d+'" height="'+d+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'}
 const worlds=['Yutori','Finora','Growing'],colors=['#f8d092','#8de2cd','#d7b7ff'],sheets=['yutori','finora','growing'],periods=['Dawn','Day','Dusk','Night'],modes=['Natural sky','Yutori Universe','Minimal sky'],sampleDate=new Date(2026,11,29,12),motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
-const initial=()=>({world:0,order:['water','expense','memory','smart'],network:'live',tab:0,reviewed:false,stepsGoal:8000,waterGoal:2.5,time:2,mode:0,live:!motionQuery.matches,actions:true,priv:false,done:[false,false,false,false,false],changed:{},logs:[],booked:false,overdue:false,extra:0,moon:'auto'});
+const initial=()=>({style:defaults(),map:false,world:0,order:['water','expense','memory','smart'],network:'live',tab:0,reviewed:false,stepsGoal:8000,waterGoal:2.5,time:2,mode:0,live:!motionQuery.matches,actions:true,priv:false,done:[false,false,false,false,false],changed:{},logs:[],booked:false,overdue:false,extra:0,moon:'auto'});
 let state=initial(),animation=0,toastTimer,start,returnFocus;
 const money=n=>'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2}),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Only presentation choices persist. The fictional ledger stays in memory.
+const studioKey='orbit.studio.v1';
+function defaults(){return {pack:'cinema',density:'balanced',progress:'bars',landscape:'auto',focus:'auto',privacy:'full'}}
+function loadStyles(){
+  const saved=defaults();
+  try{
+    const raw=JSON.parse(localStorage.getItem(studioKey)||'{}');
+    for(const k of Object.keys(saved))if(ORBIT_STUDIO[k].includes(raw[k]))saved[k]=raw[k];
+  }catch(_){}
+  return saved;
+}
+function setStyle(prefs){
+  state.style=prefs;
+  state.priv=prefs.privacy==='private';
+  state.world=Math.max(0,sheets.indexOf(prefs.focus));
+}
+function masked(w){return state.priv || (state.style.privacy==='discreet' && w!==0)}
+function sampleSnapshot(v){
+  const net=[1670,1820,2210,980,2150,3170,590,2480,1460,1810,2700,1890,1980,2450,2290,1610,1950,2340,1260,1430,2110,2440,890,1260,1580,980,720,1160,520+v.cash,null,null];
+  const cap=55800;
+  const total=net.reduce((sum,n)=>sum+(n||0),0);
+  const rhythm=[2,4,1,5,0,3,1,5,5,1,4,3,2,0,4,1,3,4,2,1,0,4,4,5,3,2,4,5,5,v.count];
+  return {
+    yutori:{ok:true,rhythm30d:rhythm,dailyGoal:5,waterToday:v.water,streakDays:v.count?9:8},
+    finora:{ok:true,budgetCap:cap,expectedPct:Math.round(29/31*100),usedPct:Math.round(total/cap*100),dailyNet:net,safeToSpend:cap-total},
+    family:{ok:true,memoryCount:3+v.memories.length,doneVaccines:3,daysUntil:state.overdue?-1:16,overdueCount:state.overdue?1:0,
+      memoryDays:Array.from({length:30},(_,k)=>k===29?v.memories.length:[4,14,25].includes(k)?1:0)}
+  };
+}
+function paceBars(pace){
+  return '<div class="pace">'+[['Month',pace.month],['Budget',pace.used]].map(([label,n])=>
+    '<div>'+label+' <b>'+n+'%</b><span><i style="width:'+Math.min(n,100)+'%"></i></span></div>').join('')+'</div>';
+}
+function historyView(v,w){
+  const snap=sampleSnapshot(v), history=orbitHistory(sheets[w],snap,masked(w));
+  if(!history)return '';
+  const pace=w===1?orbitPace(snap.finora,false):null;
+  const last=history.values.filter(Number.isFinite).length-1;
+
+  const cells=history.intensity.map((n,i)=>{
+    const d=new Date(sampleDate);
+    d.setDate(d.getDate()+i-last);
+    const day=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const val=history.values[i];
+    const units=(val===1?['activity','net spend','memory']:['activities','net spend','memories'])[w];
+    const label=day+' · '+(n===null?'Upcoming':w===1?(val<0?'−':'')+money(val)+' '+units:val+' '+units);
+    return '<button class="dayCell" title="'+label+'" aria-label="'+label+'" aria-pressed="'+(i===last)+'" data-do="cell" style="--level:'+(n===null?0.02:n===0?0.1:0.26+n*.74)+'"></button>';
+  }).join('');
+  return '<div class="mapView" style="--color:'+colors[w]+'"><div class="mapLead"><div><b>'+history.summary+'</b><small>'+history.period+'</small><small class="mapDay" aria-live="polite">Tap a day</small></div><div class="mapGrid" style="--cols:'+Math.ceil(history.values.length/3)+'">'+cells+'</div></div>'+
+    (pace?paceBars(pace):'<div class="mapKey">Oldest to today <span>Less <i></i><i></i><i></i><i></i> More</span></div>')+'</div>';
+}
+function meter(kind,value,ratio,color){
+  const pct=Math.min(100,Math.max(0,ratio*100));
+  let visual='',symbol=ic(kind,color,14);
+  if(Number.isFinite(ratio)){
+    if(state.style.progress==='bars')visual='<i class="rail"><i style="width:'+pct+'%"></i></i>';
+    if(state.style.progress==='dots')visual='<i class="dotTrack">'+Array.from({length:10},(_,j)=>'<i style="opacity:'+(j<Math.round(pct/10)?1:.22)+'"></i>').join('')+'</i>';
+    if(state.style.progress==='rings')symbol='<i class="ring" style="--pct:'+pct+'%">'+symbol+'</i>';
+  }
+  return '<span class="reading" style="--ink:'+color+'">'+symbol+value+visual+'</span>';
+}
+function copyFor(v,w,priv,shot){
+  const {overdue,booked,style}=state;
+  const snap=sampleSnapshot(v),pace=orbitPace(snap.finora,false);
+  const title=priv?['Daily routine','Daily budget','Care schedule'][w]:[suggestion(v).title,money(v.left)+(v.left<0?' over budget':' left today'),overdue?'Care visit overdue':booked?'Visit booked':v.memories.length?'New memory':'Next checkup'][w];
+  const sub=priv?'Tap for options':[v.count===5?'Make room for rest':style.density==='detailed'?(5-v.count)+(v.count===4?' activity':' activities')+' left · Why this?':'Why this suggestion?', style.density==='detailed'?pace.text:v.left<0?'Review today’s spending':orbitPaymentLabel({paymentInDays:2})+' · Electricity',overdue?'Review care schedule':!booked&&v.memories.length?'Saved to your timeline':'Thursday, 14 January'][w];
+  const light=periods[['dawn','day','dusk','night'].indexOf(style.landscape)]||shot;
+  const label=[light,v.left<0?'Over cap':v.left<320?'Tight':'On plan',overdue?'Review':booked?'Booked':'Care'][w];
+  const metrics=[
+    [['steps',v.steps.toLocaleString('en-IN')+(style.density==='calm'?' steps':' / '+state.stepsGoal.toLocaleString('en-IN')),v.steps/state.stepsGoal,'#ffd58e'],
+     ['drop',v.water+(style.density==='calm'?'':' / '+state.waterGoal)+' L',v.water/state.waterGoal,'#80daff'],
+     ['check',v.count+'/5 done',v.count/5,'#99e8c6']],
+    [['cal','Month '+pace.month+'%',pace.month/100,'#acbfff'],['wallet','Budget '+pace.used+'%',pace.used/100,pace.gap<0?'#ffa890':'#87e3d0']],
+    [['heart','Aria · 7w',undefined,colors[2]],['cal','3/14 doses',3/14,'#a5e8d1'],['memory',(3+v.memories.length)+' memories',undefined,'#ffd4a0']]
+  ][w];
+  return '<span class="heroTop"><span class="tag">'+worlds[w].toUpperCase()+'</span><span class="chip">'+(priv?'Private':label)+'</span></span><span class="heading"><strong>'+esc(title)+'</strong>'+(style.density==='calm'?'':'<small>'+sub+' '+icon('right',12)+'</small>')+'</span>'+(priv?'':'<span class="metrics">'+metrics.slice(0,style.density==='calm'?2:3).map(m=>meter(...m)).join('')+'</span>');
+}
+function studio(){
+  const draft={...state.style,privacy:state.priv?'private':state.style.privacy==='discreet'?'discreet':'full'};
+  const labels={pack:'Appearance',density:'Detail level',progress:'Progress',landscape:'Landscape',focus:'Opening scene',privacy:'Privacy'};
+  const caption=v=>({cinema:'Cinema',auto:'Auto',yutori:'Yutori',finora:'Finora',growing:'Growing'})[v]||v[0].toUpperCase()+v.slice(1);
+  const groups=Object.keys(labels).map(k=>'<div class="optionGroup"><h3>'+labels[k]+'</h3><div class="choices '+k+'">'+ORBIT_STUDIO[k].map(value=>'<button data-key="'+k+'" data-value="'+value+'" aria-pressed="'+(draft[k]===value)+'">'+(k==='pack'?'<i></i>':'')+caption(value)+'</button>').join('')+'</div></div>').join('');
+  openSheet('Orbit Studio','<div id="sample"></div><div class="studioFields">'+groups+'<p>Discreet hides finances, family details and the brief. Private hides all metrics. Save these styles in this browser or use Get Orbit to copy them to Scriptable.</p></div><div class="studioSave"><button data-do="close">Cancel</button><button class="primary" id="saveStyle">Save style</button></div>');
+  const draw=()=>{
+    const before=state, w=draft.focus==='auto'?state.world:sheets.indexOf(draft.focus);
+    state={...state,style:draft,world:w,priv:draft.privacy==='private'};
+    try{
+      const v=values(),sample=$('sample'),art=artFor(v);
+      sample.dataset.theme=draft.pack;
+      sample.style.setProperty('--accent',colors[w]);
+      sample.style.backgroundImage='url("'+PLATES[art.scene.plate]+'")';
+      sample.innerHTML='<canvas width="740" height="336"></canvas><span class="shade"></span>'+copyFor(v,w,masked(w),periods[state.time]);
+      const c=sample.querySelector('canvas').getContext('2d');
+      c.scale(2,2);paintWatershed(canvasPen(c),art.env,art.scene,0);
+    }finally{state=before}
+  };
+  $('panel').querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{
+    draft[b.dataset.key]=b.dataset.value;
+    for(const option of b.parentElement.children)option.setAttribute('aria-pressed',option===b);
+    draw();
+  });
+  $('saveStyle').onclick=()=>{
+    let message='Style saved on this device';
+    try{localStorage.setItem(studioKey,JSON.stringify(draft))}catch(_){message='Style applied for this session'}
+    setStyle(draft);state.map=false;closeSheet();render();toast(message);
+  };
+  draw();
+}
+
+setStyle(loadStyles());
 const tasks=['Morning stretch','Plan the day','Take a focus break','Evening walk','Write a reflection'];
 function values(){
 const logs=state.logs;
@@ -702,19 +976,28 @@ return {steps:[820,3640,6420,8040][state.time]+(state.done[3]&&state.time<3?1600
 const ctx=$('weather').getContext('2d'),pen=canvasPen(ctx);
 ctx.setTransform(2,0,0,2,0,0);
 function stop(){cancelAnimationFrame(animation);animation=0}
+function artFor(v){
+  const style=state.style, sheet=sheets[state.world], hide=masked(state.world);
+  const hr=orbitLight(TIMES[state.time].hr,style.landscape);
+  const phase=watershedTimePhase(hr);
+  const status=state.overdue&&state.world===2?'overdue':v.left<0?'over':v.left<320?'tight':'normal';
+  const plate=previewPlates(phase,status,v.count===5,hide)[sheet];
+  let override={};
+  if(state.mode===1&&phase==='night')override={event:'visitor'};
+  else if(state.moon==='full')override={lunar:.5,event:'none'};
+  else if(state.moon==='new')override={lunar:0,event:'meteor'};
+  const env=watershedState(sampleDate,hr,style.pack==='minimal'?'minimal':['natural','universe','minimal'][state.mode],override);
+  const scene={sheet,plate,goal:!hide&&v.count===5,memories:hide?0:3+v.memories.length,detail:false,
+    seasonal:style.landscape==='seasonal',life:orbitLife(sheet,sampleSnapshot(v),hide,state.waterGoal,0)};
+  return {scene,env};
+}
 function refreshArt(){
-stop();if(locked){if($('overlay').hidden)drawLock();return;}const v=values(),tm=TIMES[state.time],sheet=sheets[state.world],st=state.overdue&&state.world===2?'overdue':v.left<0?'over':v.left<320?'tight':'normal';
-const plate=previewPlates(tm.id,st,v.count===5,state.priv)[sheet];
+stop();if(locked){if($('overlay').hidden)drawLock();return;}
+const {scene,env}=artFor(values()),plate=scene.plate;
 if($('plate').dataset.plate!==plate){$('plate').src=PLATES[plate];$('plate').dataset.plate=plate}
-let override={};
-if(state.mode===1&&tm.id==='night')override={event:'visitor'};
-else if(state.moon==='full')override={lunar:.5,event:'none'};
-else if(state.moon==='new')override={lunar:0,event:'meteor'};
-const env=watershedState(sampleDate,tm.hr,['natural','universe','minimal'][state.mode],override);
-const scene={sheet,plate,goal:!state.priv&&v.count===5,memories:state.priv?0:3+v.memories.length,detail:false};
 let origin=performance.now(),last=-100;
 function frame(now){if(now-last>=60){last=now;ctx.clearRect(0,0,370,168);paintWatershed(pen,env,scene,(now-origin)/1000)}
-if(state.live&&!motionQuery.matches&&!document.hidden&&$('overlay').hidden&&state.mode!==2)animation=requestAnimationFrame(frame)}
+if(state.live&&!env.minimal&&!motionQuery.matches&&!document.hidden&&$('overlay').hidden&&state.mode!==2)animation=requestAnimationFrame(frame)}
 frame(origin)
 }
 function skyBack(){
@@ -869,15 +1152,21 @@ function suggestion(v){
 function renderDeck(v){
   const i=state.tab, rows=ledger(), pending=rows.filter(r=>r.needsReview).length;
   const button=(what,caption)=>'<button data-do="'+what+'">'+caption+'</button>';
-  const labels=[!state.priv&&v.left<0?'Over budget':'Recent','Routine','Family','Daily brief'];
+  const labels=[!masked(1)&&v.left<0?'Over budget':'Recent','Routine','Family','Daily brief'];
   const badge=[pending?pending+' to review':'Reviewed',v.count+' of 5',state.overdue?'Overdue':'Care',periods[state.time]][i];
   const head=$('deckHead');
   $('deck').style.setProperty('--color',deckColors[i]);
-  head.innerHTML='<strong>'+labels[i].toUpperCase()+'</strong>'+(state.priv?'':('<small>'+badge+'</small>'+[button('expense','+ Expense'),button('water','+500 ml'),button('memory','+ Memory'),button('smart','Smart log')][i]));
+  const hide=masked([1,0,2,3][i]),map=state.map&&!hide&&i!==3;
+  const toggle='<button class="mapButton" data-do="map" aria-pressed="'+map+'"><svg viewBox="0 0 14 14" fill="currentColor">'+Array.from({length:9},(_,k)=>'<rect x="'+k%3*5+'" y="'+Math.floor(k/3)*5+'" width="3.5" height="3.5" rx=".7" opacity="'+(0.3+k*.085)+'"/>').join('')+'</svg>'+(map?'List':'Map')+'</button>';
+  const heading=map?['Net spending','Activity','Memories'][i]:labels[i];
+  const hint=map&&i===0?orbitPace(sampleSnapshot(v).finora,false).text:badge;
+  head.innerHTML='<strong>'+heading.toUpperCase()+'</strong>'+(hide?'':('<small>'+hint+'</small>'+(i===3?'':toggle)+(map?'':[button('expense','+ Expense'),button('water','+500 ml'),button('memory','+ Memory'),button('smart','Smart log')][i])));
   const item=(key,title,hint,mark)=>'<button data-do="'+key+'"><span class="txt">'+esc(title)+'<small>'+esc(hint)+'</small></span>'+mark+'</button>';
   const arrow=icon('right',15);
-  if(state.priv){
-    $('details').innerHTML='<div class="datum">Private view</div>'+item('privacy','Show sample data','Reveal metrics and quick actions',arrow);
+  if(map){
+    $('details').innerHTML=historyView(v,[1,0,2][i]);
+  }else if(hide){
+    $('details').innerHTML='<div class="datum">Private view</div>'+item('reveal','Show sample data','Reveal metrics and quick actions',arrow);
   }else if(i===0){
     $('details').innerHTML=rows.slice(0,3).map((r,k)=>{
       const status=orbitTxnStatus(r),positive=r.amount>0;
@@ -904,11 +1193,13 @@ function renderDeck(v){
 }
 function install(){
   const priv=state.priv;
+  const custom = Object.keys(state.style).filter(k=>k!=='privacy'&&state.style[k]!==defaults()[k])
+    .map(k=>','+k+':'+state.style[k]).join('');
   const params = [
-    'cinema,steps:'+state.stepsGoal+',water:'+state.waterGoal+',sky:'+['natural','universe','minimal'][state.mode],
+    'cinema,steps:'+state.stepsGoal+',water:'+state.waterGoal+',sky:'+['natural','universe','minimal'][state.mode]+custom,
     'details,steps:'+state.stepsGoal+',water:'+state.waterGoal,
     'actions,water:'+state.waterGoal+',order:'+state.order.map(k=>({expense:'cash',smart:'capture'})[k]||k).join('-')
-  ].map(v=>v+(priv?',private':''));
+  ].map(v=>v+(priv?',private':state.style.privacy==='discreet'?',discreet':''));
   openSheet('Orbit for iPhone','<div class="installInfo"><p>Download the script, then open it in Scriptable. Your sample records stay in this sandbox.</p><a class="primary" href="Orbit.scriptable" download="Orbit.scriptable">Download Orbit.scriptable</a><p>Use these widget parameters to match your preferences. Tap a line to select it.</p>'+params.map((v,i)=>'<p>'+['Medium · Cinema','Medium · Detail deck','Small or medium · Quick log'][i]+'<br><code>'+v+'</code></p>').join('')+'<p>Run Orbit to connect the read bridge and optional capture gateway. Use Preview Lock Screen to set up lock widgets.</p><a href="https://github.com/asish312/YUTORI/blob/main/orbit/Setup.md">Setup guide</a></div>');
 }
 $('installOrbit').onclick=install;
@@ -921,16 +1212,9 @@ function render(){
   $('toggleTime').innerHTML=icon(['sunrise','day','dusk','night'][t],15)+shot;
   $('widget').style.setProperty('--accent',colors[w]);
   $('widget').style.setProperty('--glow',colors[w]+'19');
-  const title=priv?['Daily routine','Daily budget','Care schedule'][w]:[suggestion(v).title,money(v.left)+(v.left<0?' over budget':' left today'),overdue?'Care visit overdue':booked?'Visit booked':v.memories.length?'New memory':'Next checkup'][w];
-  const sub=priv?'Tap for options':[v.count===5?'Make room for rest':'Why this suggestion?',v.left<0?'Review today’s spending':orbitPaymentLabel({paymentInDays:2})+' · Electricity',overdue?'Review care schedule':!booked&&v.memories.length?'Saved to your timeline':'Thursday, 14 January'][w];
-  const label=[shot,v.left<0?'Over cap':v.left<320?'Tight':'On plan',overdue?'Review':booked?'Booked':'Care'][w];
-  const metrics=[
-    [['steps',v.steps.toLocaleString('en-IN')+' / '+state.stepsGoal.toLocaleString('en-IN')],['drop',v.water+' / '+state.waterGoal+' L'],['flame','9d']],
-    [['wallet',money(v.cash+520)+' spent'],['shield','₹350 kept']],
-    [['heart','Aria · 7w'],['cal',overdue?'Review now':booked?'Confirmed':'Book visit']]
-  ][w];
-  $('copy').innerHTML='<span class="heroTop"><span class="tag">'+worlds[w].toUpperCase()+'</span><span class="chip">'+(priv?'Private':label)+'</span></span><span class="heading"><strong>'+esc(title)+'</strong><small>'+sub+' '+icon('right',12)+'</small></span>'+(priv?'':'<span class="metrics">'+metrics.map(([kind,val])=>'<span>'+ic(kind,kind==='drop'?'#88dafa':colors[w],14)+val+'</span>').join('')+'</span>');
-  const badges=priv?['Routine','Budget','Care']:[v.count+'/5 done',v.left<0?'Over cap':money(v.left)+' left',overdue?'Overdue':booked?'Booked':'Care in 16d'];
+  $('widget').dataset.theme=state.style.pack;
+  $('copy').innerHTML=copyFor(v,w,masked(w),shot);
+  const badges=[priv?'Routine':(v.count?9:8)+'d streak',masked(1)?'Budget':v.left<0?'Over cap':money(v.left)+' left',masked(2)?'Care':overdue?'Overdue':booked?'Booked':'Care in 16d'];
   $('tabs').innerHTML=worlds.map((n,i)=>'<button data-do="world" data-i="'+i+'" aria-pressed="'+(i===w)+'">'+icon(['mountain','expense','memory'][i],19)+'<span><b>'+n+'</b><small>'+badges[i]+'</small></span></button>').join('');
   renderDeck(v);
   const q=state.logs.filter(l=>l.queued).length;
@@ -938,8 +1222,9 @@ function render(){
   $('sync').style.setProperty('--signal',state.network==='live'&&!q?'#86e5c8':'#ffd18d');
   $('history').innerHTML='History'+(state.logs.length?' ('+state.logs.length+')':'')+icon('right',14);
   $('actionBox').classList.toggle('hidden',!state.actions||priv);
+  $('history').hidden=masked(1);
   const pending=ledger().filter(r=>r.needsReview).length;
-  const stats={water:v.water+' L today',expense:pending?pending+' to review':'Reviewed',memory:v.memories.length?'Today':'4d ago',smart:'Text or dictation'};
+  const stats={water:v.water+' L today',expense:masked(1)?'Quick cash':pending?pending+' to review':'Reviewed',memory:masked(2)?'Log moment':v.memories.length?'Today':'4d ago',smart:'Text or dictation'};
   $('actions').innerHTML=priv?'':state.order.map(k=>{
     const [n,s,c]=quick[k];
     return '<button data-do="'+k+'" style="--c:'+c+'"><i>'+icon(s,20)+'</i><span>'+n+'<small>'+stats[k]+'</small></span></button>';
@@ -947,11 +1232,11 @@ function render(){
   $('times').innerHTML=periods.map((n,i)=>'<button data-do="time" data-i="'+i+'" aria-pressed="'+(i===t)+'">'+icon(['sunrise','day','dusk','night'][i],19)+n+'</button>').join('');
   $('skyBtn').innerHTML='<span>'+icon('sky',17)+modes[state.mode]+'</span>'+icon('right',14);
   const m=$('motion');
-  m.disabled=motionQuery.matches||state.mode===2;m.setAttribute('aria-pressed',state.live&&!m.disabled);
+  m.disabled=motionQuery.matches||state.mode===2||state.style.pack==='minimal';m.setAttribute('aria-pressed',state.live&&!m.disabled);
   m.innerHTML='<span>'+icon('smart',17)+(m.disabled?'Motion paused':'Landscape motion')+'</span><span class="switch"></span>';
   $('mask').setAttribute('aria-pressed',state.priv);
   $('connection').textContent={live:'Online',offline:'Offline',stale:'Cached',error:'Save failure'}[state.network];
-  $('landscape').style.backgroundImage='url("'+PLATES[sheets[w]+'_'+TIMES[t].id+'.jpg']+'")';
+  $('landscape').style.backgroundImage='url("'+PLATES[sheets[w]+'_'+watershedTimePhase(orbitLight(TIMES[t].hr,state.style.landscape))+'.jpg']+'")';
   skyBack();refreshArt()
 }
 function goals(){
@@ -981,7 +1266,7 @@ $('panel').scrollTop=0;$('panel').querySelector('input,button.primary')?.focus({
 function closeSheet(){if($('overlay').hidden)return;$('overlay').hidden=true;$('controls').inert=false;$('main').inert=false;$('lock').inert=false;refreshArt();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true})}
 function toast(s){clearTimeout(toastTimer);$('toast').textContent=s;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,2300)}
 function spendingChart(v){
-  const series=[890,1260,1580,980,720,1160,520+v.cash];
+  const series=sampleSnapshot(v).finora.dailyNet.slice(22,29);
   const peak=Math.max(...series);
   return '<figure id="spending" style="--today:'+(v.left<0?'#ffab87':'#83e3cd')+'">'+
     '<figcaption>Daily spending · 23–29 Dec · '+money(series[6])+' today</figcaption>'+
@@ -989,9 +1274,9 @@ function spendingChart(v){
 }
 function detail(world=state.world){
 const v=values();
-if(state.priv)return openSheet('Private view','<p>Personal details and quick logs are hidden.</p>'+primary('privacy','Show sample data'));
+if(masked(world))return openSheet('Private view','<p>Personal details and quick logs are hidden.</p>'+primary('reveal','Show sample data'));
 if(world===0)openSheet('Today’s rhythm','<p><b>Why this?</b> '+esc(suggestion(v).why)+'</p><div class="bar"><span style="width:'+v.count*20+'%"></span></div><p>'+v.count+' of 5 activities complete. Tap an activity to change its status.</p>'+tasks.map((n,i)=>'<button class="line" data-do="task" data-i="'+i+'" aria-pressed="'+state.done[i]+'"><span class="'+(state.done[i]?'done':'')+'">'+n+'</span><span class="check">'+icon(state.done[i]?'check':'circle')+'</span></button>').join('')+line('Sleep','7 h 20 min')+line('Steps',v.steps.toLocaleString('en-IN')+' / '+state.stepsGoal.toLocaleString('en-IN'))+line('Water',v.water+' / '+state.waterGoal+' L')+choice('Daily goals','Adjust steps and hydration','goals',0,false)+primary('close','Done'));
-if(world===1)openSheet('Today’s budget','<div class="total">'+money(v.left)+(v.left<0?' over budget':' left')+'</div><p>Tuesday, 29 December · Sample ledger</p>'+spendingChart(v)+line('Daily allowance','₹1,800')+line('Corner Bakery','₹420')+line('Transport','₹100')+line('Electricity','Due in 2 days','Upcoming · excluded from today’s spend')+(state.extra?line('Extra spending',money(state.extra)):'')+state.logs.filter(x=>x.type==='expense').map(x=>line(esc(x.text),money(x.amount))).join('')+primary('expense','Log an expense')+choice('Simulate overspending','See how the lake changes at dusk.','over',0,!!state.extra));
+if(world===1)openSheet('Today’s budget','<div class="total">'+money(v.left)+(v.left<0?' over budget':' left')+'</div>'+paceBars(orbitPace(sampleSnapshot(v).finora,false))+'<p>Tuesday, 29 December · Sample ledger</p>'+spendingChart(v)+line('Daily allowance','₹1,800')+line('Corner Bakery','₹420')+line('Transport','₹100')+line('Electricity','Due in 2 days','Upcoming · excluded from today’s spend')+(state.extra?line('Extra spending',money(state.extra)):'')+state.logs.filter(x=>x.type==='expense').map(x=>line(esc(x.text),money(x.amount))).join('')+primary('expense','Log an expense')+choice('Simulate overspending','See how the lake changes at dusk.','over',0,!!state.extra));
 if(world===2)openSheet('Aria’s care','<p>7 weeks old · Sample family</p>'+line('Checkup',state.overdue?'Overdue':'14 Jan',state.booked?'Booked':'Bring the care record')+choice('Appointment booked','Tap to change the booking status.','book',0,state.booked)+choice('Simulate overdue care','Try the reminder state.','overdue',0,state.overdue)+'<p>Recent memories</p>'+v.memories.map(m=>line(esc(m.text),'Today')).join('')+line('First big smile','25 Dec')+primary('memory','Add a memory'))
 }
 let lastWater=-Infinity;
@@ -1002,11 +1287,12 @@ function add(type,amount,text){
   const queued=state.network==='offline';
   if(queued&&state.logs.filter(r=>r.queued).length>=25){closeSheet();toast('Queue full · check History');return}
   if(type==='water')lastWater=performance.now();
+  state.map=false;
   state.logs.unshift({type,amount,text,queued});
   state.world=['water','expense','memory'].indexOf(type);
   state.tab=[1,0,2][state.world];
   closeSheet();render();
-  toast(queued?'Queued offline · see History':type==='water'?'Added '+amount+' ml · '+values().water+' L today':type==='expense'?money(amount)+' expense logged':'Memory saved')
+  toast(masked(state.world)?'Entry added · Discreet view':queued?'Queued offline · see History':type==='water'?'Added '+amount+' ml · '+values().water+' L today':type==='expense'?money(amount)+' expense logged':'Memory saved')
 }
 function entry(k){
 const spend=k==='expense',smart=k==='smart';
@@ -1015,13 +1301,21 @@ $('logform').onsubmit=e=>{e.preventDefault();const x=$('memo').value.trim();if(s
 if(water){const ml=Math.round(+water[1]*(water[2].toLowerCase()==='l'?1000:1));if(ml>0&&ml<=9999)return add('water',ml,'Water')}if(exp&&+exp[2]>0&&+exp[2]<=999999)return add('expense',+exp[2],exp[1]);if(mem)return add('memory',0,mem[1]);$('panel').querySelector('.err').textContent=smart?'Use one of the formats above.':'Enter a memory.'}
 }
 function historySheet(){openSheet('Session history',state.logs.length?state.logs.map((x,i)=>'<div class="line"><span>'+esc(x.text)+'<small>'+({expense:money(x.amount),water:x.amount+' ml',memory:'Memory'})[x.type]+(x.queued?' · Queued':' · Saved')+'</small></span><button class="del" data-do="delete" data-i="'+i+'">Undo</button></div>').join(''):'<p>Nothing logged yet. Add water, an expense or a memory to see it here.</p>')}
-function settings(){openSheet('Customize Orbit',choice('Daily goals','Adjust steps and hydration','goals',0,false)+choice('Quick log order','Rearrange the four actions','order',0,false)+choice('Connection simulator','Try offline capture and retry','connect',0,false)+choice('Quick log','Show the four shortcuts.','actions',0,state.actions)+choice('Private view','Hide values, names and history.','privacy',0,state.priv)+choice('Sky and events',modes[state.mode],'sky',0,false)+primary('close','Done'))}
+function settings(){openSheet('Customize Orbit',choice('Orbit Studio','Preview styles, progress and privacy','studio',0,false)+choice('Daily goals','Adjust steps and hydration','goals',0,false)+choice('Quick log order','Rearrange the four actions','order',0,false)+choice('Connection simulator','Try offline capture and retry','connect',0,false)+choice('Quick log','Show the four shortcuts.','actions',0,state.actions)+choice('Private view','Hide values, names and history.','privacy',0,state.priv)+choice('Sky and events',modes[state.mode],'sky',0,false)+primary('close','Done'))}
 function sky(){openSheet('Sky and events',modes.map((n,i)=>choice(n,['Use the time of day and lunar cycle.','Preview a Saturn visit at night.','Keep the scenery still.'][i],'mode',i,state.mode===i)).join('')+'<p>Night previews</p>'+choice('Full moon','Moonlight over the valley.','full',0,state.moon==='full')+choice('New moon','Watch for a meteor above the bench.','new',0,state.moon==='new'))}
 function switchTo(i){state.world=(i+3)%3;render()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('[data-do]');if(!b){if(e.target===$('overlay'))closeSheet();return}
 const a=b.dataset.do,i=Number(b.dataset.i);
 switch(a){
+case 'studio':return studio();
+case 'reveal':state.style.privacy='full';state.priv=false;break;
+case 'map':state.map=!state.map;break;
+case 'cell':{
+  b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  b.closest('.mapView').querySelector('.mapDay').textContent=b.getAttribute('aria-label');
+  return;
+}
 case 'world':return i===state.world?detail():switchTo(i);
 case 'detail':return detail();case 'close':return closeSheet();case 'settings':return settings();case 'sky':return sky();case 'history':return historySheet();case 'delete':if(state.logs[i].type==='water')lastWater=-Infinity;state.logs.splice(i,1);render();return historySheet();
 case 'task':state.changed[i]=!state.done[i];render();return detail(0);
@@ -1031,9 +1325,9 @@ case 'review':{
   if(log)log.reviewed=true;else state.reviewed=true;
   closeSheet();render();return toast('Marked reviewed');
 }
-case 'tab':state.tab=i;break;
-case 'previous':state.tab=(state.tab+3)%4;break;
-case 'next':state.tab=(state.tab+1)%4;break;
+case 'tab':state.map=false;state.tab=i;break;
+case 'previous':state.map=false;state.tab=(state.tab+3)%4;break;
+case 'next':state.map=false;state.tab=(state.tab+1)%4;break;
 case 'routine':return detail(0);
 case 'budget':return detail(1);
 case 'family':return detail(2);
@@ -1062,7 +1356,7 @@ case 'actions':state.actions=!state.actions;break;
 case 'privacy':state.priv=!state.priv;$('toast').hidden=true;break;
 case 'mode':state.mode=i;state.moon='auto';if(i===1){state.time=3;if(state.world===2)state.world=0}break;
 case 'full':case 'new':state.mode=0;state.time=3;state.moon=a;state.world=0;break;
-case 'reset':state=initial();$('casePick').value='routine';$('circlePick').value='water';locked=false;lastWater=-Infinity;toast('Demo reset');break;}
+case 'reset':try{localStorage.removeItem(studioKey)}catch(_){}state=initial();$('casePick').value='routine';$('circlePick').value='water';locked=false;lastWater=-Infinity;toast('Demo reset');break;}
 closeSheet();render()
 });
 let block=false;const w=$('widget');

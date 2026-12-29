@@ -20,17 +20,32 @@
 | **Four-tab detail deck** *(optional)* | **Medium** | `Orbit` | `details` or `finora-txns` | **`Run Script`** |
 | **Quick Capture Dock** *(optional)* | **Small / Medium** | `Orbit` | `actions` | **`Run Script`** |
 
-**Optional modifiers** (comma-separated in Parameter):
+### Orbit Studio
+
+Run **Orbit** in Scriptable, scroll to **Orbit Studio**, then select **Preview Cinema** to see your choices. **Save on this device** keeps them in Keychain. Your existing three widgets pick up the changes on refresh. You can set step and water goals once here. Cinema starts with 8,000 steps and 2.5 L as display targets.
+
+Appearance, progress, detail level, lighting and opening scene control Cinema. Automatic focus chooses a scene from the day's priorities. Choosing a different scene in Studio resets that selection. Tap the footer to browse at any time. Explicit widget options override style defaults.
+
+In **Details**, tap **Map** on YUTORI or Growing for 30 days of activity or memories. FINORA shows daily net spending this month and compares elapsed time with budget used, including committed bills already in the budget calculation. The grid reads left to right from the oldest date. The outline marks today. Tap **List** to return. The map is available only for visible data from a compatible read bridge. Individual day inspection is a browser feature.
+
+**Discreet** keeps routines visible and masks finance, family and brief details. **Private** also masks routines. These settings apply to the three Home Screen widgets above. The global Privacy Mask covers the Lock Screen too. Widget parameters and source privacy settings can always restrict what appears.
+
+**Optional modifiers** (comma-separated in Parameter)
 - `steps:8000,water:2.5` shows your daily targets in steps and litres on Cinema and Details. Quick log also accepts the water target.
 - `order:cash-water-memory-capture` sets the reading order of Quick log. Include all four keys once. The `capture` key opens Smart Capture.
-- `pack:cinema` *(default)* · `pack:obsidian` · `pack:aurora`
+- `pack:cinema` *(default)* · `pack:obsidian` · `pack:aurora` · `pack:minimal`
+- `progress:bars` · `progress:rings` · `progress:dots` · `progress:none`
+- `density:calm` · `density:balanced` · `density:detailed`
+- `landscape:auto` · `landscape:seasonal` · `landscape:dawn` · `landscape:day` · `landscape:dusk` · `landscape:night`
+- `focus:auto` · `focus:yutori` · `focus:finora` · `focus:growing`
+- `discreet` keeps only routine details visible
 - `font:editorial` *(default)* · `font:modern` · `font:compact`
 - `sky:natural` (default) · `sky:universe` (occasional Saturn) · `sky:minimal` (still scenery)
 - `sim:18:30` sets a test time. Remove it to follow the device clock.
 - `sheet:yutori` · `sheet:finora` · `sheet:growing`
 - `:private` — masks amounts, child name/age, habits, curves, and story details
 
-Use **Get Orbit** in the sandbox to copy parameters such as `cinema,steps:8000,water:2.5`, `details,private` or `actions,water:2.5,order:cash-water-memory-capture`. The browser uses sample data and resets on reload. Its **Undo** affects only your current session.
+Use **Get Orbit** in the sandbox to copy parameters such as `cinema,steps:8000,water:2.5`, `details,private` or `actions,water:2.5,order:cash-water-memory-capture`. The browser clears sample records on reload and remembers saved styles until Reset. Its **Undo** affects only your current session.
 
 ### Quick log and retries
 
@@ -60,7 +75,11 @@ A reminder indicates a scheduled payment. An early payment might still show unti
 
 ## Updating an existing installation
 
-Replace the contents of the existing **Orbit** script with [Orbit.js](Orbit.js). Keep the same script name. Run **Preview Orbit**. The 16 cached images, connections and Apps Script projects remain unchanged. The widget displays snapshots. [Open the browser preview](https://asish312.github.io/YUTORI/orbit/preview.html) to try optional motion.
+1. Replace [Bridge.gs](Bridge.gs) in your existing **Orbit Widget Bridge** Apps Script project. Select **Deploy → Manage deployments → Edit → New version → Deploy** to keep the same URL. This supplies the history maps. No additional properties or spreadsheet columns are needed.
+2. Replace the contents of the existing **Orbit** script in Scriptable with [Orbit.js](Orbit.js). Keep the same name, connections and cached images.
+3. Run **Force Refresh**, then open **Orbit Studio**. In the medium Details widget, check **Map** on a tab with visible history. The separate Quick Capture Gateway is unchanged.
+
+[Try the browser sandbox](https://asish312.github.io/YUTORI/orbit/) with fictional data and optional motion.
 
 ## Step 1 — Install `Orbit.js` on iPhone
 
@@ -166,7 +185,7 @@ Only needed if you want **`+0.5L` water**, **Quick Log**, or **AI Smart Capture*
 
 ## Troubleshooting
 
-If the Orbit menu says **Enable Privacy Mask**, the global switch is off. Each widget can still mask data independently. Check **Edit Widget → Parameter**. Older releases mask unknown options, including goals and shortcut order. Use `cinema`, `details` and `actions` until you update the existing script. If only Growing is masked, check `HIDE_PERSONAL_DATA` in Growing Together’s APP CONFIG and `FAMILY_HIDE_PERSONAL` in the read Bridge. Either can require masking. Keep any privacy restrictions you intend.
+If the Orbit menu says **Enable Privacy Mask**, the global switch is off. Check **Orbit Studio → Home privacy** and the individual widget options as well. Check **Edit Widget → Parameter**. Older releases mask unknown options, including goals and shortcut order. Use `cinema`, `details` and `actions` until you update the existing script. If only Growing is masked, check `HIDE_PERSONAL_DATA` in Growing Together’s APP CONFIG and `FAMILY_HIDE_PERSONAL` in the read Bridge. Either can require masking. Keep any privacy restrictions you intend.
 
 | Error / Symptom | Fix |
 |---|---|

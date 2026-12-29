@@ -316,6 +316,10 @@ const fixedNow = new Date('2026-12-26T06:00:00Z'); // 2026-12-26 11:30 IST
 const snap = ctx1.buildOrbitSnapshot_(ctx1.PropertiesService.getScriptProperties(), false);
 // Force deterministic date check using readFinora_/readFamily_/readYutori_ with fixedNow
 const f = ctx1.readFinora_(ctx1.PropertiesService.getScriptProperties(), 'Asia/Kolkata', fixedNow);
+assert.equal(f.dailyNet.length, 31);
+assert.ok(f.dailyNet.slice(0,26).every(Number.isFinite));
+assert.ok(f.dailyNet.slice(26).every(value => value === null));
+assert.ok(f.dailyNet.some(value => value > 0));
 assert.equal(f.paymentDueToday, false, 'An unpaid total alone is not a dated reminder');
 assert.equal(f.paymentInDays, null);
 for (const [date, hideIncome, due, days] of [
@@ -392,6 +396,8 @@ assert.strictEqual(g.nextTitle, 'Pentavalent-1');
 assert.strictEqual(g.statusTone, 'overdue'); // 2025-03-01 is overdue relative to 2026-12-26
 assert.strictEqual(g.careSeason, 'beacon');
 assert.strictEqual(g.memoryCount, 1);
+assert.strictEqual(g.memoryDays.length, 30);
+assert.strictEqual(g.memoryDays.reduce((a,b)=>a+b,0),0, 'Older memories stay outside the map');
 assert.strictEqual(g.latestMemoryTitle, 'First Big Smile');
 assert.strictEqual(g.timelineOverdue, 1);
 
@@ -406,6 +412,8 @@ assert.strictEqual(y.rhythm7d.length, 7);
 assert.strictEqual(y.rhythm7d[6], 3);
 assert.strictEqual(y.rhythm7d[5], 2); // Dec 25: sleep + water
 assert.strictEqual(y.rhythm7d[4], 1); // Dec 24: walk
+assert.strictEqual(y.rhythm30d.length, 30);
+assert.deepStrictEqual(Array.from(y.rhythm30d.slice(-7)), Array.from(y.rhythm7d));
 assert.strictEqual(y.streakDays, 3); // Dec 24, 25, 26 consecutive
 assert.strictEqual(y.deltaVsPrevWeek, 6); // 6 active logs in last 7d vs 0 prior 7d
 assert.strictEqual(y.todayState, 'flowing');
@@ -548,6 +556,8 @@ const strict = createBridgeContext({...baseProps, FINORA_HIDE_INCOME:'FALSE', FA
 const masked = JSON.parse(strict.doPost({postData:{contents:JSON.stringify({token:SECRET})}})._text);
 assert.equal(masked.finora.hidden, true);
 assert.equal(masked.family.hidden, true);
+assert.strictEqual(masked.family.memoryDays, null);
+assert.strictEqual(masked.finora.dailyNet, null);
 assert.equal(masked.family.childName, 'Little one');
 
 // Test 8: Gemini Structured Outputs validator & schema-first refresh
@@ -1141,6 +1151,59 @@ async function testOrbitRenders() {
   vm.runInContext(orbitCode.slice(0, orbitCode.indexOf('// Scriptable supports top-level await.')), helperRun.ctx);
   {
     const api = helperRun.ctx;
+    const style = api.parseParam('cinema,pack:minimal,progress:rings,density:calm,focus:growing,landscape:day');
+    assert.equal(style.forcePrivate,false);
+    assert.equal(style.style.focus,'growing');
+    assert.equal(style.style.progress,'rings');
+    assert.equal(api.orbitLight(22,style.style.landscape),13);
+    assert.equal(api.parseParam('cinema,progress:unknown').forcePrivate,true);
+    assert.match(api.orbitNavigationUrl('detail_map',false,true), /discreet=1$/);
+    assert.match(api.orbitNavigationUrl('detail_map',true,true), /mask=1$/);
+    // Traverse the actual Studio menu. Saving a new focus supersedes today's last tab.
+    api.applyCinemaAction('cinema_finora',api.demoSnapshot());
+    const choices = [3,1,5,3,8,3,2,-1];
+    api.Alert = function () {
+      this.addAction = this.addCancelAction = () => {};
+      this.presentSheet = async () => { assert.ok(choices.length); return choices.shift(); };
+      this.presentAlert = async () => 0;
+    };
+    await api.editStudio();
+    assert.equal(api.readStudio().progress,'rings');
+    assert.equal(api.readStudio().focus,'growing');
+    assert.equal(api.applyCinemaAction(null,api.demoSnapshot(),api.readStudio().focus).sheet,'growing');
+    await api.editStudio();
+    assert.equal(api.readStudio().progress,'rings','Discard must preserve the saved style');
+    assert.equal(choices.length,0);
+    api.Keychain.remove('orbit.studio');
+    const demo = api.demoSnapshot();
+    const pace = {ok:true, safeToSpend:5, budgetCap:10, expectedPct:40, usedPct:50};
+    assert.equal(api.orbitPace(pace,false).text,'10 points over pace');
+    assert.equal(api.orbitPace({...pace,hidden:true},false),null);
+    assert.equal(api.orbitLife('growing',demo,true),null);
+    assert.equal(api.orbitLife('yutori',demo,false,2.5,1).water,1);
+    assert.equal(api.orbitHistory('yutori',{yutori:{ok:true}},false),null);
+    for (const tab of ['finora','yutori','growing']) {
+      cMem.clear();
+      assert.equal(api.orbitHistory(tab,demo,true),null);
+      const history = api.orbitHistory(tab,demo,false);
+      assert.ok(history.values.length >= 28);
+      assert.ok(history.intensity.every(x=>x===null || (x>=0 && x<=1)));
+      api.applyDetailAction('detail_'+tab);
+      const render = (privacy,actionId) => {
+        helperRun.texts.length = 0;
+        api.Keychain.set('orbit.studio',JSON.stringify({privacy}));
+        api.buildWidget('details','medium',{snapshot:demo,freshness:'live'},false,false,{actionId});
+        return helperRun.texts.join(' ');
+      };
+      assert.match(render('full','detail_map'), /List/);
+      assert.match(render('private'), /Orbit Studio privacy/);
+      if (tab !== 'yutori') assert.match(render('discreet'), /Discreet view/);
+      assert.match(render('full','detail_map'), /Map/);
+    }
+    api.Keychain.remove('orbit.studio');
+    helperRun.actions.length = 0;
+    helperRun.texts.length = 0;
+    cMem.clear();
     const opts = api.parseParam('cinema,steps:8000,water:2.5');
     const sample = {
       yutori:{ok:true,remainingActivities:['Evening walk'],stepsToday:6420,waterToday:1.5,completedToday:3,dailyGoal:5},
