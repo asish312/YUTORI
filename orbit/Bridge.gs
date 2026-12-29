@@ -539,6 +539,7 @@ function readFinora_(props, tz, now) {
     passThroughCount: txInfo.passThroughCount || 0,
     unpaidCommitted: hideIncome ? null : unpaidCommitments,
     // A total alone says nothing about when a payment is due. Send no bill details.
+    paymentInDays: hideIncome ? null : diffDays_(todayIso, getStrProp_(props, 'FINORA_NEXT_PAYMENT_DATE', '')),
     paymentDueToday: !hideIncome && getStrProp_(props, 'FINORA_NEXT_PAYMENT_DATE', '') === todayIso,
     safeToSpend: hideIncome ? null : safeToSpend,
     overCapBy: hideIncome ? null : overCapBy,

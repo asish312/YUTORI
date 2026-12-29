@@ -461,6 +461,35 @@ function paintWatershed(p, env, scene, seconds) {
     if (count >= 2) glow(267,128,3,0.95,'#ffe7a8',0.21);
   }
 }
+// Shared by the installed widgets and the offline phone preview.
+function orbitSuggestion(phase, due, remaining, complete) {
+  if (due) return { title: due, why: 'Due today. Scheduled tasks come first.' };
+  if (complete) return { title: 'Day complete', why: 'All daily goals met. Take a moment to rest.' };
+  const prompts = {
+    dawn: ['Plan your morning', 'Start with one priority.'],
+    day: ['Take a short break', 'Make space for movement between tasks.'],
+    dusk: ['Make time for family', 'A quiet moment together before the day ends.'],
+    night: ['Reflect on your day', 'Wind down with one thought for tomorrow.']
+  };
+  const prompt = prompts[phase];
+  if (!remaining) return { title: prompt[0], why: prompt[1] };
+  const walk = /^(evening |morning |short )?walk$/i.test(remaining);
+  return { title: walk ? 'Time for a walk' : remaining,
+    why: 'Still on your list: ' + remaining + '. ' + prompt[1] };
+}
+
+function orbitPaymentLabel(f) {
+  if (!f || f.hidden) return '';
+  if (f.paymentDueToday || f.paymentInDays === 0) return 'Bill due today';
+  const n = f.paymentInDays;
+  return Number.isInteger(n) && n > 0 && n <= 7 ? 'Bill in ' + n + 'd' : '';
+}
+
+function orbitTxnStatus(t) {
+  if (t.needsReview) return 'Check';
+  if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
+  return t.passThrough ? (t.amount > 0 ? 'Received' : 'Owed') : '';
+}
 // END SHARED WATERSHED
 
 function canvasPen(ctx) {

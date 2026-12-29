@@ -260,7 +260,7 @@ function getEffectiveHour(simTime) {
 
 function dayStateKey(date) {
   const d = date || new Date();
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
 function timeLeftTodayLabel(now) {
@@ -397,25 +397,30 @@ async function main() {
   if (config.runsInWidget) {
     const actionId = (args.widgetAction && args.widgetAction.id) ? String(args.widgetAction.id) : null;
     const isNavOnly = Boolean(actionId && NAV_ONLY_ACTIONS.includes(actionId));
-    if (!accessory && actionId === 'water_plus') {
-      await submitCaptureWithOutbox({ action: 'yutori_water_add', litres: 0.5, note: 'Widget +0.5L', localDate: dayStateKey() }, 4);
+    let feedback = '';
+    if (!accessory && actionId === 'water_plus' && !(parsed.forcePrivate || getGlobalPrivate())) {
+      const result = await logWaterOnce();
+      feedback = result.ignored ? 'Already tapped' : result.ok ? 'Saved +500 ml' :
+        result.queued ? 'Queued +500 ml' : 'Not saved';
     }
     if (!accessory && actionId === 'yutori_complete_top' && isCaptureConfigured() && !(parsed.forcePrivate || getGlobalPrivate())) {
       const target = pickTopCompletableYutori(readCache());
       if (target) {
         const res = await submitCaptureWithOutbox(target.payload, 4);
         if (res && (res.ok || res.queued)) recordDetailDoneId(target.key);
+        feedback = res.ok ? 'Saved' : res.queued ? 'Queued' : 'Not saved';
       }
     }
     const forceRefresh = !accessory && actionId === 'refresh';
     if (forceRefresh && isCaptureConfigured()) await flushOutbox(WIDGET_TIMEOUT_SEC);
     const state = await loadSnapshotForWidget(forceRefresh, { cacheOnly: isNavOnly || actionId === 'water_plus' || actionId === 'yutori_complete_top' });
+    state.feedback = feedback;
     const widget = buildWidget(parsed.world, config.widgetFamily || 'medium', state, parsed.forcePrivate, parsed.showAmounts, {
       actionId: actionId,
       simTime: parsed.simTime,
       initialCard: parsed.initialCard,
       pack: parsed.pack,
-      font: parsed.font,
+      font: parsed.font, stepsGoal: parsed.stepsGoal, waterGoal: parsed.waterGoal, order: parsed.order,
       sky: parsed.sky,
       initialSheet: parsed.initialSheet
     });
@@ -425,6 +430,20 @@ async function main() {
   }
 
   const qAction = (args.queryParameters && args.queryParameters.orbitAction) ? String(args.queryParameters.orbitAction).toLowerCase() : '';
+  // Older Scriptable hosts only support URLs. Open a read-only medium preview.
+  if (/^(cinema_(prev|next|yutori|finora|growing|detail)|detail_(prev|next|finora|yutori|growing|brief))$/.test(qAction)) {
+    const world = qAction.startsWith('cinema_') ? 'cinema' : 'details';
+    const cached = await loadSnapshotForWidget(false, { cacheOnly: true });
+    const preview = buildWidget(world, 'medium', cached, args.queryParameters.mask === '1', false, { actionId: qAction });
+    await preview.presentMedium();
+    Script.complete();
+    return;
+  }
+  if (qAction === 'quick') {
+    await runQuickLogMenu();
+    Script.complete();
+    return;
+  }
   if (qAction && ['water', 'cash', 'memory', 'capture'].includes(qAction)) {
     await runDirectQuickAction(qAction);
     Script.complete();
@@ -450,6 +469,7 @@ function parseParam(raw) {
   let pack = 'cinema';
   let sky = 'natural';
   let font = 'editorial';
+  let stepsGoal, waterGoal, order;
 
   if (parts.slice(1).some(function (p) { return !validFlags.includes(p); })) {
     return { world: 'brief', forcePrivate: true, showAmounts: false, simTime: null, initialCard: null, initialSheet: null, pack: 'cinema', font: 'editorial' };
@@ -466,6 +486,12 @@ function parseParam(raw) {
       const hr = parseInt(m[0], 10);
       const min = parseInt(m[1], 10);
       if (hr >= 0 && hr <= 23 && min >= 0 && min <= 59) simTime = { hour: hr, minute: min };
+    } else if (/^steps:[1-9]\d{0,5}$/.test(t)) {
+      stepsGoal = Number(t.slice(6));
+    } else if (/^water:\d{1,2}(\.\d{1,2})?$/.test(t) && Number(t.slice(6)) > 0) {
+      waterGoal = Number(t.slice(6));
+    } else if (/^order:/.test(t) && t.slice(6).split('-').sort().join('-') === 'capture-cash-memory-water') {
+      order = t.slice(6).split('-');
     } else if (/^card:[0-3]$/.test(t)) {
       initialCard = parseInt(t.slice(5), 10);
     } else if (/^sheet:(yutori|finora|growing)$/.test(t)) {
@@ -491,7 +517,7 @@ function parseParam(raw) {
     initialSheet: initialSheet,
     sky: sky,
     pack: pack,
-    font: font
+    font: font, stepsGoal, waterGoal, order
   };
 }
 
@@ -544,7 +570,15 @@ function readOutbox() {
     const p = outboxFilePath();
     if (!fm.fileExists(p)) return [];
     const arr = JSON.parse(fm.readString(p));
-    return Array.isArray(arr) ? arr.slice(0, OUTBOX_MAX_ITEMS) : [];
+    if (!Array.isArray(arr)) return [];
+    // Migrate dates from widgets installed before ISO padding was added.
+    return arr.map(item => {
+      if (item && typeof item.localDate === 'string') {
+        item.localDate = item.localDate.replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/,
+          (_, y, m, d) => y + '-' + m.padStart(2, '0') + '-' + d.padStart(2, '0'));
+      }
+      return item;
+    });
   } catch (_) {
     return [];
   }
@@ -553,7 +587,7 @@ function readOutbox() {
 function writeOutbox(items) {
   const fm = FileManager.local();
   if (typeof fm.writeString === 'function') {
-    fm.writeString(outboxFilePath(), JSON.stringify((items || []).slice(-OUTBOX_MAX_ITEMS)));
+    fm.writeString(outboxFilePath(), JSON.stringify(items || []));
   }
 }
 
@@ -569,8 +603,10 @@ function enqueueOutbox(payload) {
   });
   // Never store tokens or secrets inside the outbox file!
   delete entry.token;
+  if (items.some(it => it.requestId === entry.requestId)) return entry;
+  if (items.length >= OUTBOX_MAX_ITEMS) return null;
   items.push(entry);
-  writeOutbox(items.slice(-OUTBOX_MAX_ITEMS));
+  writeOutbox(items);
   return entry;
 }
 
@@ -622,18 +658,64 @@ async function postCaptureGateway(payload, timeoutSec, credentials) {
   return Object.assign({ ms: res.ms }, res.data);
 }
 
+// Record the tap before awaiting the network so two rapid taps share one attempt.
+async function logWaterOnce() {
+  const fm = FileManager.local();
+  const path = outboxFilePath().replace('OrbitOutbox.json', 'OrbitWaterTap.json');
+  const now = Date.now();
+  let last = 0;
+  try { if (fm.fileExists(path)) last = Number(fm.readString(path)); } catch (_) {}
+  if (now >= last && now - last < 4500) return { ignored: true };
+  fm.writeString(path, String(now));
+  const result = await submitCaptureWithOutbox({
+    action: 'yutori_water_add', litres: 0.5, note: 'Quick log', localDate: dayStateKey()
+  }, 4);
+  if (!result.ok && !result.queued) fm.writeString(path, '0');
+  return result;
+}
+
+// Remove by stable ID, never by a position that could change while the sheet is open.
+function cancelQueuedRetry(id) {
+  const items = readOutbox();
+  const entry = items.find(item => item.requestId === id);
+  if (!id || !entry) return false;
+  writeOutbox(items.filter(item => item.requestId !== id));
+  const key = entry.action === 'yutori_task_complete' ? 'T:' + entry.taskId :
+    entry.action === 'yutori_habit_log' ? 'A:' + entry.activityId : '';
+  if (key && entry.localDate === dayStateKey()) {
+    const st = readDetailState();
+    st.doneIds = st.doneIds.filter(done => done !== key);
+    writeDetailState(st);
+  }
+  return true;
+}
+
+async function reviewQueue() {
+  const pending = readOutbox();
+  if (!pending.length) return notifySimple('Orbit', 'Nothing queued.');
+  const menu = new Alert();
+  menu.title = 'Cancel a retry';
+  menu.message = 'This removes a local retry only. A timed-out request may already have reached Sheets.';
+  pending.forEach(item => menu.addAction(item.action.replace(/_/g, ' ') + ' · ' + new Date(item.queuedAt).toLocaleString()));
+  menu.addCancelAction('Keep all');
+  const idx = await menu.presentSheet();
+  if (idx < 0) return;
+  const removed = cancelQueuedRetry(pending[idx].requestId);
+  await notifySimple('Orbit', removed ? 'Retry cancelled.' : 'Item is no longer queued.');
+}
+
 async function submitCaptureWithOutbox(payload, timeoutSec) {
-  const entry = Object.assign({}, payload, { requestId: payload.requestId || makeRequestId() });
+  const entry = Object.assign({ localDate: dayStateKey() }, payload, { requestId: payload.requestId || makeRequestId() });
   delete entry.token;
   if (!isCaptureConfigured()) {
-    enqueueOutbox(entry);
+    if (!enqueueOutbox(entry)) return { ok: false, queued: false, error: 'OUTBOX_FULL' };
     return { ok: false, queued: true, error: 'CAPTURE_NOT_CONFIGURED', requestId: entry.requestId };
   }
   const res = await postCaptureGateway(entry, timeoutSec || APP_TIMEOUT_SEC);
   if (res.ok) return { ok: true, queued: false, duplicate: Boolean(res.duplicate), data: res, requestId: entry.requestId };
   // Keep retryable failures in outbox; never retain auth-rejected or malformed payloads blindly
   if (!['UNAUTHORIZED', 'INVALID_ACTION', 'INVALID_AMOUNT', 'INVALID_LITRES', 'INVALID_REQUEST'].includes(res.error)) {
-    enqueueOutbox(entry);
+    if (!enqueueOutbox(entry)) return { ok: false, queued: false, error: 'OUTBOX_FULL' };
     return { ok: false, queued: true, error: res.error, requestId: entry.requestId };
   }
   return { ok: false, queued: false, error: res.error, requestId: entry.requestId };
@@ -642,16 +724,16 @@ async function submitCaptureWithOutbox(payload, timeoutSec) {
 async function flushOutbox(timeoutSec) {
   const items = readOutbox();
   if (!items.length || !isCaptureConfigured()) return { sent: 0, remaining: items.length };
-  const keep = [];
-  let sent = 0;
+  const sentIds = new Set();
+  let error;
   for (let i = 0; i < items.length; i++) {
     const res = await postCaptureGateway(items[i], timeoutSec || WIDGET_TIMEOUT_SEC);
-    if (res.ok) sent++;
-    else if (res.error === 'UNAUTHORIZED') { keep.push(items[i]); return { sent: sent, remaining: items.length - sent, error: 'UNAUTHORIZED' }; }
-    else keep.push(items[i]);
+    if (res.ok) sentIds.add(items[i].requestId);
+    else if (res.error === 'UNAUTHORIZED') { error = res.error; break; }
   }
+  const keep = readOutbox().filter(item => !sentIds.has(item.requestId));
   writeOutbox(keep);
-  return { sent: sent, remaining: keep.length };
+  return { sent: sentIds.size, remaining: keep.length, error };
 }
 
 // Reconcilable pending water: derived strictly from today's unsynced Outbox entries.
@@ -827,6 +909,17 @@ async function loadSnapshotForWidget(force, opts) {
 // Widget Router
 // ============================================================================
 
+function widgetStatus(state, isPrivate) {
+  if (isPrivate) return 'Private';
+  if (state.feedback) return state.feedback;
+  const count = readOutbox().length;
+  if (count) return count + ' queued';
+  if (state.freshness === 'offline') return 'Offline';
+  if (state.freshness === 'stale') return 'Cached · ' + Math.floor(state.ageMin || 0) + 'm';
+  if (state.freshness === 'demo') return 'Sample';
+  return '';
+}
+
 function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
   let snap = state.snapshot;
   const isPrivate = Boolean(forcePrivate || getGlobalPrivate());
@@ -838,6 +931,9 @@ function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
   w.refreshAfterDate = nextRefreshDate(new Date(), { simHour: effectiveHour, urgent: isUrgent, hasOutbox: readOutbox().length > 0 });
 
   if (isLockFamily(family)) return buildLockAccessory(w, family, world, state, effectiveHour, isPrivate);
+  if (snap && snap.generatedAt && dayStateKey(new Date(snap.generatedAt)) !== dayStateKey()) {
+    state = Object.assign({}, state, { freshness: 'stale' });
+  }
   if (['next', 'water', 'oxygen'].includes(world)) {
     w.addText('Use this parameter on the Lock Screen');
     return w;
@@ -848,7 +944,7 @@ function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
     w.addText('FINORA · Private');
     return w;
   }
-  if (world === 'actions') return buildQuickActionsWidget(w, snap, family, isPrivate);
+  if (world === 'actions') return buildQuickActionsWidget(w, snap, family, isPrivate, state, opts);
   if (!snap || (world !== 'brief' && world !== 'deck' && world !== 'cinema' && world !== 'finora-txns' && world !== 'details' && !snap[world].ok)) {
     w.addText('Orbit unavailable');
     return w;
@@ -893,7 +989,8 @@ function orbitQuickActionUrl(action) {
   const safe = String(action || '').replace(/[^a-z_]/gi, '');
   if (!safe) return '';
   if (typeof URLScheme !== 'undefined' && typeof URLScheme.forRunningScript === 'function') {
-    return URLScheme.forRunningScript() + '?orbitAction=' + encodeURIComponent(safe);
+    const base = URLScheme.forRunningScript();
+    return base + (base.includes('?') ? '&' : '?') + 'orbitAction=' + encodeURIComponent(safe);
   }
   const name = (typeof Script !== 'undefined' && Script.name) ? Script.name() : 'Orbit';
   return 'scriptable:///run/' + encodeURIComponent(name) + '?orbitAction=' + encodeURIComponent(safe);
@@ -1236,6 +1333,35 @@ function paintWatershed(p, env, scene, seconds) {
     if (count >= 2) glow(267,128,3,0.95,'#ffe7a8',0.21);
   }
 }
+// Shared by the installed widgets and the offline phone preview.
+function orbitSuggestion(phase, due, remaining, complete) {
+  if (due) return { title: due, why: 'Due today. Scheduled tasks come first.' };
+  if (complete) return { title: 'Day complete', why: 'All daily goals met. Take a moment to rest.' };
+  const prompts = {
+    dawn: ['Plan your morning', 'Start with one priority.'],
+    day: ['Take a short break', 'Make space for movement between tasks.'],
+    dusk: ['Make time for family', 'A quiet moment together before the day ends.'],
+    night: ['Reflect on your day', 'Wind down with one thought for tomorrow.']
+  };
+  const prompt = prompts[phase];
+  if (!remaining) return { title: prompt[0], why: prompt[1] };
+  const walk = /^(evening |morning |short )?walk$/i.test(remaining);
+  return { title: walk ? 'Time for a walk' : remaining,
+    why: 'Still on your list: ' + remaining + '. ' + prompt[1] };
+}
+
+function orbitPaymentLabel(f) {
+  if (!f || f.hidden) return '';
+  if (f.paymentDueToday || f.paymentInDays === 0) return 'Bill due today';
+  const n = f.paymentInDays;
+  return Number.isInteger(n) && n > 0 && n <= 7 ? 'Bill in ' + n + 'd' : '';
+}
+
+function orbitTxnStatus(t) {
+  if (t.needsReview) return 'Check';
+  if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
+  return t.passThrough ? (t.amount > 0 ? 'Received' : 'Owed') : '';
+}
 // END SHARED WATERSHED
 
 // Only this adapter depends on Scriptable. Paint directly into the existing
@@ -1396,6 +1522,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
   w.setPadding(11, 13, 8, 13);
   w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, hr);
 
+  const statusText = widgetStatus(state, isPrivate);
   const addTabPill = function (hdr, label, icon, color, url, actionId) {
     const pill = hdr.addStack();
     pill.centerAlignContent();
@@ -1430,14 +1557,18 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.centerAlignContent();
     addCinemaSymbol(hdr, 'wallet.pass', 10, PALETTE.mint);
     hdr.addSpacer(5);
-    addLabel(hdr, 'RECENT', PALETTE.mint, 9, true);
-    if (f.pendingReviewCount > 0) {
+    const gap = f.ok && !hideF && !isSmall ? finoraPlanGap(f) : null;
+    addLabel(hdr, gap ? (gap.gap === 0 ? 'On plan' : formatInrCompact(Math.abs(gap.gap)) + (gap.gap < 0 ? ' over pace' : ' under pace')) : 'RECENT', gap && gap.gap < 0 ? PALETTE.amber : PALETTE.mint, 9, true);
+    if (!isSmall && statusText && statusText !== 'Sample') {
+      hdr.addSpacer(5);
+      addLabel(hdr, statusText, PALETTE.amber, 8, true);
+    } else if (f.ok && !hideF && !isSmall && (orbitPaymentLabel(f) || f.pendingReviewCount > 0)) {
       hdr.addSpacer(6);
       const rev = hdr.addStack();
       rev.setPadding(1.5, 5, 1.5, 5);
       rev.cornerRadius = 6;
       rev.backgroundColor = hex(PALETTE.amber, 0.14);
-      addLabel(rev, 'Review ' + f.pendingReviewCount, PALETTE.amber, 7.5, true);
+      addLabel(rev, orbitPaymentLabel(f) || (f.pendingReviewCount + ' to review'), PALETTE.amber, 8.5, true);
     }
     hdr.addSpacer();
     addTabPill(hdr, 'Expense', 'plus', PALETTE.mint, orbitQuickActionUrl('cash'), null);
@@ -1471,18 +1602,20 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
           if (t.needsReview) {
             const badge = titleRow.addStack();
             badge.setPadding(1, 3.5, 1, 3.5); badge.cornerRadius = 4; badge.backgroundColor = hex(PALETTE.amber, 0.14);
-            addLabel(badge, 'Check', PALETTE.amber, 6.6, true);
-          } else if (t.passThrough) {
+            addLabel(badge, 'Check', PALETTE.amber, 8, true);
+          } else if (orbitTxnStatus(t)) {
             const badge = titleRow.addStack();
             badge.setPadding(1, 3.5, 1, 3.5); badge.cornerRadius = 4; badge.backgroundColor = hex('#FFFFFF', 0.08);
-            addLabel(badge, 'Owed', PALETTE.textSecondary, 6.6, true);
+            addLabel(badge, orbitTxnStatus(t), PALETTE.textSecondary, 8, true);
           }
           const sub = [t.dateShort || '', t.category || ''].filter(Boolean).join(' · ');
           if (sub) addLabel(left, sub, PALETTE.textMuted, 8.2, false);
           row.addSpacer();
           const amtNum = Number(t.amount) || 0;
           const isPos = amtNum > 0;
-          const amtEl = row.addText((isPos ? '+' : '-') + formatInrCompact(Math.abs(amtNum)));
+          const amount = Math.abs(amtNum).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+          const amtEl = row.addText((isPos ? '+' : amtNum < 0 ? '−' : '') + '₹' + amount);
+          amtEl.minimumScaleFactor = 0.76;
           amtEl.font = Font.semiboldSystemFont(11.5);
           amtEl.textColor = hex(isPos ? PALETTE.mint : PALETTE.textPrimary, 0.96);
           amtEl.lineLimit = 1;
@@ -1503,7 +1636,8 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.addSpacer(5);
     addLabel(hdr, 'YUTORI · DETAIL', '#FFDA92', 9, true);
     hdr.addSpacer();
-    if (canWater) addTabPill(hdr, '0.5 L', 'drop.fill', '#96E7FF', null, 'water_plus');
+    if (statusText && !isSmall) addLabel(hdr, statusText, PALETTE.amber, 8, true);
+    if (canWater) addTabPill(hdr, '0.5 L', 'drop.fill', '#96E7FF', orbitQuickActionUrl('water'), 'water_plus');
     else addTabPill(hdr, 'Log', 'plus', '#FFDA92', orbitQuickActionUrl('water'), null);
     addOpenLink(hdr, getKey(KEYS.yutoriUrl), '#FFDA92');
     w.addSpacer(6);
@@ -1519,8 +1653,8 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       const metrics = [
         (y.completedToday || 0) + '/' + Math.max(1, y.dailyGoal || 5) + ' done',
         typeof y.streakDays === 'number' ? (y.streakDays + 'd streak') : '',
-        typeof y.stepsToday === 'number' ? (y.stepsToday.toLocaleString('en-IN') + ' steps') : '',
-        (typeof y.waterToday === 'number' || wBonus > 0) ? ((Math.round(waterVal * 10) / 10) + ' L') : '',
+        typeof y.stepsToday === 'number' ? (y.stepsToday.toLocaleString('en-IN') + (opts && opts.stepsGoal ? '/' + opts.stepsGoal.toLocaleString('en-IN') : '') + ' steps') : '',
+        (typeof y.waterToday === 'number' || wBonus > 0) ? ((Math.round(waterVal * 100) / 100) + (opts && opts.waterGoal ? '/' + opts.waterGoal : '') + ' L') : '',
         typeof y.sleepToday === 'number' ? (y.sleepToday + 'h sleep') : ''
       ].filter(Boolean).join(' · ');
       const mLine = w.addText(metrics || 'Steady rhythm');
@@ -1545,7 +1679,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
           txt.textColor = hex(PALETTE.textPrimary, 0.92);
           txt.lineLimit = 1;
           r.addSpacer();
-          if (idx === 0 && topTarget && isCaptureConfigured()) {
+          if (idx === 0 && topTarget && isCaptureConfigured() && typeof r.setAction === 'function') {
             addTabPill(r, 'Done', 'checkmark', PALETTE.mint, null, 'yutori_complete_top');
           }
           if (idx === 0) w.addSpacer(3);
@@ -1654,6 +1788,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       cell.centerAlignContent();
       cell.setPadding(2, 6, 2, 6);
       if (typeof cell.setAction === 'function') cell.setAction(item[1], { id: 'detail_' + item[0] });
+      else cell.url = orbitQuickActionUrl('detail_' + item[0]) + (isPrivate ? '&mask=1' : '');
       addLabel(cell, item[1], active ? item[2] : '#8FA0B4', 7.8, true);
       cell.addSpacer(1.5);
       const bar = cell.addStack();
@@ -1670,9 +1805,10 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
   return w;
 }
 
-function buildQuickActionsWidget(w, snap, family, isPrivate) {
+function buildQuickActionsWidget(w, snap, family, isPrivate, state, opts) {
   const isSmall = family === 'small';
-  const qLen = readOutbox().length;
+  // Older small widgets route the entire surface to a single URL.
+  if (isSmall && typeof w.setAction !== 'function') w.url = orbitQuickActionUrl('quick');
   const f = (snap && snap.finora) || {};
   const g = (snap && snap.family) || {};
   const y = (snap && snap.yutori) || {};
@@ -1680,25 +1816,27 @@ function buildQuickActionsWidget(w, snap, family, isPrivate) {
   const hideG = isPrivate || Boolean(g.hidden);
   const wBonus = getOptimisticWaterBonus();
   const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
-  const subWater = (!isPrivate && y.ok && (typeof y.waterToday === 'number' || wBonus > 0)) ? ((Math.round(waterVal * 10) / 10) + ' L today') : 'Tap to log';
+  const subWater = (!isPrivate && y.ok && (typeof y.waterToday === 'number' || wBonus > 0))
+    ? Math.round(waterVal * 100) / 100 + (opts && opts.waterGoal ? '/' + opts.waterGoal + ' L' : ' L today') : 'Tap to log';
   const subExp = (!hideF && f.ok && f.pendingReviewCount > 0) ? (f.pendingReviewCount + ' to review') : 'Quick cash';
   const subMem = (!hideG && g.ok && typeof g.daysSinceMemory === 'number' && g.daysSinceMemory >= 0) ? (g.daysSinceMemory + 'd ago') : 'Log moment';
-  const subAi = qLen > 0 ? ('Queued ' + qLen) : 'Text / Voice';
+  const subAi = 'Text / Voice';
+  const status = widgetStatus(state, isPrivate);
 
   const padX = isSmall ? 9 : 12;
   const padY = isSmall ? 9 : 11;
   const gap = isSmall ? 7 : 8;
   const tileW = isSmall ? 61 : 148;
-  const tileH = isSmall ? (qLen > 0 ? 52 : 60) : 50;
+  const tileH = isSmall ? (status ? 52 : 60) : 50;
   w.setPadding(padY, padX, padY, padX);
   w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, getEffectiveHour());
 
-  if (!isSmall || qLen > 0) {
+  if (!isSmall || status) {
     const hdr = w.addStack();
     hdr.centerAlignContent();
     if (!isSmall) addLabel(hdr, 'QUICK LOG', PALETTE.textMuted, 8.5, true);
     hdr.addSpacer();
-    if (qLen > 0) addLabel(hdr, 'Queued ' + qLen, PALETTE.amber, 7.8, true);
+    if (status) addLabel(hdr, status, PALETTE.amber, 8.5, true);
     w.addSpacer(isSmall ? 4 : 6);
   } else {
     w.addSpacer();
@@ -1729,7 +1867,7 @@ function buildQuickActionsWidget(w, snap, family, isPrivate) {
     t.centerAlignText();
     if (sub) {
       const s = tile.addText(sub);
-      s.font = Font.mediumSystemFont(isSmall ? 7.2 : 8.2);
+      s.font = Font.mediumSystemFont(isSmall ? 8.1 : 9);
       s.textColor = hex(PALETTE.textMuted, 0.92);
       s.lineLimit = 1;
       s.minimumScaleFactor = 0.8;
@@ -1737,21 +1875,25 @@ function buildQuickActionsWidget(w, snap, family, isPrivate) {
     }
   };
 
-  const r1 = w.addStack();
-  r1.centerAlignContent();
-  r1.addSpacer();
-  mkTile(r1, '+0.5 L', subWater, 'drop.fill', PALETTE.cyan, isPrivate ? { url: orbitQuickActionUrl('water') } : { actionId: 'water_plus' });
-  r1.addSpacer(gap);
-  mkTile(r1, '+ Expense', subExp, 'wallet.pass', PALETTE.mint, { url: orbitQuickActionUrl('cash') });
-  r1.addSpacer();
-  w.addSpacer(gap);
-  const r2 = w.addStack();
-  r2.centerAlignContent();
-  r2.addSpacer();
-  mkTile(r2, '+ Memory', subMem, 'heart.fill', PALETTE.lavender, { url: orbitQuickActionUrl('memory') });
-  r2.addSpacer(gap);
-  mkTile(r2, 'AI Log', subAi, 'sparkles', PALETTE.gold, { url: orbitQuickActionUrl('capture') });
-  r2.addSpacer();
+  const tiles = {
+    water: ['+500 ml', subWater, 'drop.fill', PALETTE.cyan],
+    cash: ['+ Expense', subExp, 'wallet.pass', PALETTE.mint],
+    memory: ['+ Memory', subMem, 'heart.fill', PALETTE.lavender],
+    capture: ['AI Log', subAi, 'sparkles', PALETTE.gold]
+  };
+  const order = (opts && opts.order) || Object.keys(tiles);
+  for (let n = 0; n < 4; n += 2) {
+    if (n) w.addSpacer(gap);
+    const row = w.addStack();
+    row.centerAlignContent();
+    row.addSpacer();
+    for (const key of order.slice(n, n + 2)) {
+      if (key === order[n+1]) row.addSpacer(gap);
+      const actionId = key === 'water' && !isPrivate && isCaptureConfigured() ? 'water_plus' : null;
+      mkTile(row, ...tiles[key], { actionId, url: orbitQuickActionUrl(key) });
+    }
+    row.addSpacer();
+  }
   w.addSpacer();
   return w;
 }
@@ -1881,38 +2023,38 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
 
   // Footer owns these three single-source-of-truth values (NEVER repeat inside the scene!)
   const mf = mindfulFinance(f);
-  const gOverdue = Boolean(g.ok && g.overdueCount > 0);
-  const gDueTxt = !g.ok ? '—' : gOverdue ? '!' : (typeof g.daysUntil === 'number' ? (g.daysUntil === 0 ? 'Today' : (g.daysUntil + 'd')) : '—');
+  const gOverdue = Boolean(!hideG && g.ok && g.overdueCount > 0);
+  const gDueTxt = !g.ok ? '—' : gOverdue ? 'Overdue' : (typeof g.daysUntil === 'number' ? (g.daysUntil === 0 ? 'Care today' : ('Care in ' + g.daysUntil + 'd')) : 'Care');
   const footer = {
-    yutori: { id: 'cinema_yutori', icon: 'figure.walk', label: y.ok ? ((y.completedToday || 0) + '/' + Math.max(1, y.dailyGoal || 5)) : '—', urgent: false },
+    yutori: { id: 'cinema_yutori', icon: 'figure.walk', label: isPrivate ? 'Today' : y.ok ? ((y.completedToday || 0) + '/' + Math.max(1, y.dailyGoal || 5)) : '—', urgent: false },
     finora: {
       id: 'cinema_finora',
       icon: 'wallet.pass',
-      label: !f.ok ? '—' : hideF ? (f.moodLabel || 'Priv') : (mf.overCap ? 'Over' : (formatInrCompact(mf.targetDaily) + '/d')),
-      urgent: Boolean(f.ok && f.paceState === 'over')
+      label: hideF ? 'Budget' : !f.ok ? '—' : (mf.overCap ? 'Over' : (formatInr(mf.targetDaily) + '/day')),
+      urgent: Boolean(!hideF && f.ok && f.paceState === 'over')
     },
-    growing: { id: 'cinema_growing', icon: gOverdue ? 'exclamationmark.triangle.fill' : 'heart', label: hideG && !gOverdue ? 'Care' : gDueTxt, urgent: gOverdue }
+    growing: { id: 'cinema_growing', icon: gOverdue ? 'exclamationmark.triangle.fill' : 'heart', label: hideG ? 'Care' : gDueTxt, urgent: !hideG && gOverdue }
   };
 
-  const sceneMood = b.sceneMood || (gOverdue || f.paceState === 'over' ? 'alert' : 'calm');
+  const sceneMood = isPrivate ? 'calm' : b.sceneMood || (gOverdue || (!hideF && f.paceState === 'over') ? 'alert' : 'calm');
   const cue = !isPrivate && b.cinemaCue ? String(b.cinemaCue).trim() : '';
   const aiSource = !isPrivate && b.source === 'gemini' ? 'gemini' : '';
 
   if (sheet === 'yutori') {
     const due = prioritizeByTime(y.dueTaskTitles, effectiveHour);
     const rem = prioritizeByTime(y.remainingActivities, effectiveHour);
-    const goalMet = y.ok && (y.dailyGoal || 0) > 0 && (y.completedToday || 0) >= (y.dailyGoal || 0) && !due.length;
-    const rawHead = !y.ok ? 'Check routine' : isPrivate ? (goalMet ? 'Day complete' : 'Routine active') : (due[0] || rem[0] || (goalMet ? 'Day complete' : 'Check routine'));
+    const goalMet = !isPrivate && y.ok && (y.dailyGoal || 0) > 0 && (y.completedToday || 0) >= (y.dailyGoal || 0) && !due.length;
+    const suggestion = orbitSuggestion(phase, due[0], rem[0], goalMet);
+    const rawHead = !y.ok ? 'Check routine' : isPrivate ? 'Daily routine' : suggestion.title;
     const headline = isPrivate ? rawHead : smartHeadline(rawHead);
     const metrics = [];
-    if (y.ok && !isPrivate && typeof y.stepsToday === 'number') metrics.push({ icon: 'shoeprints.fill', text: y.stepsToday.toLocaleString('en-IN') });
-    if (y.ok && !isPrivate && (typeof y.waterToday === 'number' || wBonus > 0)) metrics.push({ icon: 'drop.fill', text: (Math.round(waterVal * 10) / 10) + ' L', waterPlus: canWater });
-    if (y.ok && typeof y.streakDays === 'number' && metrics.length < 3) metrics.push({ icon: 'flame.fill', text: y.streakDays + 'd streak' });
-    const nextAlt = (!isPrivate && due.length > 1) ? due[1] : (!isPrivate && rem[0] && smartHeadline(rem[0]) !== headline ? rem[0] : '');
+    if (y.ok && !isPrivate && typeof y.stepsToday === 'number') metrics.push({ icon: 'shoeprints.fill', text: y.stepsToday.toLocaleString('en-IN') + (opts && opts.stepsGoal ? '/' + opts.stepsGoal.toLocaleString('en-IN') : '') });
+    if (y.ok && !isPrivate && (typeof y.waterToday === 'number' || wBonus > 0)) metrics.push({ icon: 'drop.fill', text: (Math.round(waterVal * 100) / 100) + (opts && opts.waterGoal ? '/' + opts.waterGoal : '') + ' L', waterPlus: canWater });
+    if (!isPrivate && y.ok && typeof y.streakDays === 'number' && metrics.length < 3) metrics.push({ icon: 'flame.fill', text: y.streakDays + 'd streak' });
     const story = !isPrivate && b.rhythmStory ? String(b.rhythmStory).trim() : '';
     const detailLine = isPrivate
       ? 'Personal routine details masked.'
-      : [typeof y.sleepToday === 'number' ? ('Sleep ' + y.sleepToday + 'h') : '', nextAlt ? ('Next: ' + nextAlt) : '', story || cue].filter(Boolean).join(' · ') || '7-day activity rhythm';
+      : !y.ok ? 'Routine data unavailable.' : [suggestion.why, story || cue, typeof y.sleepToday === 'number' ? ('Sleep ' + y.sleepToday + 'h') : ''].filter(Boolean).join(' · ');
     return { sheet: 'yutori', title: 'YUTORI', eyebrowRight: phase.toUpperCase(), accent: pack.yutori.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, aiSource: aiSource, rhythm7d: (!isPrivate && Array.isArray(y.rhythm7d)) ? y.rhythm7d : [], goalMet: goalMet, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
   }
 
@@ -1920,7 +2062,7 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
     const gapInfo = (!hideF && f.ok) ? finoraPlanGap(f) : null;
     let headline = 'On plan';
     if (!f.ok) headline = 'Check ledger';
-    else if (hideF) headline = f.moodLabel || 'Private';
+    else if (hideF) headline = 'Daily budget';
     else if (mf.overCap) headline = (typeof f.overCapBy === 'number' && f.overCapBy > 0) ? (formatInrCompact(f.overCapBy) + ' over cap') : 'Pause optional spend';
     else if (gapInfo) {
       if (gapInfo.gap < 0) headline = formatInrCompact(Math.abs(gapInfo.gap)) + ' over pace';
@@ -1929,10 +2071,11 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
     } else if (f.pendingReviewCount > 0) headline = 'Review ' + f.pendingReviewCount + ' items';
     else headline = f.moodLabel || 'On plan';
 
-    const eyebrowRight = !f.ok ? 'CHECK' : (mf.overCap ? 'OVER CAP' : f.paceState === 'watch' ? 'TIGHT' : 'ON PLAN') + (typeof f.daysLeft === 'number' ? (' · ' + f.daysLeft + 'D LEFT') : '');
+    const eyebrowRight = hideF ? 'PRIVATE' : !f.ok ? 'CHECK' : (mf.overCap ? 'OVER CAP' : f.paceState === 'watch' ? 'TIGHT' : 'ON PLAN') + (typeof f.daysLeft === 'number' ? (' · ' + f.daysLeft + 'D LEFT') : '');
     const metrics = [];
     if (f.ok && !hideF) metrics.push({ icon: 'shield.fill', text: formatInrCompact(mf.bufferReserve) + ' kept' });
-    if (f.ok && f.pendingReviewCount > 0) metrics.push({ icon: 'exclamationmark.triangle.fill', text: 'Review ' + f.pendingReviewCount, warn: true });
+    if (f.ok && !hideF && orbitPaymentLabel(f)) metrics.push({ icon: 'calendar', text: orbitPaymentLabel(f), warn: true });
+    else if (f.ok && !hideF && f.pendingReviewCount > 0) metrics.push({ icon: 'exclamationmark.triangle.fill', text: 'Review ' + f.pendingReviewCount, warn: true });
     else if (f.ok && !hideF && f.topCategory && typeof f.topCategory.sharePct === 'number') {
       const catName = String(f.topCategory.name || '');
       const catIcon = /hous|rent|emi/i.test(catName) ? 'house.fill' : 'chart.pie.fill';
@@ -1959,16 +2102,16 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
         : (gapInfo
           ? (revNote + 'Actual ' + formatInrCompact(gapInfo.actual) + ' vs Plan ' + formatInrCompact(gapInfo.planned) + (story ? (' · ' + story) : '') + commitNote + deltaNote)
           : (revNote + (story || cue || ('Actual vs Plan' + commitNote + deltaNote)))));
-    return { sheet: 'finora', title: 'FINORA', eyebrowRight: eyebrowRight, accent: mf.overCap ? pack.warn : pack.finora.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, aiSource: aiSource, gapInfo: gapInfo, overCap: mf.overCap, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
+    return { sheet: 'finora', title: 'FINORA', eyebrowRight: eyebrowRight, accent: !hideF && mf.overCap ? pack.warn : pack.finora.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, aiSource: aiSource, gapInfo: gapInfo, overCap: !hideF && mf.overCap, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
   }
 
   // Growing sheet — care visit or quiet memory quote ONLY when day is truly complete & no urgent care
   const hasDueTasks = y.ok && (y.dueTodayTasks > 0 || (Array.isArray(y.dueTaskTitles) && y.dueTaskTitles.length > 0));
   const memoryMode = g.ok && !hideG && !gOverdue && !(typeof g.daysUntil === 'number' && g.daysUntil <= 7) && Boolean(g.latestMemoryTitle) && (y.ok && !hasDueTasks && y.completedToday >= Math.max(1, y.dailyGoal || 5));
-  const rawTitle = hideG ? (gOverdue ? 'Care overdue' : 'Care schedule') : (!g.ok ? 'Check care log' : memoryMode ? ('“' + g.latestMemoryTitle + '”') : (g.nextTitle || 'All caught up'));
+  const rawTitle = hideG ? 'Care schedule' : (!g.ok ? 'Check care log' : memoryMode ? ('“' + g.latestMemoryTitle + '”') : (g.nextTitle || 'All caught up'));
   const plusMatch = !memoryMode && !hideG ? /^(.*?)\s+\+(\d+)$/.exec(rawTitle) : null;
   const headline = plusMatch ? (plusMatch[1] + ' (' + (1 + parseInt(plusMatch[2], 10)) + ' due)') : rawTitle;
-  const eyebrowRight = gOverdue ? 'OVERDUE' : (typeof g.daysUntil === 'number' ? (g.daysUntil === 0 ? 'DUE TODAY' : g.daysUntil <= 14 ? ('DUE IN ' + g.daysUntil + 'D') : ('IN ' + g.daysUntil + 'D')) : (memoryMode ? 'MEMORY' : 'CALM'));
+  const eyebrowRight = hideG ? 'PRIVATE' : gOverdue ? 'OVERDUE' : (typeof g.daysUntil === 'number' ? (g.daysUntil === 0 ? 'DUE TODAY' : g.daysUntil <= 14 ? ('DUE IN ' + g.daysUntil + 'D') : ('IN ' + g.daysUntil + 'D')) : (memoryMode ? 'MEMORY' : 'CALM'));
 
   const metrics = [];
   if (g.ok && !hideG && g.childName) metrics.push({ icon: 'figure.and.child.holdinghands', text: g.childName + (g.ageShort ? (' · ' + g.ageShort) : '') });
@@ -2001,6 +2144,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
   const act = applyCinemaAction(opts && opts.actionId, snap, opts && opts.initialSheet);
   const model = buildCinemaModel(snap, act.sheet, isPrivate, effectiveHour, {
     pack: opts && opts.pack,
+    stepsGoal: opts && opts.stepsGoal, waterGoal: opts && opts.waterGoal,
     captureConfigured: isCaptureConfigured()
   });
   const fontPreset = (opts && opts.font) || 'editorial';
@@ -2016,6 +2160,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
   stage.layoutVertically();
   stage.setPadding(0, 2, 0, 2);
   if (typeof stage.setAction === 'function') stage.setAction('Toggle detail', { id: 'cinema_detail' });
+  else stage.url = orbitQuickActionUrl('cinema_detail') + (isPrivate ? '&mask=1' : '');
 
   const eyebrowRow = stage.addStack();
   eyebrowRow.centerAlignContent();
@@ -2031,14 +2176,10 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     addCinemaSymbol(aiPill, 'sparkles', 7.2, model.accent);
     addLabel(aiPill, 'AI', model.accent, 6.8, true);
   }
-  if (state.freshness === 'stale') {
+  const statusText = widgetStatus(state, isPrivate);
+  if (statusText) {
     eyebrowRow.addSpacer(6);
-    addLabel(eyebrowRow, 'STALE', PALETTE.amber, 7.2, true);
-  }
-  const qLen = readOutbox().length;
-  if (qLen > 0) {
-    eyebrowRow.addSpacer(6);
-    addLabel(eyebrowRow, 'Q:' + qLen, PALETTE.amber, 7.2, true);
+    addLabel(eyebrowRow, statusText, PALETTE.amber, 8, true);
   }
   eyebrowRow.addSpacer();
   if (model.eyebrowRight) {
@@ -2081,9 +2222,9 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     const hRow = stage.addStack();
     hRow.bottomAlignContent();
     const hBox = hRow.addStack();
-    hBox.size = new Size(model.supBadge ? 156 : 182, 0);
+    hBox.size = new Size(model.supBadge ? 176 : 234, 0);
     hBox.bottomAlignContent();
-    const hTxt = hBox.addText(truncateDeckText(model.headline, 22));
+    const hTxt = hBox.addText(truncateDeckText(model.headline, 30));
     hTxt.font = cinemaHeadlineFont(fontPreset, model.headline.length > 16 ? 19 : 23, model.italic);
     hTxt.textColor = hex(PALETTE.textPrimary, 1);
     hTxt.lineLimit = 1;
@@ -2111,13 +2252,15 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
         item.backgroundColor = hex(pack.water, 0.16);
         item.cornerRadius = 9;
         if (typeof item.setAction === 'function') item.setAction('Log 0.5L water', { id: 'water_plus' });
+        else item.url = orbitQuickActionUrl('water');
       }
       addCinemaSymbol(item, m.icon, 11, m.warn ? pack.warn : (m.waterPlus ? pack.water : model.accent));
       const t = item.addText(m.text + (m.waterPlus ? ' +' : ''));
       t.font = Font.semiboldSystemFont(11);
+      t.minimumScaleFactor = 0.78;
       t.textColor = hex(m.warn ? pack.warn : PALETTE.textPrimary, 0.94);
       t.lineLimit = 1;
-      if (idx < model.metrics.length - 1) mRow.addSpacer(13);
+      if (idx < model.metrics.length - 1) mRow.addSpacer(9);
     });
     mRow.addSpacer();
   }
@@ -2144,6 +2287,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     col.centerAlignContent();
     col.setPadding(3, 8, 3, 8);
     if (typeof col.setAction === 'function') col.setAction(key, { id: fItem.id });
+    else col.url = orbitQuickActionUrl(fItem.id) + (isPrivate ? '&mask=1' : '');
 
     const inner = col.addStack();
     inner.centerAlignContent();
@@ -3862,6 +4006,7 @@ async function showStudioMenu() {
   menu.addAction(priv ? 'Disable Privacy Mask' : 'Enable Privacy Mask');
   menu.addAction('Diagnostics');
   menu.addAction('Preview Lock Screen');
+  if (qLen) menu.addAction('Review queued retries');
   menu.addCancelAction('Close');
 
   const idx = await menu.presentSheet();
@@ -3892,6 +4037,7 @@ async function showStudioMenu() {
   if (idx === 7) { await promptCaptureCredentials(); return; }
   if (idx === 8) { Keychain.set(KEYS.privateMode, priv ? 'false' : 'true'); await notifySimple('Privacy Mask Updated', priv ? 'Amounts visible.' : 'Amounts masked.'); return; }
   if (idx === 10) return previewLockScreen();
+  if (idx === 11) return reviewQueue();
   if (idx === 9) {
     const c = readCache();
     const nextR = nextRefreshDate(new Date(), { hasOutbox: qLen > 0 });
@@ -3933,7 +4079,14 @@ async function runDirectQuickAction(actionKey) {
   if (actionKey === 'capture') { await runSmartCaptureFlow(); return; }
   let payload = null;
   if (actionKey === 'water') {
-    payload = { action: 'yutori_water_add', litres: 0.5, note: 'Quick action' };
+    const confirm = new Alert();
+    confirm.title = 'Log 500 ml of water?';
+    confirm.addAction('Log water');
+    confirm.addCancelAction('Cancel');
+    if (await confirm.presentAlert() !== 0) return;
+    const result = await logWaterOnce();
+    return notifySimple('Orbit', result.ignored ? 'Already tapped.' : result.ok ? 'Saved 500 ml.' :
+      result.queued ? 'Queued for sync.' : 'Not saved: ' + result.error);
   } else if (actionKey === 'cash') {
     const f = await promptQuickFields('Cash Expense', [['Amount (INR)', ''], ['Merchant / Item', ''], ['Category (e.g. Food)', 'Miscellaneous']]);
     const amt = f ? Number(f[0].replace(/[₹,\s]/g, '')) : 0;
@@ -3959,13 +4112,18 @@ async function runQuickLogMenu() {
   m.addAction('Growing · Add Prep Note');
   m.addAction('FINORA · Cash Expense (NEEDS_REVIEW)');
   m.addAction('FINORA · Tag [PASS-THROUGH]');
+  m.addAction('AI Log');
   m.addCancelAction('Cancel');
   const pick = await m.presentSheet();
   if (pick === -1) return;
 
   let payload = null;
   if (pick === 0) {
-    payload = { action: 'yutori_water_add', litres: 0.5, note: 'Quick log' };
+    const result = await logWaterOnce();
+    return notifySimple('Orbit', result.ignored ? 'Already tapped.' : result.ok ? 'Saved 500 ml.' :
+      result.queued ? 'Queued for sync.' : 'Not saved: ' + result.error);
+  } else if (pick === 7) {
+    return runSmartCaptureFlow();
   } else if (pick === 1) {
     const f = await promptQuickFields('Add YUTORI Task', [['Task title', ''], ['Note (optional)', '']]);
     if (!f || !f[0].trim()) return;
@@ -4200,7 +4358,8 @@ function addActionButton(parent, title, id, options) {
   if (opts.symbol && opts.symbolPosition === 'trailing') drawSym();
   if (typeof box.setAction === 'function') {
     box.setAction(opts.label || title || id, { id: id });
-  }
+  } else if (/^(cinema|detail)_/.test(id)) box.url = orbitQuickActionUrl(id) + (parseParam(args.widgetParameter).forcePrivate ? '&mask=1' : '');
+  else if (id === 'water_plus') box.url = orbitQuickActionUrl('water');
   return box;
 }
 

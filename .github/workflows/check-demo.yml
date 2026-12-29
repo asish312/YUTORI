@@ -11,6 +11,7 @@ on:
       - 'docs/media/**'
       - 'docs/next/**'
       - 'docs/orbit/**'
+      - 'orbit/**'
       - 'apps-script/Repository.gs'
       - 'package*.json'
       - 'tests/preview.test.mjs'
@@ -37,6 +38,7 @@ jobs:
           npm ci --ignore-scripts
           npm run build
           node tests/preview.test.mjs
+          node orbit/tests/verify-orbit.cjs
           mkdir -p dist/site
           cp -R docs/{index.html,universe.html,.nojekyll,media,next,orbit} dist/site/
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
@@ -50,6 +52,7 @@ jobs:
           url="http://127.0.0.1:4173/YUTORI/"
           curl --fail --retry 5 --retry-connrefused --silent --output /dev/null "$url"
           node scripts/check-demo.mjs "$url"
+          node orbit/tests/widget-sandbox.cjs "${url}orbit/"
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/preview/YUTORI/revision.txt"
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -94,6 +97,7 @@ jobs:
           test "$revision" = "$GITHUB_SHA"
           echo "Verified live commit $revision"
           node scripts/check-demo.mjs "$url" screenshots
+          node orbit/tests/widget-sandbox.cjs "${url}orbit/"
       - uses: actions/upload-artifact@v6
         with:
           name: demo-screenshots

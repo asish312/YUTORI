@@ -317,10 +317,15 @@ const snap = ctx1.buildOrbitSnapshot_(ctx1.PropertiesService.getScriptProperties
 // Force deterministic date check using readFinora_/readFamily_/readYutori_ with fixedNow
 const f = ctx1.readFinora_(ctx1.PropertiesService.getScriptProperties(), 'Asia/Kolkata', fixedNow);
 assert.equal(f.paymentDueToday, false, 'An unpaid total alone is not a dated reminder');
-for (const [date, hideIncome, due] of [['2026-12-26',false,true],['2026-12-25',false,false],['2026-12-26',true,false]]) {
+assert.equal(f.paymentInDays, null);
+for (const [date, hideIncome, due, days] of [
+  ['2026-12-26',false,true,0], ['2026-12-25',false,false,-1],
+  ['2026-12-28',false,false,2], ['2026-12-26',true,false,null]
+]) {
   const bridge = createBridgeContext({...baseProps, FINORA_NEXT_PAYMENT_DATE:date},buildTestWorkbooks({hideIncome}));
   const bill = bridge.readFinora_(bridge.PropertiesService.getScriptProperties(),'Asia/Kolkata',fixedNow);
   assert.equal(bill.paymentDueToday,due);
+  assert.equal(bill.paymentInDays, days);
 }
 assert.strictEqual(f.ok, true);
 // Spent = 18000 + 9500 + 4200 - 1200 (refund) + 500 (cross-month budget shift) = 31000
@@ -897,7 +902,7 @@ async function testOrbitRenders() {
   console.log(`✓ Orbit.js passed all ${rendered}/40 classic renders + ${deckRendered}/16 Deck renders + 2/2 Shortcut brief-text tests!`);
 
   // ============================================================================
-  // 3. Test Orbit Capture Gateway + Outbox ring buffer
+  // 3. Test Orbit Capture Gateway + Outbox
   // ============================================================================
   const captureCode = fs.readFileSync(path.join(ROOT, 'CaptureGateway.gs'), 'utf8');
   const writeToken = 'w'.repeat(32);
@@ -1018,20 +1023,37 @@ async function testOrbitRenders() {
   assert.ok(capSeed.kept.includes('TZ'));
   assert.equal(capCtx.verifyCaptureGateway().usingDefaults.length, 0);
 
-  // Verify Orbit.js Outbox ring buffer caps at 25 and strips tokens
+  // Verify Orbit.js Outbox caps at 25 and strips tokens
   const obMem = new Map();
   const obFm = { libraryDirectory: () => '/lib', documentsDirectory: () => '/docs', joinPath: (...a) => a.join('/'), fileExists: (p) => obMem.has(p), createDirectory: () => {}, readString: (p) => obMem.get(p), writeString: (p, v) => obMem.set(p, v) };
   const obCtx = { console, Date, Math, Number, String, Boolean, Array, Object, JSON, RegExp, parseInt, isFinite, encodeURIComponent, args: {}, config: { runsInWidget: true }, Script: { name: () => 'Orbit' }, FileManager: { local: () => obFm, iCloud: () => obFm }, Keychain: { contains: () => false, get: () => '', set: () => {}, remove: () => {} } };
   vm.createContext(obCtx);
   vm.runInContext(orbitCode.slice(0, orbitCode.indexOf('// Scriptable supports top-level await.')), obCtx);
-  for (let i = 0; i < 30; i++) obCtx.enqueueOutbox({ action: 'yutori_water_add', litres: 0.5, token: 'MUST_NOT_BE_SAVED' });
+  for (let i = 0; i < 30; i++) obCtx.enqueueOutbox({ requestId: 'water-' + i, action: 'yutori_water_add', litres: 0.5, token: 'MUST_NOT_BE_SAVED' });
   const obItems = obCtx.readOutbox();
-  assert.equal(obItems.length, 25, 'Outbox ring buffer must cap at 25 items');
+  assert.equal(obItems[0].requestId, 'water-0', 'Never evict unsynced captures');
+  assert.equal((await obCtx.submitCaptureWithOutbox({action:'family_memory_add'})).error, 'OUTBOX_FULL');
+  assert.equal(obItems.length, 25, 'Outbox must cap at 25 items');
   assert.ok(!JSON.stringify(obItems).includes('MUST_NOT_BE_SAVED'), 'Outbox must never persist tokens');
   // Reconcilable water bonus derives strictly from unsynced Outbox entries (zero double-counting!)
   assert.equal(obCtx.getOptimisticWaterBonus(), 12.5);
   obCtx.writeOutbox([]);
   assert.equal(obCtx.getOptimisticWaterBonus(), 0, 'Water bonus must drop to 0 once Outbox flushes');
+
+  assert.equal(obCtx.dayStateKey(new Date(2026,0,4)), '2026-01-04');
+  obCtx.writeOutbox([{requestId:'legacy', localDate:'2026-1-4'}]);
+  assert.equal(obCtx.readOutbox()[0].localDate, '2026-01-04');
+  obCtx.writeOutbox([]);
+  const water = await obCtx.logWaterOnce();
+  assert.ok(water.queued);
+  assert.ok((await obCtx.logWaterOnce()).ignored);
+  assert.equal(obCtx.getOptimisticWaterBonus(), 0.5);
+  assert.ok(obCtx.cancelQueuedRetry(water.requestId));
+  assert.equal(obCtx.getOptimisticWaterBonus(), 0);
+  const task = await obCtx.submitCaptureWithOutbox({action:'yutori_task_complete',taskId:'task1'});
+  obCtx.recordDetailDoneId('T:task1');
+  assert.ok(obCtx.cancelQueuedRetry(task.requestId));
+  assert.equal(obCtx.readDetailState().doneIds.length, 0);
 
   console.log('✓ CaptureGateway.gs + Orbit Outbox passed all security, idempotency, 🔒-protection & AI-parse tests!');
 
@@ -1045,7 +1067,7 @@ async function testOrbitRenders() {
     joinPath: (...a) => a.join('/'), fileExists: (p) => cMem.has(p),
     createDirectory: () => {}, readString: (p) => cMem.get(p), writeString: (p, v) => cMem.set(p, v)
   };
-  const mkCinemaCtx = (param, actionId, capConfigured) => {
+  const mkCinemaCtx = (param, actionId, capConfigured, supportsActions = true) => {
     const texts = [];
     const actions = [];
     const mkEl = () => {
@@ -1053,7 +1075,7 @@ async function testOrbitRenders() {
       el.addStack = () => mkEl();
       el.addImage = () => ({ imageSize: null, tintColor: null });
       el.addText = (s) => { texts.push(String(s)); return Object.assign(mkEl(), { _text: String(s) }); };
-      el.setAction = (lbl, opts) => { actions.push(opts && opts.id); };
+      if (supportsActions) el.setAction = (lbl, opts) => { actions.push(opts && opts.id); };
       return el;
     };
     const kv = new Map();
@@ -1085,6 +1107,39 @@ async function testOrbitRenders() {
   // Pure helper assertions: parseParam, SCENE_PACKS, nextRefreshDate, finoraPlanGap, smart entry priority
   const helperRun = mkCinemaCtx('cinema,pack:obsidian,font:modern,sim:23:30,sheet:finora', null, false);
   vm.runInContext(orbitCode.slice(0, orbitCode.indexOf('// Scriptable supports top-level await.')), helperRun.ctx);
+  {
+    const api = helperRun.ctx;
+    const opts = api.parseParam('cinema,steps:8000,water:2.5');
+    const sample = {
+      yutori:{ok:true,remainingActivities:['Evening walk'],stepsToday:6420,waterToday:1.5,completedToday:3,dailyGoal:5},
+      family:{ok:true,overdueCount:1},finora:{ok:true,paceState:'over'}
+    };
+    const model = api.buildCinemaModel(sample, 'yutori', false, 18, opts);
+    assert.equal(model.headline, 'Time for a walk');
+    assert.match(model.detailLine, /Evening walk/);
+    assert.equal(model.metrics[0].text, '6,420/8,000');
+    assert.equal(model.metrics[1].text, '1.5/2.5 L');
+    const masked = api.buildCinemaModel(sample, 'yutori', true, 18, opts);
+    assert.equal(masked.metrics.length, 0);
+    assert.equal(masked.footer.growing.urgent, false);
+    assert.equal(masked.footer.finora.urgent, false);
+    assert.equal(api.parseParam('actions,order:cash-water-memory-capture').order[0], 'cash');
+    assert.equal(api.parseParam('actions,order:cash-cash-memory-capture').forcePrivate, true);
+    assert.equal(api.orbitPaymentLabel({paymentInDays:2}), 'Bill in 2d');
+    assert.equal(api.orbitPaymentLabel({paymentInDays:8}), '');
+    assert.equal(api.orbitPaymentLabel({paymentInDays:2,hidden:true}), '');
+    assert.equal(api.orbitTxnStatus({amount:250,type:'refund'}), 'Refund received');
+  }
+  {
+    const older = mkCinemaCtx('actions', null, false, false);
+    const api = older.ctx;
+    vm.runInContext(orbitCode.slice(0, orbitCode.indexOf('// Scriptable supports top-level await.')), api);
+    api.URLScheme = {forRunningScript: () => 'scriptable:///run?scriptName=Orbit'};
+    const opts = api.parseParam('actions,order:cash-water-memory-capture');
+    const widget = api.buildWidget('actions', 'small', {snapshot:api.demoSnapshot(),freshness:'demo'}, false, false, opts);
+    assert.equal(widget.url, 'scriptable:///run?scriptName=Orbit&orbitAction=quick');
+    assert.ok(older.texts.indexOf('+ Expense') < older.texts.indexOf('+500 ml'));
+  }
   // Lock Screen selection, safe rendering and routing must agree in every family.
   {
     const {ctx, texts, actions} = helperRun;
@@ -1253,7 +1308,7 @@ async function testOrbitRenders() {
         if (capOn) assert.ok(r.actions.includes('water_plus'), 'Water + must show when capture is configured and public');
         else assert.ok(!r.actions.includes('water_plus'), 'Water + must stay hidden when unconfigured, private, or in detail');
         // No duplicate footer metric inside scene on front view (e.g. demo 3/5 appears exactly once!)
-        if (!det) assert.equal(r.texts.filter((x) => x === '3/5').length, 1, 'Footer 3/5 must appear exactly once');
+        if (!det) assert.equal(r.texts.filter((x) => x === '3/5').length, priv ? 0 : 1, 'Show progress once and only outside privacy mode');
         cinemaRendered++;
       }
     }
@@ -1366,7 +1421,7 @@ async function testOrbitRenders() {
     actR.ctx.config.widgetFamily = sz;
     await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', actR.ctx, { filename: 'Orbit.js' });
     assert.ok(actR.actions.includes('water_plus'), `actions (${sz}) must expose inline water_plus`);
-    assert.ok(actR.texts.includes('+0.5 L') && actR.texts.includes('+ Expense') && actR.texts.includes('+ Memory') && actR.texts.includes('AI Log'));
+    assert.ok(actR.texts.includes('+500 ml') && actR.texts.includes('+ Expense') && actR.texts.includes('+ Memory') && actR.texts.includes('AI Log'));
     assert.ok(actR.texts.some((t) => /L today|Tap to log/.test(t)), `actions (${sz}) must include water micro-stat`);
   }
   const doneSnap = Object.assign(helperRun.ctx.demoSnapshot(), {

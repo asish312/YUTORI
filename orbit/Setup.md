@@ -17,10 +17,12 @@
 | Widget | Size | Script | Parameter | When Interacting |
 |---|---|---|---|---|
 | **Main (Recommended)** | **Medium** | `Orbit` | `cinema` | **`Run Script`** |
-| **FINORA Recent 3** *(optional)* | **Medium** | `Orbit` | `finora-txns` | `Open App` *(or default)* |
+| **Four-tab detail deck** *(optional)* | **Medium** | `Orbit` | `details` or `finora-txns` | **`Run Script`** |
 | **Quick Capture Dock** *(optional)* | **Small / Medium** | `Orbit` | `actions` | **`Run Script`** |
 
 **Optional modifiers** (comma-separated in Parameter):
+- `steps:8000,water:2.5` shows your daily targets in steps and litres on Cinema and Details. Quick log also accepts the water target.
+- `order:cash-water-memory-capture` sets the reading order of Quick log. Include all four keys once. The `capture` key opens Smart Capture.
 - `pack:cinema` *(default)* · `pack:obsidian` · `pack:aurora`
 - `font:editorial` *(default)* · `font:modern` · `font:compact`
 - `sky:natural` (default) · `sky:universe` (occasional Saturn) · `sky:minimal` (still scenery)
@@ -28,7 +30,13 @@
 - `sheet:yutori` · `sheet:finora` · `sheet:growing`
 - `:private` — masks amounts, child name/age, habits, curves, and story details
 
-Example: `cinema,pack:obsidian,font:modern` or `cinema:private`
+Use **Get Orbit** in the sandbox to copy parameters such as `cinema,steps:8000,water:2.5`, `details,private` or `actions,water:2.5,order:cash-water-memory-capture`. The browser uses sample data and resets on reload. Its **Undo** affects only your current session.
+
+### Quick log and retries
+
+For one-tap water logging, connect Quick Capture. A second tap within 4.5 seconds is ignored. Check the widget status for saved, queued or failed entries. Synced totals update with the next fresh snapshot. Older Scriptable versions can open the app for navigation or confirmation. If the small widget supports only one link, it opens the Quick Log menu.
+
+Orbit keeps up to 25 unsynced entries on the device. When the queue is full, a new offline entry fails and existing entries stay intact. Open Orbit in Scriptable and use **Force Refresh** to retry, or **Review queued retries** to cancel an individual retry. A request that timed out may already have reached Sheets. Cancelling the retry leaves any saved row intact.
 
 ## Lock Screen
 
@@ -40,7 +48,7 @@ Example: `cinema,pack:obsidian,font:modern` or `cinema:private`
 
 **Priority.** Next Up checks overdue or same-day care, a payment dated today, an open commitment, tomorrow’s care, spending over plan, a time-appropriate unfinished activity, then pending reviews and routine progress. Between 23:00 and 06:00 device time it shows “Rest well” on refresh. Circles with explicit measurements remain available. Missing, stale or prior-day data cannot produce an “All clear” for the combined view. Refresh timing is controlled by iOS. Try `next,sim:18:30` for a test, then remove the simulated time.
 
-**Optional payment reminder.** Only this cue requires updating and redeploying [Bridge.gs](Bridge.gs) on an existing setup. Set the read Bridge Script Property `FINORA_NEXT_PAYMENT_DATE` to a single date in `YYYY-MM-DD` format in the Bridge time zone. Clear it when paid or replace it with the next due date. This is a manual reminder. An outstanding balance alone never triggers it, and hidden FINORA data suppresses it.
+**Optional payment reminder.** Only this cue requires updating and redeploying [Bridge.gs](Bridge.gs) on an existing setup. Set the read Bridge Script Property `FINORA_NEXT_PAYMENT_DATE` to a single date in `YYYY-MM-DD` format in the Bridge time zone. Cinema and Details show a reminder up to seven days ahead. The Lock Screen prompts on the due date. Clear it when paid or replace it with the next due date. This is a manual reminder. An outstanding balance alone never triggers it, and hidden FINORA data suppresses it.
 
 ---
 
@@ -85,7 +93,7 @@ Replace the contents of the existing **Orbit** script with [Orbit.js](Orbit.js).
 | `GEMINI_ENABLED` | `FALSE` | Set `TRUE` for Gemini stories *(requires `GEMINI_API_KEY`; default `GEMINI_MODEL=gemini-2.5-flash`)* |
 | `FINORA_MONTHLY_CAP` | `0` | Monthly spending cap (`0` = derive from sheet) |
 | `FINORA_UNPAID_COMMITMENTS` | `0` | Unpaid fixed bills/EMIs left this month |
-| `FINORA_NEXT_PAYMENT_DATE` | *(unset)* | Optional `YYYY-MM-DD` due date for Lock Screen `Payment due today` cue |
+| `FINORA_NEXT_PAYMENT_DATE` | *(unset)* | Optional `YYYY-MM-DD` date for seven-day reminders and the due-day Lock Screen cue |
 | `FINORA_HIDE_INCOME` | `FALSE` | Redact all `₹` amounts server-side *(never weakens sheet `PFIS_HIDE_INCOME=TRUE`)* |
 | `FAMILY_HIDE_PERSONAL` | `FALSE` | Redact child/vaccine details server-side *(never weakens sheet `HIDE_PERSONAL_DATA=TRUE`)* |
 | `CHILD_NAME` | `Little one` | Fallback display name (auto-masked when private) |

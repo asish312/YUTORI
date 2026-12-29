@@ -1,6 +1,19 @@
 # Orbit (`v1.0`)
 
-One **Medium** iPhone Scriptable widget (`cinema`) backed by your three Google Sheets — matte obsidian, zero duplicates, deterministic math, opt-in Gemini stories, and opt-in separate quick capture.
+Orbit brings YUTORI routines, FINORA spending and Growing Together care reminders into three Scriptable widgets. Start with **Cinema** for your next activity, add **Details** to review your day and use **Quick log** for frequent actions.
+
+[![Orbit at dusk with a suggested walk, hydration and step goals, three transactions and four quick actions](screens/widget-sandbox.jpg)](https://asish312.github.io/YUTORI/orbit/)
+
+### Try the widget sandbox
+
+[Open Home](https://asish312.github.io/YUTORI/orbit/) · [Open the Lock Screen](https://asish312.github.io/YUTORI/orbit/#lock) · [Set up Scriptable](Setup.md)
+
+1. Pick **Dusk** and tap **Time for a walk**. Finish the two remaining activities to see the scene change.
+2. Choose **Finora**, then tap the landscape to see the week’s spending. Try **Simulate overspending** or mark the bakery transaction reviewed.
+3. Choose **Connection → Offline**, log water twice in quick succession, then check **History**. Return online to simulate sync or choose **Undo**.
+4. Open **Customize** to change goals and reorder shortcuts. **Get Orbit** displays the Scriptable parameters for your selections.
+
+The browser uses fictional records and local text rules for Smart log. Reloading clears all changes. No credentials, Google Sheets or AI service are needed.
 
 ## Screens *(Sample Data)*
 
@@ -37,7 +50,7 @@ Scriptable draws one snapshot when iOS refreshes the widget. The local date and 
 
 The original photographs and `OrbitPlates_v4` cache are unchanged. The renderer blends the fixed planet into the surrounding sky using colours sampled from each photo. The Universe setting reveals the original planet on selected nights. A missing special photo falls back to the regular photo for the same hour, then to vector artwork.
 
-All three live inside one widget (`cinema`) with a 5-control dock: `‹` | `YUTORI` | `FINORA` | `GROWING` | `›`. Optional companion widgets: **`finora-txns`** (last 3 transactions + `+ Cash`) and **`actions`** (2×2 Quick Capture dock).
+The **`cinema`** dock switches between YUTORI, FINORA and Growing Together. **`details`** (also `finora-txns`) opens the four-tab deck with recent transactions, routine, family and daily summary. **`actions`** opens the 2×2 quick log.
 
 ## Lock Screen
 
@@ -48,6 +61,8 @@ The Lock Screen uses fixed phrases. It never displays names, task titles, bill a
 ## Packaging
 
 After editing Orbit.js or the scene images, run `node orbit/sync-preview.cjs` from the repository root. It refreshes both previews and builds [Orbit.scriptable](../docs/orbit/Orbit.scriptable) from the script alone. The [portrait demo](../docs/orbit/index.html) uses embedded images and sample data. Run `npm run validate` to check the script, download and demo stay in sync.
+
+For browser checks, serve `docs/orbit` over HTTP. With Playwright and Chromium installed, run `node orbit/tests/widget-sandbox.cjs http://localhost:3000/` using the URL of that directory. The Pages workflow runs the same checks before and after deployment.
 
 ## Files
 

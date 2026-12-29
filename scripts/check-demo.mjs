@@ -14,8 +14,8 @@ try {
       timezoneId: 'Asia/Kolkata'
     });
     const failures = [];
-    page.on('pageerror', error => failures.push(error.message));
-    page.on('response', response => {
+    page.on('pageerror', (error) => failures.push(error.message));
+    page.on('response', (response) => {
       if (response.url().startsWith(url) && response.status() >= 400)
         failures.push(response.url() + ' ' + response.status());
     });
@@ -29,7 +29,9 @@ try {
       console.log(width, name, (await page.locator('body').innerText()).slice(0, 220));
     }
     try {
-      const response = await page.goto(width === 1440 ? url : url + '?view=today', { waitUntil: 'domcontentloaded' });
+      const response = await page.goto(width === 1440 ? url : url + '?view=today', {
+        waitUntil: 'domcontentloaded'
+      });
       if (width === 1440) {
         const intro = page.locator('#living-universe dialog[aria-label="YUTORI universe"]');
         await intro.locator('#continue').click();
@@ -39,8 +41,15 @@ try {
       await page.locator('.sanctuary-explore-btn').waitFor();
       await capture('today');
       for (const label of ['Journey', 'Patterns']) {
-        await page.locator('.nav-link[aria-label="' + label + '"]:visible').first().click();
-        await page.locator('.nav-link[aria-current=page]').filter({ hasText: label }).first().waitFor();
+        await page
+          .locator('.nav-link[aria-label="' + label + '"]:visible')
+          .first()
+          .click();
+        await page
+          .locator('.nav-link[aria-current=page]')
+          .filter({ hasText: label })
+          .first()
+          .waitFor();
         await capture(label.toLowerCase());
       }
       assert.deepEqual(failures, []);
