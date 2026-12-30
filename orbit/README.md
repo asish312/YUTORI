@@ -17,6 +17,20 @@ Orbit brings YUTORI routines, FINORA spending and Growing Together care reminder
 
 The browser uses fictional records and local text rules for Smart log. Reloading clears sample edits. Saved Studio preferences stay in this browser until **Reset**. No credentials, Google Sheets or AI service are needed.
 
+### What needs attention today?
+
+| The next thing to do | Money moving between accounts |
+|---|---|
+| <img src="screens/routine.jpg" width="300" alt="Evening walk and reflection in a two-row routine, a compact Map control and 1 L remaining"> | <img src="screens/card-payments.jpg" width="300" alt="Three card payments ordered by time, with neutral signed amounts and direction labels"> |
+
+In the [sandbox](https://asish312.github.io/YUTORI/orbit/), select **YUTORI** in the second widget. Tap **Done** to move the next habit into place. Use **Map** for the month and **List** to return. When water reaches your target the Quick Log tile reads **Goal met**. A pending save is shown separately.
+
+Choose **Customize → Card payments** to see what happens after a bank import. When the latest entries are all card payments or all transfers, the heading names the group. Each row keeps its timestamp, direction and signed amount. Incoming transfers use a neutral color. The ledger keeps its original ordering and amounts.
+
+In **Growing**, a visit stays with its date, stage and preparation. The latest memory has its own row in Details. In **Brief**, a tap on a reminder selects the relevant tab. **↗** opens that app’s website. [Check the three default websites](Setup.md#website-links) or change one using **Orbit → Website links**.
+
+These screenshots use fictional records in the interactive sandbox. [Read the design notes and sources](Design.md).
+
 ### A walk, a drink and a cup of tea
 
 After a walk, open **YUTORI** in Details and tap **Done** beside the walk. Tap **+500 ml** in Quick Log. If tea is a regular purchase, save it once in **Quick Log favorites**. Next time, tap **Expense**, check the amount and choose **Save**. Tap **FINORA** to read the latest transactions. These controls work on the Home Screen with compatible Scriptable widgets and Quick Capture connected.
@@ -27,12 +41,20 @@ After a walk, open **YUTORI** in Details and tap **Done** beside the walk. Tap *
 
 Try it in the [sandbox](https://asish312.github.io/YUTORI/orbit/). Choose **Customize → Orbit Studio → Background → Transparent**, save the style, then enable **Quick Log favorites** under Customize. The browser simulates the wallpaper and supplies sample favorites. On iPhone you choose your own entries.
 
+### Keep your wallpaper readable
+
+<img src="screens/blur.jpg" width="300" alt="Three sample Orbit widgets on a softly blurred forest wallpaper with high contrast white text">
+
+For a busy photo, try **Customize → Orbit Studio → Background → Blur** in the [sandbox](https://asish312.github.io/YUTORI/orbit/). Compare **Match** to see the same background in focus.
+
+On iPhone, [set up the wallpaper](Setup.md#wallpaper-setup) once. Choose an empty Home Screen screenshot, line up the frames and adjust the shade. Orbit saves both styles locally. Repeat after moving widgets or changing your wallpaper. For a background that follows wallpaper changes automatically, use **Transparent** on supported systems.
+
 ### Where each tap goes
 
 | Widget | On the Home Screen | When another screen opens |
 |---|---|---|
 | **Cinema** · medium | Tap the headline for the story and again to return. Use the footer to switch worlds. The water control adds 500 ml. | **↗** opens the current world’s website. |
-| **Details** · medium | Tap a transaction to inspect it and tap **Back to recent** to refresh. Switch **Map** on or off. Tap a Brief line to jump to its tab. Tap **Done** beside a supported task or habit. | **↗** opens the relevant site. **+ Expense**, **+ Memory** and **AI Log** open input forms. |
+| **Details** · medium | Tap a transaction to inspect it and tap **Back to recent** to refresh. Tap **Map** for history and **List** to return. Tap a Brief line to jump to its tab. Tap **Done** beside a supported task or habit. | **↗** opens the relevant site. **+ Expense**, **+ Memory** and **AI Log** open input forms. |
 | **Actions** · small or medium | Log water directly. For a saved expense or memory, tap its tile and choose **Save** or **Cancel**. | Custom text or voice needs Scriptable. Medium has separate form links. Small has one shared Quick Log link for ordinary taps. |
 | **Lock Screen** | Read one reminder and today’s water or routine progress. | A linked reminder opens the matching website. Water opens YUTORI when linked. Lock Screen taps never save an entry. |
 
@@ -68,7 +90,7 @@ The browser can animate these scenes. Scriptable draws a still image on each wid
 |---|---|---|
 | **YUTORI** — *How I live* | Sanctuary Overlook Bench | Empty weathered cedar bench, single warm iron lantern, mossy trail, flowing waterfall and a rare meteor near new moon (seven-day rhythm in Detail) |
 | **FINORA** — *What I sustain* | Lakeside Terrace Town | Quiet slate-and-timber terraces reflected in calm reservoir; `Tight` / `Over Cap` dim upper windows & bring mist, ripples & rain (labeled `Cap` / `Actual` / `Plan` / `20% kept` chart on Detail tap) |
-| **Growing Together** — *Who I nurture* | Sheltered Forest Grove | Ancient oak & living sapling, grounded stone garden lantern, zero duplicate fireflies & Full Moon shaft (`nextStage` tag on Detail tap) |
+| **Growing Together** — *Who I nurture* | Sheltered Forest Grove | Ancient oak & living sapling, grounded stone garden lantern, zero duplicate fireflies & Full Moon shaft (visit stage appears beside its date) |
 
 By default, the clock sets the landscape for all three views. Dawn begins at 05:30, day at 09:00, dusk at 17:00 and night at 20:30 in device time. The four special photos (goal met, tight, over cap and overdue) use dusk lighting, so they appear only at dusk with privacy off. At other hours, the headline and dock still show status. Background refresh quiet hours are independent.
 
@@ -93,7 +115,7 @@ The **`cinema`** dock switches between YUTORI, FINORA and Growing Together. **`d
 
 Imagine paying for coffee at 10:50. A few minutes later the bank imports a metro ride from 08:15. Tap **FINORA** in Details. The coffee stays above the ride because Orbit sorts by the time of the transaction. The medium widget shows the three latest eligible transactions. **Map** shows the monthly budget comparison.
 
-Tap **↻ RECENT** to read the ledger again. The clock beside it shows when Orbit prepared the snapshot, in device time. Each row shows the ledger date and time when available. If the read fails, **Cached** tells you how old the saved list is. Your original spreadsheet is unchanged by a refresh.
+Tap the **↻** heading to read the ledger again. The clock beside it shows when Orbit prepared the snapshot, in device time. Each row shows the ledger date and time when available. If the read fails, **Cached** tells you how old the saved list is. Your original spreadsheet is unchanged by a refresh.
 
 [Check the update steps and data sources](Setup.md#recent-transactions-and-water)
 

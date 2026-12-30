@@ -16,7 +16,7 @@
  *   Append :private to mask ₹ amounts, child name/age, habits, curves & story details
  *   Lock screen: next (one cue) | water (litres) | oxygen (daily progress). :amounts is ignored.
  *   Cinema options (comma/space separated): pack:cinema|obsidian|aurora|minimal · font:editorial|modern|compact · sheet:yutori|finora|growing · sky:natural|universe|minimal · sim:21:30
- *   Home Screen: background:standard|transparent (wallpaper on iOS/iPadOS 27.2+).
+ *   Home Screen: background:standard|transparent|wallpaper|blur. Set up local crops in Wallpaper setup.
  *   Orbit Studio saves goals, appearance, density, progress, opening scene and privacy on this device.
  *   Choose Map in Details for activity, net spending or memories when the read bridge has history.
  *   refresh             Silent background cache refresh + Outbox flush (iOS Shortcuts)
@@ -35,7 +35,7 @@ const URGENT_REFRESH_MINUTES = 20;
 const QUIET_START_HOUR = 23;
 const QUIET_END_HOUR = 6;
 const SOFT_STALE_MINUTES = 25;
-const NAV_ONLY_ACTIONS = ['detail_map', 'cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
+const NAV_ONLY_ACTIONS = ['detail_map', 'detail_history', 'detail_list', 'cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
 const DETAIL_TABS = ['finora', 'yutori', 'growing', 'brief'];
 const DECK_CARD_COUNT = 4;
 const CINEMA_SHEETS = ['yutori', 'finora', 'growing'];
@@ -449,7 +449,7 @@ async function main() {
 
   const qAction = (args.queryParameters && args.queryParameters.orbitAction) ? String(args.queryParameters.orbitAction).toLowerCase() : '';
   // Older Scriptable hosts only support URLs. Open a read-only medium preview.
-  if (/^(cinema_(prev|next|yutori|finora|growing|detail)|detail_(prev|next|finora|yutori|growing|brief|map))$/.test(qAction)) {
+  if (/^(cinema_(prev|next|yutori|finora|growing|detail)|detail_(prev|next|finora|yutori|growing|brief|map|history|list))$/.test(qAction)) {
     const world = qAction.startsWith('cinema_') ? 'cinema' : 'details';
     const refreshLedger = qAction === 'detail_finora';
     const cached = await loadSnapshotForWidget(refreshLedger, { cacheOnly: !refreshLedger });
@@ -993,6 +993,7 @@ function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
   w.refreshAfterDate = nextRefreshDate(new Date(), { simHour: effectiveHour, urgent: isUrgent, hasOutbox: readOutbox().length > 0 });
 
   if (isLockFamily(family)) return buildLockAccessory(w, family, world, state, effectiveHour, isPrivate);
+  if (usesStudio) opts.paper = wallpaperImage(world,family,opts.background);
   if (usesStudio && opts.background === 'transparent') {
     // Scriptable keeps the configured artwork as the system fallback on older OS versions.
     try { w.backgroundStyle = 'transparent'; } catch (_) {}
@@ -1022,10 +1023,10 @@ function buildWidget(world, family, state, forcePrivate, showAmounts, opts) {
       yutori: Object.assign({}, snap.yutori, { remainingActivities: [], remainingItems: [], dueTaskTitles: [], dueTasks: [], intention: '' })
     });
   }
-  const targetUrl = world === 'finora' ? getKey(KEYS.finoraUrl)
-    : world === 'family' ? getKey(KEYS.familyUrl)
-      : world === 'yutori' ? getKey(KEYS.yutoriUrl)
-        : (getKey(KEYS.yutoriUrl) || getKey(KEYS.finoraUrl) || getKey(KEYS.familyUrl));
+  const targetUrl = world === 'finora' ? website('finora')
+    : world === 'family' ? website('family')
+      : world === 'yutori' ? website('yutori')
+        : (website('yutori') || website('finora') || website('family'));
   if (world !== 'deck' && world !== 'cinema' && world !== 'finora-txns' && world !== 'details' && world !== 'actions' && validAppUrl(targetUrl)) w.url = targetUrl;
 
   if (world === 'cinema') {
@@ -1457,7 +1458,7 @@ function paintWatershed(p, env, scene, seconds) {
 }
 // Shared by the installed widgets and the offline phone preview.
 function orbitSuggestion(phase, due, remaining, complete) {
-  if (due) return { title: due, why: 'Due today. Scheduled tasks come first.' };
+  if (due) return { title: due, why: 'Open task in YUTORI' };
   if (complete) return { title: 'Day complete', why: 'All daily goals met. Take a moment to rest.' };
   const prompts = {
     dawn: ['Plan your morning', 'Start with one priority.'],
@@ -1479,6 +1480,30 @@ function orbitPaymentLabel(f) {
   return Number.isInteger(n) && n > 0 && n <= 7 ? 'Bill in ' + n + 'd' : '';
 }
 
+const ORBIT_SITES = {
+  yutori: 'https://yutori.hello-ishavipanda.workers.dev/',
+  finora: 'https://finora-living-world.hello-ishavipanda.workers.dev/',
+  family: 'https://growingtogether.hello-ishavipanda.workers.dev/',
+};
+function orbitMovement(t) {
+  if (t.type === 'card_payment' || t.category === 'Card payment') return 'Card payment';
+  if (t.type === 'transfer' || t.category === 'Transfer') return 'Transfer';
+  return '';
+}
+function orbitLedgerGroup(rows) {
+  if (rows.length < 2) return '';
+  const kind = orbitMovement(rows[0]);
+  return kind && rows.every(row => orbitMovement(row) === kind)
+    ? (kind === 'Transfer' ? 'TRANSFERS' : 'CARD PAYMENTS') : '';
+}
+function orbitWaterHint(litres,goal,pending) {
+  if (pending) return 'Sync pending';
+  if (!Number.isFinite(litres) || litres < 0) return 'Tap to log';
+  if (!(goal > 0)) return Math.round(litres*100)/100 + ' L today';
+  const ml = Math.round((goal-litres)*1000);
+  if (ml <= 0) return 'Goal met';
+  return (ml < 1000 ? ml + ' ml' : ml / 1000 + ' L') + ' left';
+}
 function orbitTxnStatus(t) {
   if (t.needsReview) return 'Check';
   if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
@@ -1531,7 +1556,7 @@ const ORBIT_STUDIO = {
   progress: ['bars', 'rings', 'dots', 'none'],
   landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
   focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private'],
-  background:['standard','transparent']
+  background:['standard','transparent','wallpaper','blur']
 };
 function orbitLight(hr, landscape) {
   const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };
@@ -1625,6 +1650,17 @@ function recordDetailDoneId(doneKey) {
   }
 }
 
+// Preserve the bridge's scheduled order in both views. Older snapshots have titles only.
+function routineQueue(y,hr,doneIds) {
+  const openDue = (Array.isArray(y.dueTasks) && y.dueTasks.length)
+    ? y.dueTasks.filter(function (t) { return t && t.id && !doneIds.includes('T:' + t.id); }).map(function (t) { return t.title; })
+    : prioritizeByTime(y.dueTaskTitles, hr);
+  const openRem = (Array.isArray(y.remainingItems) && y.remainingItems.length)
+    ? y.remainingItems.filter(function (a) { return a && a.id && !doneIds.includes('A:' + a.id); }).map(function (a) { return a.name; })
+    : prioritizeByTime(y.remainingActivities, hr);
+  return {openDue,openRem};
+}
+
 function pickTopCompletableYutori(snap) {
   const y = (snap && snap.yutori) || {};
   if (!y.ok) return null;
@@ -1679,7 +1715,9 @@ function applyDetailAction(actionId, mapOn) {
     dirty = true;
   }
   const cur = DETAIL_TABS.indexOf(st.tab);
-  if (actionId === 'detail_map') {
+  // An explicit destination makes a delayed second tap harmless.
+  if (actionId === 'detail_history' || actionId === 'detail_list') mapOn = actionId === 'detail_history';
+  if (actionId === 'detail_map' || actionId === 'detail_history' || actionId === 'detail_list') {
     st.map = typeof mapOn === 'boolean' ? mapOn : !st.map;
     writeDetailState(st);
     return st;
@@ -1722,8 +1760,8 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
   const canWater = isCaptureConfigured() && !isPrivate && y.ok;
   const hr = typeof effectiveHour === 'number' ? effectiveHour : getEffectiveHour();
 
-  w.setPadding(11, 13, 8, 13);
-  w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, hr);
+  w.setPadding(10, 14, 10, 14);
+  w.backgroundImage = opts.paper || renderCompanionCanvas(isSmall ? 168 : 370, 168, hr);
 
   const statusText = widgetStatus(state, isPrivate);
   const maskNotice = source => {
@@ -1742,9 +1780,9 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     const pill = hdr.addStack();
     pill.centerAlignContent();
     pill.spacing = 3;
-    pill.setPadding(2.5, 7, 2.5, 7);
+    pill.setPadding(4, 6, 4, 6);
     pill.cornerRadius = 8;
-    pill.backgroundColor = hex('#FFFFFF', 0.06);
+    pill.backgroundColor = opts.background === 'transparent' ? hex('#0A1220',0.43) : hex('#FFFFFF',0.06);
     pill.borderColor = hex(color, 0.28);
     pill.borderWidth = 0.8;
     if (actionId && typeof pill.setAction === 'function') pill.setAction(label, { id: actionId });
@@ -1767,16 +1805,16 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     addCinemaSymbol(link, 'arrow.up.right', 8, color);
   };
 
+  const txns = !hideF && f.ok && Array.isArray(f.recentTxns) ? f.recentTxns.slice(0,isSmall ? 2 : 3) : [];
+  const group = orbitLedgerGroup(txns);
   const history = isSmall || tab === 'brief' ? null : orbitHistory(tab,snap,isPrivate);
   function mapControl(hdr, color) {
     if (!history) return;
-    if (typeof hdr.addToggle === 'function') {
-      hdr.addToggle('Map', !!st.map, {id:'detail_map'});
-      hdr.addSpacer(4);
-      return;
-    }
+    // A native toggle uses the system's full control height in a medium widget.
+    const id = st.map ? 'detail_list' : 'detail_history';
     addTabPill(hdr, st.map ? 'List' : 'Map', st.map ? 'list.bullet' : 'square.grid.3x3.fill',
-      color, orbitNavigationUrl('detail_map', isPrivate, opts && opts.discreet), 'detail_map');
+      color, orbitNavigationUrl(id, isPrivate, opts && opts.discreet), id);
+    hdr.addSpacer(5);
   }
   // Only the body is interactive. Website arrows and form links stay outside it.
   function panel(label, id) {
@@ -1799,7 +1837,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     if (statusText) addLabel(hdr,statusText,PALETTE.amber,8,true);
     mapControl(hdr,color);
     w.addSpacer(3);
-    renderOrbitMap(panel('Show list','detail_map'),history,tab === 'finora' ? orbitPace(f,isPrivate) : null,color);
+    renderOrbitMap(panel('Show list','detail_list'),history,tab === 'finora' ? orbitPace(f,isPrivate) : null,color);
   } else if (tab === 'finora') {
     const hdr = w.addStack();
     hdr.centerAlignContent();
@@ -1809,12 +1847,12 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     if (typeof recent.setAction === 'function') recent.setAction('Refresh recent transactions', { id:'detail_finora' });
     else recent.url = orbitNavigationUrl('detail_finora',isPrivate,opts && opts.discreet);
     addCinemaSymbol(recent, 'arrow.clockwise', 10, PALETTE.mint);
-    addLabel(recent, 'RECENT', PALETTE.mint, 9, true);
+    addLabel(recent, group || 'RECENT', PALETTE.mint, group ? 8.4 : 9, true);
     if (!hideF && !isSmall && f.ok && !statusText && snap.generatedAt) {
       const updated = new Date(snap.generatedAt);
       if (Number.isFinite(updated.getTime())) {
         const clock = ('0'+updated.getHours()).slice(-2) + ':' + ('0'+updated.getMinutes()).slice(-2);
-        addLabel(recent, clock, PALETTE.textMuted, 8, false);
+        addLabel(recent, clock, PALETTE.textSecondary, 8.5, false);
       }
     }
     if (!isSmall && state.freshness === 'stale' && !hideF) {
@@ -1823,7 +1861,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     } else if (!isSmall && statusText && statusText !== 'Sample') {
       hdr.addSpacer(5);
       addLabel(hdr, statusText, PALETTE.amber, 8, true);
-    } else if (f.ok && !hideF && !isSmall && (orbitPaymentLabel(f) || f.pendingReviewCount > 0)) {
+    } else if (!group && f.ok && !hideF && !isSmall && (orbitPaymentLabel(f) || f.pendingReviewCount > 0)) {
       hdr.addSpacer(6);
       const rev = hdr.addStack();
       rev.setPadding(1.5, 5, 1.5, 5);
@@ -1834,14 +1872,13 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.addSpacer();
     mapControl(hdr,PALETTE.mint);
     addTabPill(hdr, 'Expense', 'plus', PALETTE.mint, orbitQuickActionUrl('cash'), null);
-    addOpenLink(hdr, getKey(KEYS.finoraUrl), PALETTE.mint);
+    addOpenLink(hdr, website('finora'), PALETTE.mint);
     w.addSpacer(6);
     if (!f.ok) {
       addLabel(w, 'FINORA unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
     } else if (hideF) {
       maskNotice('FINORA or Bridge');
     } else {
-      const txns = Array.isArray(f.recentTxns) ? f.recentTxns.slice(0, isSmall ? 2 : 3) : [];
       if (!txns.length) {
         addLabel(w, 'No recent transactions yet.', PALETTE.textSecondary, 11, false);
       } else {
@@ -1855,7 +1892,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
             PALETTE.textSecondary, 10, false);
           view.addSpacer(5);
           const amount = Number(transaction.amount);
-          const status = orbitTxnStatus(transaction) || transaction.type || 'Transaction';
+          const status = orbitTxnStatus(transaction) || (orbitMovement(transaction) ? 'Money movement' : transaction.type) || 'Transaction';
           addLabel(view, (amount < 0 ? '−' : '+') + '₹' + Math.abs(amount).toLocaleString('en-IN') + ' · ' + status, PALETTE.mint, 12, true);
           view.addSpacer(4);
           addLabel(view, '‹ Back to recent', PALETTE.textMuted, 9, false);
@@ -1883,8 +1920,10 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
             badge.setPadding(1, 3.5, 1, 3.5); badge.cornerRadius = 4; badge.backgroundColor = hex('#FFFFFF', 0.08);
             addLabel(badge, orbitTxnStatus(t), PALETTE.textSecondary, 8, true);
           }
-          const sub = [t.dateShort, isSmall ? '' : t.timeShort, t.category].filter(Boolean).join(' · ');
-          if (sub) addLabel(left, sub, PALETTE.textMuted, 8.2, false);
+          const movement = orbitMovement(t);
+          const category = group ? (t.amount > 0 ? 'In' : 'Out') : movement || t.category;
+          const sub = [t.dateShort, isSmall ? '' : t.timeShort, category].filter(Boolean).join(' · ');
+          if (sub) addLabel(left, sub, PALETTE.textSecondary, 8.5, false);
           row.addSpacer();
           const amtNum = Number(t.amount) || 0;
           const isPos = amtNum > 0;
@@ -1892,7 +1931,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
           const amtEl = row.addText((isPos ? '+' : amtNum < 0 ? '−' : '') + '₹' + amount);
           amtEl.minimumScaleFactor = 0.76;
           amtEl.font = Font.semiboldSystemFont(11.5);
-          amtEl.textColor = hex(isPos ? PALETTE.mint : PALETTE.textPrimary, 0.96);
+          amtEl.textColor = hex(movement ? '#CCDBF2' : isPos ? PALETTE.mint : PALETTE.textPrimary, 0.98);
           amtEl.lineLimit = 1;
           if (i < txns.length - 1) {
             w.addSpacer(1.5);
@@ -1909,67 +1948,55 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.centerAlignContent();
     addCinemaSymbol(hdr, 'figure.walk', 10, '#FFDA92');
     hdr.addSpacer(5);
-    addLabel(hdr, 'YUTORI · DETAIL', '#FFDA92', 9, true);
+    addLabel(hdr, 'YUTORI', '#FFDA92', 9, true);
     hdr.addSpacer();
     if (statusText && !isSmall) addLabel(hdr, statusText, PALETTE.amber, 8, true);
     mapControl(hdr,'#FFDA92');
-    if (canWater) addTabPill(hdr, '0.5 L', 'drop.fill', '#96E7FF', orbitQuickActionUrl('water'), 'water_plus');
+    if (canWater) addTabPill(hdr, '+500 ml', 'drop.fill', '#96E7FF', orbitQuickActionUrl('water'), 'water_plus');
     else addTabPill(hdr, 'Log', 'plus', '#FFDA92', orbitQuickActionUrl('water'), null);
-    addOpenLink(hdr, getKey(KEYS.yutoriUrl), '#FFDA92');
+    addOpenLink(hdr, website('yutori'), '#FFDA92');
     w.addSpacer(6);
     if (!y.ok) {
       addLabel(w, 'YUTORI unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
     } else if (isPrivate) {
       maskNotice('YUTORI');
     } else {
-      const content = history ? panel('Activity map','detail_map') : panel('Next tab','detail_next');
-      const wBonus = getOptimisticWaterBonus();
-      const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
+      const content = history ? panel('Activity map','detail_history') : panel('Next tab','detail_next');
       const doneIds = Array.isArray(st.doneIds) ? st.doneIds : [];
       const topTarget = pickTopCompletableYutori(snap);
       const metrics = [
-        (y.completedToday || 0) + '/' + Math.max(1, y.dailyGoal || 5) + ' done',
-        typeof y.streakDays === 'number' ? (y.streakDays + 'd streak') : '',
-        typeof y.stepsToday === 'number' ? (y.stepsToday.toLocaleString('en-IN') + (opts && opts.stepsGoal ? '/' + opts.stepsGoal.toLocaleString('en-IN') : '') + ' steps') : '',
-        (typeof y.waterToday === 'number' || wBonus > 0) ? ((Math.round(waterVal * 100) / 100) + (opts && opts.waterGoal ? '/' + opts.waterGoal : '') + ' L') : '',
-        typeof y.sleepToday === 'number' ? (y.sleepToday + 'h sleep') : ''
-      ].filter(Boolean).join(' · ');
-      const mLine = content.addText(metrics || 'Steady rhythm');
-      mLine.font = Font.semiboldSystemFont(10.5);
-      mLine.textColor = hex(PALETTE.textPrimary, 0.94);
-      mLine.lineLimit = 1;
-      mLine.minimumScaleFactor = 0.8;
-      content.addSpacer(5);
-      const openDue = (Array.isArray(y.dueTasks) && y.dueTasks.length)
-        ? y.dueTasks.filter(function (t) { return t && t.id && !doneIds.includes('T:' + t.id); }).map(function (t) { return t.title; })
-        : prioritizeByTime(y.dueTaskTitles, hr);
-      const openRem = (Array.isArray(y.remainingItems) && y.remainingItems.length)
-        ? y.remainingItems.filter(function (a) { return a && a.id && !doneIds.includes('A:' + a.id); }).map(function (a) { return a.name; })
-        : prioritizeByTime(y.remainingActivities, hr);
+        Number.isFinite(y.completedToday) && y.dailyGoal > 0 ? y.completedToday + '/' + y.dailyGoal + ' habits' : '',
+        Number.isFinite(y.streakDays) ? y.streakDays + 'd streak' : '',
+        Number.isFinite(y.stepsToday) ? y.stepsToday.toLocaleString('en-IN') + (opts.stepsGoal ? '/' + opts.stepsGoal.toLocaleString('en-IN') : '') + ' steps' : ''
+      ].filter(Boolean);
+      if (metrics.length) {
+        const mLine = content.addText(metrics.join('   ·   '));
+        mLine.font = Font.semiboldSystemFont(10.5);
+        mLine.textColor = hex(PALETTE.textSecondary,1);
+        mLine.lineLimit = 1;
+        mLine.minimumScaleFactor = 0.81;
+        content.addSpacer(7);
+      }
+      const {openDue,openRem} = routineQueue(y,hr,doneIds);
       const nextItems = openDue.concat(openRem).slice(0, 2);
       if (nextItems.length) {
         nextItems.forEach(function (item, idx) {
           const r = content.addStack(); r.centerAlignContent(); r.spacing = 5;
-          addCinemaSymbol(r, idx === 0 ? 'circle.dotted' : 'chevron.right', 9, '#FFDA92');
+          const task = idx < openDue.length;
+          addLabel(r, task ? 'TASK' : 'HABIT', task ? '#FFDA92' : PALETTE.mint, 8, true);
           const txt = r.addText(smartHeadline(item));
-          txt.font = Font.mediumSystemFont(10.8);
+          txt.font = idx ? Font.mediumSystemFont(10.5) : Font.semiboldSystemFont(11.5);
           txt.textColor = hex(PALETTE.textPrimary, 0.92);
-          txt.lineLimit = 1;
+          txt.lineLimit = idx ? 1 : 2;
+          txt.minimumScaleFactor = 0.86;
           r.addSpacer();
           if (idx === 0 && topTarget && topTarget.title === item && !snap.demo && isCaptureConfigured() && typeof r.setAction === 'function') {
             addTabPill(r, 'Done', 'checkmark', PALETTE.mint, null, doneButtonId(st,topTarget));
           }
-          if (idx === 0) content.addSpacer(3);
+          if (idx === 0) content.addSpacer(5);
         });
       } else {
         addLabel(content, 'All planned items clear for today.', PALETTE.mint, 10.5, false);
-      }
-      if (b.rhythmStory) {
-        content.addSpacer(4);
-        const stEl = content.addText(b.rhythmStory);
-        stEl.font = serifFont(9.8, true);
-        stEl.textColor = hex(PALETTE.textSecondary, 0.9);
-        stEl.lineLimit = 1;
       }
     }
   } else if (tab === 'growing') {
@@ -1977,19 +2004,20 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.centerAlignContent();
     addCinemaSymbol(hdr, 'heart.fill', 10, '#E5C7FF');
     hdr.addSpacer(5);
-    addLabel(hdr, 'GROWING · DETAIL', '#E5C7FF', 9, true);
+    addLabel(hdr, 'GROWING', '#E5C7FF', 9, true);
     hdr.addSpacer();
+    if (statusText && !isSmall) addLabel(hdr,statusText,PALETTE.amber,8,true);
     mapControl(hdr,'#E5C7FF');
     addTabPill(hdr, 'Memory', 'plus', '#E5C7FF', orbitQuickActionUrl('memory'), null);
-    addOpenLink(hdr, getKey(KEYS.familyUrl), '#E5C7FF');
+    addOpenLink(hdr, website('family'), '#E5C7FF');
     w.addSpacer(6);
     if (!g.ok) {
       addLabel(w, 'Growing Together unavailable — tap Orbit to refresh.', PALETTE.textMuted, 11, false);
     } else if (hideG) {
       maskNotice('Growing Together or Bridge');
     } else {
-      const content = history ? panel('Memories map','detail_map') : panel('Next tab','detail_next');
-      const careTitle = g.nextTitle || 'All care caught up';
+      const content = history ? panel('Memories map','detail_history') : panel('Next tab','detail_next');
+      const careTitle = careHeadline(g.nextTitle || 'No scheduled visit');
       const titleEl = content.addText(careTitle);
       titleEl.font = Font.semiboldSystemFont(12);
       titleEl.textColor = hex(g.overdueCount > 0 ? '#FF9A94' : PALETTE.textPrimary, 0.98);
@@ -2002,9 +2030,13 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       if (careSub) { content.addSpacer(2); addLabel(content, careSub, PALETTE.textMuted, 9, false); }
       if (g.prepAction) { content.addSpacer(3); addLabel(content, g.prepAction, PALETTE.textSecondary, 9.5, false); }
       if (g.latestMemoryTitle) {
-        content.addSpacer(4);
-        const memEl = content.addText('“' + g.latestMemoryTitle + '”' + (typeof g.daysSinceMemory === 'number' ? (' · ' + g.daysSinceMemory + 'd ago') : ''));
-        memEl.font = serifFont(10, true);
+        content.addSpacer(6);
+        const divider = content.addStack();
+        divider.size = new Size(0,1);
+        divider.backgroundColor = hex('#FFFFFF',0.16);
+        content.addSpacer(5);
+        const memEl = content.addText('Memory  ·  “' + g.latestMemoryTitle + '”' + (typeof g.daysSinceMemory === 'number' ? (' · ' + g.daysSinceMemory + 'd ago') : ''));
+        memEl.font = Font.mediumSystemFont(10);
         memEl.textColor = hex('#E5C7FF', 0.92);
         memEl.lineLimit = 1;
       }
@@ -2016,20 +2048,29 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     hdr.addSpacer(5);
     addLabel(hdr, isGemini ? 'AI SUMMARY' : 'DAILY SUMMARY', '#FFDA92', 9, true);
     hdr.addSpacer();
+    if (statusText && !isSmall) addLabel(hdr,statusText,PALETTE.amber,8,true);
     addTabPill(hdr, 'AI Log', 'sparkles', '#FFDA92', orbitQuickActionUrl('capture'), null);
     w.addSpacer(5);
     if (isPrivate) {
       maskNotice('Orbit');
     } else {
-      const hTxt = panel('Next tab','detail_next').addText(b.headline || 'Calm snapshot ready');
+      const hTxt = panel('Next tab','detail_next').addText(b.headline || 'Today at a glance');
       hTxt.font = Font.semiboldSystemFont(11.5);
       hTxt.textColor = hex(PALETTE.textPrimary, 0.98);
       hTxt.lineLimit = 1;
       w.addSpacer(3);
+      const due = routineQueue(y,hr,st.doneIds || []).openDue;
+      const bill = orbitPaymentLabel(f);
+      const visit = g.nextDayShort || g.nextDateShort;
+      const spending = bill || (f.pendingReviewCount > 0 ? 'Review ' + f.pendingReviewCount +
+        (f.pendingReviewCount === 1 ? ' transaction' : ' transactions') : b.moneyStory);
+      const routine = due.length ? 'Task · ' + due[0] : b.rhythmStory;
+      const care = g.overdueCount > 0 ? 'Overdue · Review care schedule' : visit && g.nextTitle
+        ? visit + ' · ' + careHeadline(g.nextTitle) : b.gentlePrompt;
       const lines = [
-        b.moneyStory && !hideF ? ['wallet.pass', PALETTE.mint, b.moneyStory, 'detail_finora'] : null,
-        b.rhythmStory ? ['figure.walk', '#FFDA92', b.rhythmStory, 'detail_yutori'] : null,
-        b.gentlePrompt && !hideG ? ['heart.fill', '#E5C7FF', b.gentlePrompt, 'detail_growing'] : null
+        f.ok && spending && !hideF ? ['wallet.pass', PALETTE.mint, spending, 'detail_finora'] : null,
+        y.ok && routine ? ['figure.walk', '#FFDA92', routine, 'detail_yutori'] : null,
+        g.ok && care && !hideG ? ['heart.fill', '#E5C7FF', care, 'detail_growing'] : null
       ].filter(Boolean);
       lines.forEach(function (pair, idx) {
         const r = w.addStack(); r.centerAlignContent(); r.spacing = 5;
@@ -2062,7 +2103,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       ['finora', 'FINORA', PALETTE.mint],
       ['yutori', 'YUTORI', '#FFDA92'],
       ['growing', 'GROWING', '#E5C7FF'],
-      ['brief', isGemini ? 'AI' : 'BRIEF', '#FFDA92']
+      ['brief', 'BRIEF', '#FFDA92']
     ].forEach(function (item) {
       const active = tab === item[0];
       const cell = dock.addStack();
@@ -2071,7 +2112,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
       cell.setPadding(2, 6, 2, 6);
       if (typeof cell.setAction === 'function') cell.setAction(item[1], { id: 'detail_' + item[0] });
       else cell.url = orbitNavigationUrl('detail_' + item[0], isPrivate, opts && opts.discreet);
-      addLabel(cell, item[1], active ? item[2] : '#8FA0B4', 7.8, true);
+      addLabel(cell, item[1], active ? item[2] : '#C6D1E2', 8.3, true);
       cell.addSpacer(1.5);
       const bar = cell.addStack();
       bar.size = new Size(18, 1.8);
@@ -2179,11 +2220,11 @@ function buildQuickActionsWidget(w, snap, family, isPrivate, state, opts) {
   const hideF = isPrivate || Boolean(f.hidden);
   const hideG = isPrivate || Boolean(g.hidden);
   const wBonus = getOptimisticWaterBonus();
-  const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
-  const subWater = (!isPrivate && y.ok && (typeof y.waterToday === 'number' || wBonus > 0))
-    ? Math.round(waterVal * 100) / 100 + (opts && opts.waterGoal ? '/' + opts.waterGoal + ' L' : ' L today') : 'Tap to log';
+  const subWater = !isPrivate && y.ok
+    ? orbitWaterHint(y.waterToday,opts.waterGoal || 2.5,wBonus) : 'Tap to log';
   const subExp = (!hideF && f.ok && f.pendingReviewCount > 0) ? (f.pendingReviewCount + ' to review') : 'Quick cash';
-  const subMem = (!hideG && g.ok && typeof g.daysSinceMemory === 'number' && g.daysSinceMemory >= 0) ? (g.daysSinceMemory + 'd ago') : 'Log moment';
+  const subMem = !hideG && g.ok && g.daysSinceMemory === 0 ? 'Today' :
+    !hideG && g.ok && g.daysSinceMemory > 0 ? g.daysSinceMemory + 'd ago' : 'Log moment';
   const subAi = 'Text / Voice';
   const status = widgetStatus(state, isPrivate);
 
@@ -2197,7 +2238,7 @@ function buildQuickActionsWidget(w, snap, family, isPrivate, state, opts) {
   const tileW = isSmall ? 61 : 148;
   const tileH = isSmall ? (status ? 52 : 60) : 50;
   w.setPadding(padY, padX, padY, padX);
-  w.backgroundImage = renderCompanionCanvas(isSmall ? 168 : 370, 168, getEffectiveHour());
+  w.backgroundImage = opts.paper || renderCompanionCanvas(isSmall ? 168 : 370, 168, getEffectiveHour());
 
   for (const key of ['cash','memory']) {
     if (favorites[key] && opts && opts.actionId === 'preset_'+key) return showFavorite(w,key,favorites[key]);
@@ -2213,13 +2254,14 @@ function buildQuickActionsWidget(w, snap, family, isPrivate, state, opts) {
     w.addSpacer();
   }
 
+  const clear = opts.background === 'transparent' || !!opts.paper;
   const mkTile = function (row, label, sub, icon, color, opts) {
     const tile = row.addStack();
     tile.layoutVertically();
     tile.centerAlignContent();
     tile.setPadding(4, 4, 4, 4);
     tile.cornerRadius = 12;
-    tile.backgroundColor = hex('#FFFFFF', 0.05);
+    tile.backgroundColor = clear ? hex('#0A1220',0.48) : hex('#FFFFFF', 0.05);
     tile.borderColor = hex('#FFFFFF', 0.11);
     tile.borderWidth = 0.8;
     tile.size = new Size(tileW, tileH);
@@ -2239,7 +2281,7 @@ function buildQuickActionsWidget(w, snap, family, isPrivate, state, opts) {
     if (sub) {
       const s = tile.addText(sub);
       s.font = Font.mediumSystemFont(isSmall ? 8.1 : 9);
-      s.textColor = hex(PALETTE.textMuted, 0.92);
+      s.textColor = hex('#D2DDEC', 0.98);
       s.lineLimit = 1;
       s.minimumScaleFactor = 0.8;
       s.centerAlignText();
@@ -2379,6 +2421,10 @@ function cinemaHeadlineFont(preset, size, italic) {
 }
 
 // Pure presentation model — zero duplicate facts between scene and persistent footer!
+function careHeadline(raw) {
+  return String(raw).replace(/\s+\+(\d+)$/,(_,count) => ' (' + (Number(count)+1) + ' due)');
+}
+
 function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
   const f = (snap && snap.finora) || {};
   const g = (snap && snap.family) || {};
@@ -2393,7 +2439,7 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
   const wBonus = getOptimisticWaterBonus();
   const waterVal = (typeof y.waterToday === 'number' ? y.waterToday : 0) + wBonus;
 
-  // Footer owns these three single-source-of-truth values (NEVER repeat inside the scene!)
+  // Each active scene can replace its footer value to avoid repeating the headline.
   const mf = mindfulFinance(f);
   const gOverdue = Boolean(!hideG && g.ok && g.overdueCount > 0);
   const gDueTxt = !g.ok ? '—' : gOverdue ? 'Overdue' : (typeof g.daysUntil === 'number' ? (g.daysUntil === 0 ? 'Care today' : ('Care in ' + g.daysUntil + 'd')) : 'Care');
@@ -2413,22 +2459,28 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
   const aiSource = !isPrivate && b.source === 'gemini' ? 'gemini' : '';
 
   if (sheet === 'yutori') {
-    const due = prioritizeByTime(y.dueTaskTitles, effectiveHour);
-    const rem = prioritizeByTime(y.remainingActivities, effectiveHour);
+    const {openDue:due,openRem:rem} = routineQueue(y,effectiveHour,readDetailState().doneIds);
     const goalMet = !isPrivate && y.ok && (y.dailyGoal || 0) > 0 && (y.completedToday || 0) >= (y.dailyGoal || 0) && !due.length;
     const suggestion = orbitSuggestion(phase, due[0], rem[0], goalMet);
     const rawHead = !y.ok ? 'Check routine' : isPrivate ? 'Daily routine' : suggestion.title;
     const headline = isPrivate ? rawHead : smartHeadline(rawHead);
     const metrics = [];
     if (y.ok && !isPrivate && typeof y.stepsToday === 'number') metrics.push({ icon: 'shoeprints.fill', text: y.stepsToday.toLocaleString('en-IN') + (opts && opts.stepsGoal ? '/' + opts.stepsGoal.toLocaleString('en-IN') : '') });
-    if (y.ok && !isPrivate && (typeof y.waterToday === 'number' || wBonus > 0)) metrics.push({ icon: 'drop.fill', text: (Math.round(waterVal * 100) / 100) + (opts && opts.waterGoal ? '/' + opts.waterGoal : '') + ' L', waterPlus: canWater });
+    if (y.ok && !isPrivate && (Number.isFinite(y.waterToday) || wBonus > 0)) {
+      const value = Math.round(waterVal * 100) / 100;
+      const goal = opts && opts.waterGoal;
+      const text = wBonus > 0 ? 'Queued' : value + (goal && value < goal ? '/' + goal : '') + ' L' + (goal && value >= goal ? ' ✓' : '');
+      metrics.push({icon:'drop.fill',text,waterPlus:canWater});
+    }
     if (!isPrivate && y.ok && Number.isFinite(y.completedToday) && y.dailyGoal > 0) {
       metrics.push({ icon: 'checkmark.circle', text: y.completedToday + '/' + y.dailyGoal, ratio:y.completedToday / y.dailyGoal });
     }
     const story = !isPrivate && b.rhythmStory ? String(b.rhythmStory).trim() : '';
+    const following = due[1] || rem[0];
     const detailLine = isPrivate
       ? 'Personal routine details masked.'
-      : !y.ok ? 'Routine data unavailable.' : [suggestion.why, story || cue, typeof y.sleepToday === 'number' ? ('Sleep ' + y.sleepToday + 'h') : ''].filter(Boolean).join(' · ');
+      : !y.ok ? 'Routine data unavailable.' : due.length ? [suggestion.why, following && 'Next · ' + following].filter(Boolean).join('    ')
+      : [suggestion.why, story || cue, typeof y.sleepToday === 'number' ? ('Sleep ' + y.sleepToday + 'h') : ''].filter(Boolean).join(' · ');
     return { sheet: 'yutori', title: 'YUTORI', eyebrowRight: phase.toUpperCase(), accent: pack.yutori.accent, headline: headline, italic: false, metrics: metrics, detailLine: detailLine, cue: cue, aiSource: aiSource, rhythm7d: (!isPrivate && Array.isArray(y.rhythm7d)) ? y.rhythm7d : [], goalMet: goalMet, sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack };
   }
 
@@ -2483,32 +2535,24 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
   const hasDueTasks = y.ok && (y.dueTodayTasks > 0 || (Array.isArray(y.dueTaskTitles) && y.dueTaskTitles.length > 0));
   const memoryMode = g.ok && !hideG && !gOverdue && !(typeof g.daysUntil === 'number' && g.daysUntil <= 7) && Boolean(g.latestMemoryTitle) && (y.ok && !hasDueTasks && y.completedToday >= Math.max(1, y.dailyGoal || 5));
   const rawTitle = hideG ? 'Care schedule' : (!g.ok ? 'Check care log' : memoryMode ? ('“' + g.latestMemoryTitle + '”') : (g.nextTitle || 'All caught up'));
-  const plusMatch = !memoryMode && !hideG ? /^(.*?)\s+\+(\d+)$/.exec(rawTitle) : null;
-  const headline = plusMatch ? (plusMatch[1] + ' (' + (1 + parseInt(plusMatch[2], 10)) + ' due)') : rawTitle;
+  const headline = memoryMode ? rawTitle : careHeadline(rawTitle);
   const eyebrowRight = hideG ? 'PRIVATE' : gOverdue ? 'OVERDUE' : (typeof g.daysUntil === 'number' ? (g.daysUntil === 0 ? 'DUE TODAY' : g.daysUntil <= 14 ? ('DUE IN ' + g.daysUntil + 'D') : ('IN ' + g.daysUntil + 'D')) : (memoryMode ? 'MEMORY' : 'CALM'));
 
   const metrics = [];
   if (g.ok && !hideG && g.childName) metrics.push({ icon: 'figure.and.child.holdinghands', text: g.childName + (g.ageShort ? (' · ' + g.ageShort) : '') });
   if (g.ok && !hideG && (g.nextDayShort || g.nextDateShort) && !memoryMode) metrics.push({ icon: 'calendar', text: g.nextDayShort || g.nextDateShort });
   else if (g.ok && memoryMode && typeof g.memoryCount === 'number') metrics.push({ icon: 'book.closed.fill', text: String(g.memoryCount) + ' saved' });
-  const memAgeNote = (typeof g.daysSinceMemory === 'number' && g.daysSinceMemory >= 0) ? ('Last memory · ' + g.daysSinceMemory + 'd ago') : '';
-  const story = !hideG && b.gentlePrompt ? String(b.gentlePrompt).trim() : '';
-  // A deterministic brief already quotes the latest memory. Keep its advice once,
-  // even when Cinema uses that same memory as the headline.
-  const title = g.latestMemoryTitle || '';
-  const quote = title ? '“' + title + '”' : '';
-  const prefix = 'Recent memory: ' + quote + '.';
-  const prompt = story || cue;
-  const advice = prompt.startsWith(prefix) ? prompt.slice(prefix.length).trim() : prompt;
-  const repeated = title && advice.toLowerCase().includes(title.toLowerCase());
-  const detailLine = hideG
-    ? 'Personal care details masked.'
-    : ([g.prepAction, memAgeNote, !memoryMode && !repeated ? quote : '',
-        memoryMode && repeated ? '' : advice].filter(Boolean).join(' · ') || 'Scheduled care timeline');
+  // One story at a time. Personal memories have their own row in Details.
+  const date = g.nextDayShort || g.nextDateShort;
+  const detailLine = hideG ? 'Personal care details masked.'
+    : !g.ok ? 'Care data unavailable.'
+    : memoryMode ? [Number.isFinite(g.daysSinceMemory) ? (g.daysSinceMemory === 0 ? 'Saved today' : 'Saved ' + g.daysSinceMemory + 'd ago') : '',
+        Number.isFinite(g.memoryCount) ? g.memoryCount + ' memories' : ''].filter(Boolean).join(' · ') || 'Family memory'
+    : [date, g.nextStage ? 'Stage ' + g.nextStage : '', g.prepAction || (g.prepStatus === 'booked' ? 'Visit booked' : date ? 'Check the visit plan' : 'Review the care schedule')].filter(Boolean).join(' · ');
   return {
     sheet: 'growing', title: 'GROWING', eyebrowRight: eyebrowRight, accent: gOverdue ? pack.warn : pack.growing.accent,
     headline: headline, supBadge: '', italic: memoryMode, metrics: metrics,
-    detailLine: detailLine, cue: cue, aiSource: aiSource, overdue: gOverdue, doneVaccines: g.doneVaccines || 0, totalVaccines: Math.max(1, g.totalVaccines || 1),
+    detailLine: detailLine, cue: '', aiSource: '', overdue: gOverdue, doneVaccines: g.doneVaccines || 0, totalVaccines: Math.max(1, g.totalVaccines || 1),
     sceneMood: sceneMood, isNight: isNight, footer: footer, pack: pack
   };
 }
@@ -2555,9 +2599,13 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
           {icon:'wallet.pass',text:'Budget '+pace.used+'%',ratio:pace.used/100,warn:pace.gap < 0}];
         if (bill) model.metrics.push(bill);
       }
-    } else if (data.totalVaccines > 0 && model.metrics.length < 3) {
+    } else if (!model.italic && data.totalVaccines > 0 && model.metrics.length < 3) {
       model.metrics.push({icon:'checkmark.circle', text:data.doneVaccines+'/'+data.totalVaccines+' doses', ratio:data.doneVaccines/data.totalVaccines});
     }
+  }
+  if (act.sheet === 'growing' && !isPrivate && data.ok && !data.hidden) {
+    model.footer.growing.label = model.italic ? 'Memories' : 'Care';
+    if (model.italic) model.eyebrowRight = 'MEMORY';
   }
   if (opts.density === 'calm') model.metrics = model.metrics.slice(0,2);
   const fontPreset = (opts && opts.font) || 'editorial';
@@ -2566,7 +2614,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
 
   w.setPadding(12, 14, 7, 14);
   // Render at exact pt dimensions (370×168) with respectScreenScale=true -> native crisp Retina at 1/4th RAM!
-  w.backgroundImage = renderCinemaCanvas(370, 168, model, snap, isPrivate, landscapeHour, isDetail, opts.pack === 'minimal' ? 'minimal' : opts.sky);
+  w.backgroundImage = opts.paper || renderCinemaCanvas(370, 168, model, snap, isPrivate, landscapeHour, isDetail, opts.pack === 'minimal' ? 'minimal' : opts.sky);
 
   // Upper 71%: single cinematic story OR detail view (tap headline to toggle detail!)
   // The website link must be outside the tappable story, so the story
@@ -2602,7 +2650,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     er.textColor = hex(PALETTE.textPrimary, 0.96);
     er.lineLimit = 1;
   }
-  const sheetAppUrl = model.sheet === 'finora' ? getKey(KEYS.finoraUrl) : model.sheet === 'growing' ? getKey(KEYS.familyUrl) : getKey(KEYS.yutoriUrl);
+  const sheetAppUrl = model.sheet === 'finora' ? website('finora') : model.sheet === 'growing' ? website('family') : website('yutori');
   if (validAppUrl(sheetAppUrl)) {
     eyebrowRow.addSpacer(4);
     const open = eyebrowRow.addStack();
@@ -2615,7 +2663,11 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
 
   const stage = w.addStack();
   stage.layoutVertically();
-  stage.setPadding(0, 2, 0, 2);
+  if (opts.background === 'transparent') {
+    stage.backgroundColor = hex('#071020',0.4);
+    stage.cornerRadius = 11;
+    stage.setPadding(0,7,5,7);
+  } else stage.setPadding(0,2,0,2);
   if (typeof stage.setAction === 'function') stage.setAction('Toggle detail', { id: 'cinema_detail' });
   else stage.url = orbitNavigationUrl('cinema_detail', isPrivate, opts && opts.discreet);
   stage.addSpacer(isDetail ? 6 : 8);
@@ -2624,11 +2676,11 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     const dt = stage.addText(model.headline + (model.supBadge ? (' ' + model.supBadge) : ''));
     dt.font = cinemaHeadlineFont(fontPreset, 16, model.italic);
     dt.textColor = hex(PALETTE.textPrimary, 1);
-    dt.lineLimit = 1;
+    dt.lineLimit = model.headline.length > 30 ? 2 : 1;
     dt.minimumScaleFactor = 0.78;
     stage.addSpacer(4);
     const body = stage.addText(model.detailLine);
-    body.font = serifFont(10.8, true);
+    body.font = Font.mediumSystemFont(11);
     body.textColor = hex(PALETTE.textSecondary, 0.96);
     body.lineLimit = 2;
     body.minimumScaleFactor = 0.84;
@@ -2638,11 +2690,12 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     const hBox = hRow.addStack();
     hBox.size = new Size(model.supBadge ? 176 : 234, 0);
     hBox.bottomAlignContent();
-    const hTxt = hBox.addText(truncateDeckText(model.headline, 30));
-    hTxt.font = cinemaHeadlineFont(fontPreset, model.headline.length > 16 ? 19 : 23, model.italic);
+    const wrap = model.headline.length > 24;
+    const hTxt = hBox.addText(model.headline);
+    hTxt.font = cinemaHeadlineFont(fontPreset, wrap ? 16 : model.headline.length > 16 ? 19 : 23, model.italic);
     hTxt.textColor = hex(PALETTE.textPrimary, 1);
-    hTxt.lineLimit = 1;
-    hTxt.minimumScaleFactor = 0.66;
+    hTxt.lineLimit = wrap ? 2 : 1;
+    hTxt.minimumScaleFactor = 0.8;
     hBox.addSpacer();
     if (model.supBadge) {
       hRow.addSpacer(3);
@@ -2652,14 +2705,14 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     }
     hRow.addSpacer();
 
-    if (opts.density === 'detailed' && !isPrivate && !data.hidden) {
+    if (!wrap && opts.density === 'detailed' && !isPrivate && !data.hidden) {
       const left = Math.max(0, data.dailyGoal - data.completedToday);
       const progress = act.sheet === 'yutori' && data.dailyGoal > 0 && Number.isFinite(left)
         ? (left === 0 ? 'Goal met' : left + (left === 1 ? ' activity left' : ' activities left')) + ' · ' : '';
       const hint = stage.addText(model.life && act.sheet === 'finora' ? model.life.text : progress + model.detailLine);
       hint.font = Font.mediumSystemFont(9); hint.textColor = hex('#DBEAFF',0.95); hint.lineLimit = 1;
     }
-    stage.addSpacer(opts.density === 'detailed' ? 3 : 7);
+    stage.addSpacer(wrap || opts.density === 'detailed' ? 3 : 7);
 
     // Compact icon-led metric strip (ZERO duplicates with footer!)
     const mRow = stage.addStack();
@@ -2701,7 +2754,11 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
   // Lower 29%: persistent 5-control dock (‹ | Yutori | Finora | Growing | ›)
   const dock = w.addStack();
   dock.centerAlignContent();
-  dock.setPadding(6, 2, 1, 2);
+  dock.setPadding(4, 2, 1, 2);
+  if (opts.background === 'transparent') {
+    dock.backgroundColor = hex('#071020',0.42);
+    dock.cornerRadius = 12;
+  }
 
   addActionButton(dock, '', 'cinema_prev', {
     symbol: 'chevron.left', size: 11, padding: 6, label: 'Previous sheet',
@@ -2726,7 +2783,7 @@ function buildCinemaMedium(w, snap, state, isPrivate, effectiveHour, opts) {
     addCinemaSymbol(inner, fItem.icon, 10.5, tint);
     const lbl = inner.addText(fItem.label);
     lbl.font = Font.semiboldSystemFont(10.5);
-    lbl.textColor = hex(active ? PALETTE.textPrimary : '#9EB0C5', active ? 1 : 0.88);
+    lbl.textColor = hex(active ? PALETTE.textPrimary : '#CBDBEC', 1);
     lbl.lineLimit = 1;
     lbl.minimumScaleFactor = 0.78;
 
@@ -3110,12 +3167,7 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
     const chapters = [0, 6, 10, 14, 26]; // Birth, 6w, 10w, 14w, 6m
     const radii = [14, 24, 34, 44, 54];
 
-    if (hasPlate) {
-      if (isDetail && !hide && g.nextStage) {
-        const careCol = model.overdue ? pack.warn : '#CFE0FF';
-        drawMicroLabel(dc, g.nextStage, W * 0.718, H * 0.652, 6.4 * s, careCol, 0.88);
-      }
-    } else {
+    if (!hasPlate) {
     drawGlow(dc, cx, cy, 62 * s, ac, (model.overdue ? 0.24 : 0.16) * moodBoost);
     drawCircle(dc, cx, cy, 3.3 * s, hex('#FFFFFF', 0.90));
 
@@ -3159,7 +3211,7 @@ function renderCinemaCanvas(W, H, model, snap, isPrivate, hr, isDetail, skyMode)
     const bx = cx + Math.cos(-0.68) * br; const by = cy + Math.sin(-0.68) * br;
     drawGlow(dc, bx, by, 10 * s, ac, 0.36);
     drawCircle(dc, bx, by, 3.3 * s, hex(model.overdue ? pack.warn : '#FFFFFF', 0.96));
-    if (!hide) drawMicroLabel(dc, g.nextStage || ['0w', '6w', '10w', '14w', '6m'][nextRingIdx], bx + 6 * s, by - 4 * s, 6.4 * s, ac, 0.80);
+
     }
   }
 
@@ -4317,7 +4369,8 @@ function lockModel(snap, world, hr, privacy, freshness, pendingWater) {
   if (money && f && f.paymentDueToday === true)
     return item('Payment due today', 'Check payment status', 'finora', 'Due');
   if (tasks && y && (y.dueTodayTasks > 0 || (Array.isArray(y.dueTaskTitles) && y.dueTaskTitles.length)))
-    return item('Open commitment', 'Check your task list', 'yutori', 'Task');
+    return item(y.dueTodayTasks > 0 ? y.dueTodayTasks + (y.dueTodayTasks === 1 ? ' open task' : ' open tasks') : 'Open tasks',
+      'View in YUTORI', 'yutori', 'Task');
   if (care && g && g.daysUntil === 1)
     return item('Care due tomorrow', g.prepStatus === 'booked' ? 'Pack the records' : 'Confirm the visit', 'family', 'Care');
   if (money && f && (f.paceState === 'over' || f.overCapBy > 0))
@@ -4364,13 +4417,10 @@ function buildLockAccessory(w, family, world, state, hr, privacy) {
   const freshness = previousDay ? 'stale' : state.freshness;
   const bonus = mode === 'water' && !privacy && snap && !snap.demo ? getOptimisticWaterBonus() : 0;
   const cue = lockModel(snap, mode, hr, privacy, freshness, bonus);
-  const label = privacy ? 'Orbit' : mode === 'water' ? 'Water' : mode === 'oxygen' ? 'Oxygen' : 'Orbit';
+  const label = privacy ? 'Orbit' : mode === 'water' ? 'Water' : mode === 'oxygen' ? 'Habits' : 'Orbit';
   const demo = Boolean(snap && snap.demo && !privacy);
-  const urlKey = { family: KEYS.familyUrl, finora: KEYS.finoraUrl, yutori: KEYS.yutoriUrl }[cue.target];
-  if (urlKey && !demo) {
-    const url = getKey(urlKey);
-    if (validAppUrl(url)) w.url = url;
-  }
+  const url = !demo && cue.target ? website(cue.target) : '';
+  if (url) w.url = url;
   function add(text, size, bold, center) {
     const t = w.addText(text);
     t.font = bold ? Font.semiboldSystemFont(size) : Font.mediumSystemFont(size);
@@ -4391,7 +4441,7 @@ function buildLockAccessory(w, family, world, state, hr, privacy) {
     w.addSpacer();
     add(demo ? 'ORBIT · SAMPLE' : label === 'Orbit' && cue.target ? 'ORBIT · NEXT UP' : label.toUpperCase(), 9, true, false);
     add(cue.title, 13, true, false);
-    if (cue.hint) add(cue.hint, 10.5, false, false);
+    if (cue.hint) add(cue.target === 'yutori' && !url && cue.compact === 'Task' ? 'Check your task list' : cue.hint, 10.5, false, false);
     w.addSpacer();
   }
   return w;
@@ -4438,12 +4488,216 @@ function readStudio() {
   try { return studioPreferences(JSON.parse(getKey('orbit.studio') || '{}')); }
   catch (_) { return studioPreferences(); }
 }
+// Wallpaper setup is app-only. The widget reads one local crop, never Photos or a WebView.
+const WALLPAPER_PARTS = ['cinema','details','actions','wide'];
+const WALLPAPER_MODES = ['wallpaper','blur'];
+function wallpaperPath(fm,name) {
+  return fm.joinPath(fm.libraryDirectory(),'OrbitWallpaper' + name);
+}
+
+function wallpaperImage(world,family,mode) {
+  if (!WALLPAPER_MODES.includes(mode) || !['small','medium'].includes(family)) return null;
+  const part = world === 'finora-txns' ? 'details' : world === 'actions' && family === 'medium' ? 'wide' : world;
+  if (!WALLPAPER_PARTS.includes(part) || (family === 'small' && part !== 'actions')) return null;
+  try {
+    const fm = FileManager.local();
+    const path = fm.joinPath(wallpaperPath(fm,''),part+'-'+mode+'.png');
+    return fm.fileExists(path) ? fm.readImage(path) : null;
+  } catch (_) { return null; }
+}
+
+// Local, network-free editor. Start with two medium rows and a lower-left square.
+// Adjustable rectangles also cover zoom, different icon sizes and moved widgets.
+function wallpaperEditor(png) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#f6f8ff;font:14px -apple-system,system-ui;text-align:center;padding:14px}
+h2{margin:0;font-size:20px}p{color:#c3d2e4;margin:7px auto;max-width:355px;line-height:1.4}
+#screen{position:relative;margin:12px auto;border-radius:20px;overflow:hidden;width:fit-content;touch-action:none}
+#photo{display:block;height:min(53vh,134vw);max-width:90vw;pointer-events:none}
+.tile{position:absolute;display:grid;place-items:center;border:1px solid #fffc;border-radius:12px;color:white;font-weight:650;overflow:hidden;touch-action:none;user-select:none}
+.tile span{position:relative;text-shadow:0 1px 3px black}.tile canvas{position:absolute;width:100%;height:100%}
+label{margin:10px auto;max-width:360px;display:grid;grid-template-columns:65px 1fr 38px;align-items:center;text-align:left}
+input{width:100%;accent-color:#7cdec9}output{text-align:right;font-variant-numeric:tabular-nums}
+button{color:#a5f5e4;font:inherit;background:#173239;border:0;padding:10px 12px;border-radius:14px}
+</style></head><body>
+<h2>Match your Home Screen</h2><p>Drag each frame into place. Tap Done above to review and save.</p>
+<div id="screen"><img id="photo" alt="" src="data:image/png;base64,${png}"></div>
+<label>Blur<input type="range" id="blur" min="3" max="30" value="15"><output></output></label>
+<label>Shade<input type="range" id="shade" min="20" max="80" value="52"><output></output></label>
+<label>Size<input type="range" id="scale" min="80" max="112" value="100"><output></output></label>
+<button id="mode">Show unblurred</button> <button id="reset">Reset positions</button>
+<p>Use a screenshot of an empty page. The labels only guide placement.</p>
+<script>
+const el=id=>document.getElementById(id), photo=el('photo'),screenBox=el('screen');
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);return c};
+const clamp=(n,max)=>Math.max(0,Math.min(n,max));
+let frames=[],blurred,previewBlur=true;
+function reset(){
+  frames=[.104,.334,.564].map((y,i)=>({x:.066,y,square:i===2}));
+  el('scale').value=100;
+  paint();
+}
+function bounds(i,wide=false){
+  const f=frames[i],k=Number(el('scale').value)/100;
+  const w=(f.square && !wide ? .407 : .868)*k,h=.407*k*photo.naturalWidth/photo.naturalHeight;
+  const x=wide ? .5-w/2 : clamp(f.x,1-w);
+  return {x,y:clamp(f.y,1-h),w,h};
+}
+// Small, separable box passes inside the setup view. Blur the full wallpaper
+// before cropping so a widget edge does not turn into a hard seam.
+function soften(){
+  const w=Math.min(photo.naturalWidth,384),h=Math.round(w*photo.naturalHeight/photo.naturalWidth);
+  const c=canvas(w,h),ctx=c.getContext('2d');
+  ctx.drawImage(photo,0,0,w,h);
+  const frame=ctx.getImageData(0,0,w,h),a=frame.data,b=new Uint8ClampedArray(a.length);
+  const radius=Number(el('blur').value);
+  function sweep(src,dst,count,lines,step,stride){
+    const span=radius*2+1;
+    for(let line=0;line<lines;line++){
+      for(let color=0;color<3;color++){
+        const start=line*stride+color;
+        let sum=0;
+        for(let j=-radius;j<=radius;j++)sum+=src[start+clamp(j,count-1)*step];
+        for(let j=0;j<count;j++){
+          dst[start+j*step]=sum/span;
+          sum+=src[start+Math.min(count-1,j+radius+1)*step]-src[start+Math.max(0,j-radius)*step];
+        }
+      }
+    }
+  }
+  for(let pass=0;pass<3;pass++){sweep(a,b,w,h,4,4*w);sweep(b,a,h,w,4*w,4)}
+  ctx.putImageData(frame,0,0);blurred=c;
+}
+function draw(i,mode,wide=false){
+  const r=bounds(i,wide),image=mode==='blur'?blurred:photo;
+  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+  const c=canvas(r.w*photo.naturalWidth,r.h*photo.naturalHeight),ctx=c.getContext('2d');
+  ctx.drawImage(image,r.x*w,r.y*h,r.w*w,r.h*h,0,0,c.width,c.height);
+  const shade=Number(el('shade').value)/100;
+  const tint=ctx.createLinearGradient(0,0,c.width,c.height);
+  tint.addColorStop(0,'rgba(8,16,34,'+Math.min(.9,shade+.08)+')');
+  tint.addColorStop(1,'rgba(10,17,32,'+shade+')');
+  ctx.fillStyle=tint;ctx.fillRect(0,0,c.width,c.height);
+  return c;
+}
+function paint(){
+  frames.forEach((f,i)=>{
+    const node=el('tile'+i),r=bounds(i);
+    Object.assign(node.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});
+    node.firstChild.replaceWith(draw(i,previewBlur?'blur':'wallpaper'));
+  });
+  document.querySelectorAll('input').forEach(input=>input.nextElementSibling.textContent=input.value+(input.id==='blur'?'':'%'));
+}
+function start(){
+  ['Cinema','Details','Actions'].forEach((name,i)=>{
+    const node=document.createElement('div');node.id='tile'+i;node.className='tile';
+    node.innerHTML='<canvas></canvas><span>'+name+'</span>';screenBox.append(node);
+    node.onpointerdown=e=>{
+      node.setPointerCapture(e.pointerId);
+      const r=bounds(i),box=screenBox.getBoundingClientRect();
+      node.onpointermove=move=>{
+        frames[i].x=clamp(r.x+(move.clientX-e.clientX)/box.width,1-r.w);
+        frames[i].y=clamp(r.y+(move.clientY-e.clientY)/box.height,1-r.h);
+        paint();
+      };
+    };
+    node.onlostpointercapture=()=>node.onpointermove=null;
+  });
+  el('reset').onclick=reset;
+  el('mode').onclick=()=>{previewBlur=!previewBlur;el('mode').textContent=previewBlur?'Show unblurred':'Show blur';paint()};
+  el('shade').oninput=el('scale').oninput=paint;
+  el('blur').oninput=()=>{soften();paint()};
+  soften();reset();
+  window.exportCrop=(i,mode)=>draw(Math.min(i,2),mode,i===3).toDataURL('image/png').split(',')[1];
+}
+if(photo.complete&&photo.naturalWidth)start();else photo.onload=start;
+</script></body></html>`;
+}
+
+function clearWallpaper(fm,name) {
+  const path = wallpaperPath(fm,name);
+  if (fm.fileExists(path)) fm.remove(path);
+}
+
+async function setupWallpaper() {
+  const fm = FileManager.local();
+  const intro = new Alert();
+  intro.title = 'Wallpaper setup';
+  intro.message = 'Take a screenshot of an empty Home Screen page in edit mode. Orbit saves only the matching and blurred widget crops on this device. Choose a clean image without icons or personal details.';
+  intro.addAction('Choose screenshot');
+  intro.addDestructiveAction('Remove saved backgrounds');
+  intro.addCancelAction('Cancel');
+  const choice = await intro.presentSheet();
+  if (choice < 0) return;
+  if (choice === 1) {
+    for (const suffix of ['','-new','-prior']) clearWallpaper(fm,suffix);
+    const prefs = readStudio();
+    if (WALLPAPER_MODES.includes(prefs.background)) {
+      prefs.background = 'standard';
+      Keychain.set('orbit.studio',JSON.stringify(prefs));
+    }
+    return notifySimple('Backgrounds removed','Widgets use their regular artwork on the next refresh.');
+  }
+  let photo;
+  try { photo = await Photos.fromLibrary(); } catch (_) { return; }
+  if (!photo) return;
+  const {width,height} = photo.size;
+  if (!(width >= 300 && height >= 1.45*width && height <= 2.6*width))
+    return notifySimple('Check screenshot','Choose a full portrait iPhone Home Screen screenshot.');
+  const scaled = new DrawContext();
+  scaled.respectScreenScale = false;
+  scaled.opaque = true;
+  const scaledHeight = Math.round(800*height/width);
+  scaled.size = new Size(800,scaledHeight);
+  scaled.drawImageInRect(photo,new Rect(0,0,800,scaledHeight));
+  photo = null;
+  const view = new WebView();
+  const current = wallpaperPath(fm,''), next = wallpaperPath(fm,'-new'), prior = wallpaperPath(fm,'-prior');
+  try {
+    await view.loadHTML(wallpaperEditor(Data.fromPNG(scaled.getImage()).toBase64String()));
+    await view.present(false);
+    const confirm = new Alert();
+    confirm.title = 'Use these backgrounds?';
+    confirm.message = 'Applies to Cinema, Details and Actions on refresh. Individual background parameters override Studio.';
+    confirm.addAction('Save & use blur');
+    confirm.addAction('Save & use wallpaper match');
+    confirm.addCancelAction('Discard');
+    const mode = await confirm.presentSheet();
+    if (mode < 0) return;
+    clearWallpaper(fm,'-new');
+    fm.createDirectory(next,true);
+    for (let i=0;i<WALLPAPER_PARTS.length;i++) {
+      for (const effect of WALLPAPER_MODES) {
+        const png = await view.evaluateJavaScript("window.exportCrop("+i+",'"+effect+"')",false);
+        const image = Image.fromData(Data.fromBase64String(png));
+        if (!image) throw new Error('Crop unavailable');
+        fm.writeImage(fm.joinPath(next,WALLPAPER_PARTS[i]+'-'+effect+'.png'),image);
+      }
+    }
+    clearWallpaper(fm,'-prior');
+    if (fm.fileExists(current)) fm.move(current,prior);
+    fm.move(next,current);
+    const prefs = readStudio();
+    prefs.background = mode === 0 ? 'blur' : 'wallpaper';
+    Keychain.set('orbit.studio',JSON.stringify(prefs));
+    clearWallpaper(fm,'-prior');
+  } catch (_) {
+    if (!fm.fileExists(current) && fm.fileExists(prior)) fm.move(prior,current);
+    clearWallpaper(fm,'-new');
+    return notifySimple('Setup incomplete','Check the screenshot and available storage, then try again.');
+  }
+  await notifySimple('Wallpaper saved','Drag widgets to the selected positions. Repeat setup after changing wallpaper or layout.');
+}
+
 async function editStudio() {
   let draft = readStudio();
   const labels = {pack:'Appearance', density:'Detail level', progress:'Progress', landscape:'Landscape',
     focus:'Opening scene', privacy:'Home privacy', background:'Background'};
   const keys = Object.keys(labels);
-  const caption = key => ({cinema:'Cinematic',auto:'Automatic',full:'Full',discreet:'Discreet',private:'Private'})[key] ||
+  const caption = key => ({cinema:'Cinematic',auto:'Automatic',full:'Full',discreet:'Discreet',private:'Private',blur:'Wallpaper blur',wallpaper:'Wallpaper match'})[key] ||
     key[0].toUpperCase() + key.slice(1);
   while (true) {
     const menu = new Alert();
@@ -4464,12 +4718,15 @@ async function editStudio() {
     } else if (i <= keys.length) {
       const k = keys[i-1], pick = new Alert();
       pick.title = labels[k];
-      if (k === 'background') pick.message = 'Transparent reveals your wallpaper on iOS 27.2+ with compatible Scriptable versions. The standard artwork remains on older systems.';
+      if (k === 'background') pick.message = 'Transparent uses the system on iOS 27.2+. Match and blur use local images from Orbit → Wallpaper setup.';
       if (k === 'privacy') pick.message = 'Discreet hides financial, family and brief details. Private also hides your routine. The global mask overrides both.';
       ORBIT_STUDIO[k].forEach(v => pick.addAction((v === draft[k] ? '✓ ' : '') + caption(v)));
       pick.addCancelAction('Back');
       const index = await pick.presentSheet();
-      if (index >= 0) draft[k] = ORBIT_STUDIO[k][index];
+      const selected = ORBIT_STUDIO[k][index];
+      if (k === 'background' && WALLPAPER_MODES.includes(selected) && !wallpaperImage('cinema','medium',selected)) {
+        await notifySimple('Set up your wallpaper first','Save your preferences, then choose Wallpaper setup in the main Orbit menu.');
+      } else if (index >= 0) draft[k] = selected;
     } else if (i === keys.length+1) {
       const input = await promptQuickFields('Steps and daily water (litres)', [
         ['Daily steps',draft.stepsGoal || 8000],['Litres',draft.waterGoal || 2.5]]);
@@ -4562,12 +4819,14 @@ async function showStudioMenu() {
   menu.addAction('Force Refresh' + (qLen ? (' + Flush ' + qLen) : ''));
   menu.addAction('Sync Diorama Plates (' + cachedPlateCount() + '/' + PLATE_FILES.length + ')');
   menu.addAction('Connect Read Bridge');
+  menu.addAction('Website links');
   menu.addAction('Connect Quick Capture');
   menu.addAction(priv ? 'Disable Privacy Mask' : 'Enable Privacy Mask');
   menu.addAction('Diagnostics');
   menu.addAction('Preview Lock Screen');
   menu.addAction('Orbit Studio');
   menu.addAction('Quick Log favorites');
+  menu.addAction('Wallpaper setup');
   if (qLen) menu.addAction('Review queued retries');
   menu.addCancelAction('Close');
 
@@ -4596,13 +4855,15 @@ async function showStudioMenu() {
     return;
   }
   if (idx === 6) { await promptCredentials(); return; }
-  if (idx === 7) { await promptCaptureCredentials(); return; }
-  if (idx === 8) { Keychain.set(KEYS.privateMode, priv ? 'false' : 'true'); await notifySimple('Privacy Mask Updated', priv ? 'Amounts visible.' : 'Amounts masked.'); return; }
-  if (idx === 10) return previewLockScreen();
-  if (idx === 11) return editStudio();
-  if (idx === 12) return editFavorites();
-  if (idx === 13) return reviewQueue();
-  if (idx === 9) {
+  if (idx === 7) return manageWebsites();
+  if (idx === 8) { await promptCaptureCredentials(); return; }
+  if (idx === 9) { Keychain.set(KEYS.privateMode, priv ? 'false' : 'true'); await notifySimple('Privacy Mask Updated', priv ? 'Amounts visible.' : 'Amounts masked.'); return; }
+  if (idx === 11) return previewLockScreen();
+  if (idx === 12) return editStudio();
+  if (idx === 13) return editFavorites();
+  if (idx === 14) return setupWallpaper();
+  if (idx === 15) return reviewQueue();
+  if (idx === 10) {
     const c = readCache();
     const nextR = nextRefreshDate(new Date(), { hasOutbox: qLen > 0 });
     await notifySimple('Orbit Diagnostics', [
@@ -4766,22 +5027,82 @@ async function promptQuickFields(title, fields) {
   return fields.map(function (_, i) { return a.textFieldValue(i); });
 }
 
+// Public landing pages from docs/WORLDS.md. Only a deliberate tap opens a site.
+// A custom link stays in Keychain and never receives a token or snapshot.
+const WEBSITES = {
+  yutori: {name:'YUTORI', key:KEYS.yutoriUrl, url:ORBIT_SITES.yutori},
+  finora: {name:'FINORA', key:KEYS.finoraUrl, url:ORBIT_SITES.finora},
+  family: {name:'Growing Together', key:KEYS.familyUrl, url:ORBIT_SITES.family},
+};
+
+function website(world) {
+  const site = WEBSITES[world];
+  if (!site) return '';
+  const saved = getKey(site.key);
+  if (!saved) return site.url;
+  return validWebsite(saved) ? saved : '';
+}
+
+function validWebsite(url) {
+  return validAppUrl(url) && url !== getKey(KEYS.url) && url !== getKey(KEYS.captureUrl) &&
+    !/[?&#](?:token|access_token|orbit_token|orbit_write_token)=/i.test(url);
+}
+
+async function manageWebsites() {
+  const worlds = Object.keys(WEBSITES);
+  while (true) {
+    const menu = new Alert();
+    menu.title = 'Website links';
+    menu.message = 'Choose where ↗ and Lock Screen reminders open. Your bridge and Quick Capture stay connected.';
+    worlds.forEach(world => {
+      const site = WEBSITES[world], url = website(world);
+      menu.addAction(site.name + ' · ' + (!url ? 'Off' : url === site.url ? 'Default' : 'Custom'));
+    });
+    menu.addCancelAction('Done');
+    const world = worlds[await menu.presentSheet()];
+    if (!world) return;
+    const site = WEBSITES[world], current = website(world);
+    const sheet = new Alert();
+    sheet.title = site.name + ' website';
+    sheet.message = current || 'Website link is off';
+    sheet.addAction('Edit website');
+    sheet.addAction('Use default');
+    sheet.addAction('Turn off link');
+    if (current) sheet.addAction('Open website ↗');
+    sheet.addCancelAction('Back');
+    const index = await sheet.presentSheet();
+    if (index === 3 && current) return Safari.open(current);
+    if (index === 2) Keychain.set(site.key,'off');
+    if (index === 1) Keychain.set(site.key,site.url);
+    if (index !== 0) continue;
+    const edit = new Alert();
+    edit.title = site.name + ' website';
+    edit.message = 'Paste the HTTPS page you normally visit. Keep tokens and bridge endpoints out of this link.';
+    edit.addTextField('https://',current || site.url);
+    edit.addAction('Save link');
+    edit.addCancelAction('Cancel');
+    if (await edit.presentAlert() !== 0) continue;
+    const url = edit.textFieldValue(0).trim();
+    if (!validWebsite(url)) {
+      await notifySimple('Link unchanged','Use an HTTPS website without credentials or Orbit endpoints.');
+      continue;
+    }
+    Keychain.set(site.key,url);
+  }
+}
+
 async function promptCredentials() {
   const a = new Alert();
   a.title = 'Connect Orbit Bridge';
-  a.message = 'Stored securely in iOS Keychain.';
-  a.addTextField('Bridge Web App URL (https://.../exec)', getKey(KEYS.url));
-  a.addSecureTextField('ORBIT_TOKEN (64-char hex)', getKey(KEYS.token));
-  a.addTextField('FINORA App URL (optional)', getKey(KEYS.finoraUrl));
-  a.addTextField('GrowingTogether App URL (optional)', getKey(KEYS.familyUrl));
-  a.addTextField('YUTORI App URL (optional)', getKey(KEYS.yutoriUrl));
+  a.message = '1. Read bridge /exec URL\n2. Secret read token\n\nFor the three apps, use Website links in the Orbit menu.';
+  a.addTextField('Read bridge URL', getKey(KEYS.url));
+  a.addSecureTextField('Read token', getKey(KEYS.token));
   a.addAction('Save & Test'); a.addCancelAction('Cancel');
   if ((await a.presentAlert()) !== 0) return;
   const url = a.textFieldValue(0).trim();
   const token = a.textFieldValue(1).trim();
-  const links = [a.textFieldValue(2), a.textFieldValue(3), a.textFieldValue(4)].map(s => s.trim());
-  if (!validBridge(url, token) || links.some(link => link && !validAppUrl(link))) {
-    return notifySimple('Check credentials', 'Use the Google Apps Script /exec URL, a 24–512 character token and optional HTTPS app links.');
+  if (!validBridge(url, token)) {
+    return notifySimple('Check credentials', 'Use the Google Apps Script /exec URL and read token.');
   }
   // One authenticated read verifies both the credentials and response shape.
   // Keep the working connection intact if a replacement cannot be verified.
@@ -4790,9 +5111,6 @@ async function promptCredentials() {
   discardCache();
   Keychain.set(KEYS.url, url);
   Keychain.set(KEYS.token, token);
-  Keychain.set(KEYS.finoraUrl, links[0]);
-  Keychain.set(KEYS.familyUrl, links[1]);
-  Keychain.set(KEYS.yutoriUrl, links[2]);
   writeCache(test.snapshot);
   await notifySimple('Connected', 'Snapshot received in ' + test.ms + 'ms.');
 }

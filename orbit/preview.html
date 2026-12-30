@@ -515,7 +515,7 @@ function paintWatershed(p, env, scene, seconds) {
 }
 // Shared by the installed widgets and the offline phone preview.
 function orbitSuggestion(phase, due, remaining, complete) {
-  if (due) return { title: due, why: 'Due today. Scheduled tasks come first.' };
+  if (due) return { title: due, why: 'Open task in YUTORI' };
   if (complete) return { title: 'Day complete', why: 'All daily goals met. Take a moment to rest.' };
   const prompts = {
     dawn: ['Plan your morning', 'Start with one priority.'],
@@ -537,6 +537,30 @@ function orbitPaymentLabel(f) {
   return Number.isInteger(n) && n > 0 && n <= 7 ? 'Bill in ' + n + 'd' : '';
 }
 
+const ORBIT_SITES = {
+  yutori: 'https://yutori.hello-ishavipanda.workers.dev/',
+  finora: 'https://finora-living-world.hello-ishavipanda.workers.dev/',
+  family: 'https://growingtogether.hello-ishavipanda.workers.dev/',
+};
+function orbitMovement(t) {
+  if (t.type === 'card_payment' || t.category === 'Card payment') return 'Card payment';
+  if (t.type === 'transfer' || t.category === 'Transfer') return 'Transfer';
+  return '';
+}
+function orbitLedgerGroup(rows) {
+  if (rows.length < 2) return '';
+  const kind = orbitMovement(rows[0]);
+  return kind && rows.every(row => orbitMovement(row) === kind)
+    ? (kind === 'Transfer' ? 'TRANSFERS' : 'CARD PAYMENTS') : '';
+}
+function orbitWaterHint(litres,goal,pending) {
+  if (pending) return 'Sync pending';
+  if (!Number.isFinite(litres) || litres < 0) return 'Tap to log';
+  if (!(goal > 0)) return Math.round(litres*100)/100 + ' L today';
+  const ml = Math.round((goal-litres)*1000);
+  if (ml <= 0) return 'Goal met';
+  return (ml < 1000 ? ml + ' ml' : ml / 1000 + ' L') + ' left';
+}
 function orbitTxnStatus(t) {
   if (t.needsReview) return 'Check';
   if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
@@ -589,7 +613,7 @@ const ORBIT_STUDIO = {
   progress: ['bars', 'rings', 'dots', 'none'],
   landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
   focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private'],
-  background:['standard','transparent']
+  background:['standard','transparent','wallpaper','blur']
 };
 function orbitLight(hr, landscape) {
   const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };

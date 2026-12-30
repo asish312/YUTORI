@@ -1308,6 +1308,64 @@ async function testOrbitRenders() {
     assert.equal(widget.url, 'scriptable:///run?scriptName=Orbit&orbitAction=quick');
     assert.ok(older.texts.indexOf('+ Expense') < older.texts.indexOf('+500 ml'));
   }
+  // Existing installations keep their Keychain values. Website changes cannot alter the endpoints.
+  {
+    const {ctx} = mkCinemaCtx('details',null,true);
+    vm.runInContext(orbitCode.slice(0,orbitCode.indexOf('// Scriptable supports top-level await.')),ctx);
+    for (const [world,host] of [['finora','finora-living-world'],['family','growingtogether'],['yutori','yutori']]) {
+      assert.equal(ctx.website(world),'https://'+host+'.hello-ishavipanda.workers.dev/');
+    }
+    ctx.Keychain.set('orbit.v2.finoraUrl','https://example.org/budget');
+    ctx.Keychain.set('orbit.v2.url','https://script.google.com/macros/s/test/exec');
+    assert.equal(ctx.website('finora'),'https://example.org/budget');
+    const pick = async (sequence,link='')=>{
+      ctx.Alert = function(){
+        this.addAction=this.addCancelAction=this.addTextField=()=>{};
+        this.presentSheet=async()=>sequence.shift()??-1;
+        this.presentAlert=async()=>0;
+        this.textFieldValue=()=>link;
+      };
+      await ctx.manageWebsites();
+    };
+    await pick([1,2]);
+    assert.equal(ctx.website('finora'),'');
+    await pick([1,1]);
+    assert.match(ctx.website('finora'),/finora-living-world/);
+    await pick([2,0],'https://example.org/care');
+    for (const url of ['http://example.org/',ctx.Keychain.get('orbit.v2.url'),'https://example.org/?token=abc']) {
+      await pick([2,0],url);
+      assert.equal(ctx.website('family'),'https://example.org/care');
+    }
+    assert.equal(ctx.Keychain.get('orbit.v2.url'),'https://script.google.com/macros/s/test/exec');
+    assert.equal(ctx.Keychain.get('orbit.capture.token'),SECRET);
+    assert.equal(ctx.orbitWaterHint(3,3,0),'Goal met');
+    assert.equal(ctx.orbitWaterHint(2.5,3,0),'500 ml left');
+    assert.equal(ctx.orbitWaterHint(2.5,3,0.5),'Sync pending');
+    assert.equal(ctx.orbitWaterHint(null,3,0),'Tap to log');
+    assert.equal(ctx.orbitLedgerGroup([{category:'Dining'},{category:'Transfer'}]),'');
+    assert.equal(ctx.orbitLedgerGroup([{category:'Transfer'},{category:'Transfer'}]),'TRANSFERS');
+  }
+  // Widget refreshes read a single local crop. Wallpaper setup stays outside the extension.
+  {
+    const {ctx} = mkCinemaCtx('actions',null,false);
+    vm.runInContext(orbitCode.slice(0,orbitCode.indexOf('// Scriptable supports top-level await.')),ctx);
+    ctx.FileManager.local=()=>({...cFm,fileExists:p=>p.startsWith('/lib/OrbitWallpaper/'),readImage:p=>p});
+    ctx.Keychain.set('orbit.studio',JSON.stringify({background:'blur'}));
+    for(const [world,family,part] of [
+      ['cinema','medium','cinema'],['details','medium','details'],['finora-txns','medium','details'],
+      ['actions','small','actions'],['actions','medium','wide']
+    ]){
+      for (const effect of ['blur','wallpaper']){
+        const opts=ctx.parseParam(world+(effect==='blur'?'':',background:wallpaper')).style;
+        const widget=ctx.buildWidget(world,family,{snapshot:ctx.demoSnapshot(),freshness:'demo'},false,false,opts);
+        assert.equal(widget.backgroundImage,'/lib/OrbitWallpaper/'+part+'-'+effect+'.png');
+      }
+    }
+    assert.equal(ctx.wallpaperImage('cinema','accessoryCircular','blur'),null);
+    assert.equal(ctx.wallpaperImage('cinema','medium','standard'),null);
+    ctx.FileManager.local=()=>cFm;
+    assert.equal(ctx.wallpaperImage('cinema','medium','blur'),null);
+  }
   // Native actions must work without app URLs and never replay an old confirmation.
   {
     cMem.clear();
@@ -1330,8 +1388,22 @@ async function testOrbitRenders() {
     assert.match(run.texts.join(' '),/Back to recent/);
     for (const mapOn of [true,true,false]) {
       build('details','detail_map',{mapOn});
-      assert.ok(run.actions.includes('detail_map:'+mapOn));
+      assert.ok(run.actions.includes(mapOn?'detail_list':'detail_history'));
+      assert.ok(!run.actions.some(id=>id.startsWith('detail_map:')), 'System toggle crowds out ledger rows');
     }
+    build('details','detail_history');
+    build('details','detail_history');
+    assert.ok(run.texts.includes('List'));
+    build('details','detail_list');
+    assert.ok(run.texts.includes('Map'));
+    const original = snap.finora.recentTxns;
+    snap.finora.recentTxns = original.map(t=>({...t,category:'Card payment'}));
+    build('details','detail_finora');
+    assert.ok(run.texts.includes('CARD PAYMENTS'));
+    assert.equal(run.actions.filter(id=>id.startsWith('detail_txn_')).length,3);
+    build('details','detail_txn_0');
+    assert.match(run.texts.join(' '), /Card payment/);
+    snap.finora.recentTxns = original;
     build('details','detail_brief');
     assert.equal(run.actions.filter(id=>id==='detail_growing').length,2);
     api.Keychain.set('orbit.favorites', JSON.stringify({amount:80,merchant:'Tea',category:'Dining',memory:'Walk'}));
@@ -1361,6 +1433,7 @@ async function testOrbitRenders() {
     assert.ok(done);
     assert.equal(await api.completeDisplayedItem(done),'Saved');
     assert.equal(saves[1].taskId,'t1');
+    assert.equal(api.buildCinemaModel(snap,'yutori',false,16,{}).headline,'Read');
     build('details','detail_yutori');
     assert.equal(await api.completeDisplayedItem(done),'Check list');
     assert.equal(saves.length,2);
@@ -1399,7 +1472,7 @@ async function testOrbitRenders() {
     assert.equal(cue(8), 'Care due tomorrow');
     y.dueTodayTasks = 1;
     y.dueTaskTitles = ['Secret commitment'];
-    assert.equal(cue(8), 'Open commitment');
+    assert.equal(cue(8), '1 open task');
     f.paymentDueToday = true;
     assert.equal(cue(8), 'Payment due today');
     g.daysUntil = 0;
@@ -1410,7 +1483,7 @@ async function testOrbitRenders() {
     g.hidden = true;
     assert.equal(cue(8), 'Payment due today');
     f.hidden = true;
-    assert.equal(cue(8), 'Open commitment');
+    assert.equal(cue(8), '1 open task');
     y.hidden = true;
     assert.equal(cue(8), 'No update');
     g.hidden = f.hidden = y.hidden = false;
@@ -1442,6 +1515,16 @@ async function testOrbitRenders() {
     assert.match(renderLock('next:amounts','accessoryInline').text,/Private/);
     ctx.Keychain.remove('orbit.v2.privateMode');
     ctx.Keychain.remove('orbit.v2.familyUrl');
+    const linkSnap = {...sample,family:{ok:true,daysUntil:15,overdueCount:0},finora:{ok:true,paymentDueToday:false},
+      yutori:{ok:true,dueTodayTasks:2,dueTaskTitles:['Secret']}};
+    const linked = renderLock('next','accessoryRectangular',linkSnap);
+    assert.match(linked.text,/2 open tasks/);
+    assert.doesNotMatch(linked.text,/Secret/);
+    assert.equal(linked.url,ctx.website('yutori'));
+    linkSnap.finora.paymentDueToday=true;
+    assert.equal(renderLock('next','accessoryRectangular',linkSnap).url,ctx.website('finora'));
+    linkSnap.family.daysUntil=0;
+    assert.equal(renderLock('next','accessoryRectangular',linkSnap).url,ctx.website('family'));
     assert.equal(actions.length,0);
     texts.length = 0;
     for (const param of ['', 'capture', 'actions', 'refresh', 'brief-text','finora-txns']) {
@@ -1456,7 +1539,7 @@ async function testOrbitRenders() {
     for (const [param, family, expected] of [
       ['', 'accessoryCircular', '1.8 L'], ['  ', 'accessoryCircular', '1.8 L'],
       ['oxygen', 'accessoryCircular', '3/5'], ['water:private', 'accessoryCircular', 'Private'],
-      ['next,sim:18:30', 'accessoryRectangular', 'Open commitment']
+      ['next,sim:18:30', 'accessoryRectangular', '1 open task']
     ]) {
       const run = mkCinemaCtx(param, null, false);
       run.ctx.config.widgetFamily = family;
@@ -1582,7 +1665,7 @@ async function testOrbitRenders() {
   }, 'growing', false, 19, {});
   assert.ok(gModel.metrics.some((m) => m.text === 'Wed 13 Jan'), 'GROWING must display appointment date');
   assert.ok(!gModel.metrics.some((m) => m.text === '8/46'), 'GROWING must drop noisy 8/46 ratio from front card');
-  assert.ok(gModel.detailLine.includes('Last memory · 4d ago'), 'GROWING detail must show human-readable daysSinceMemory');
+  assert.match(gModel.detailLine,/Wed 13 Jan/);
   assert.equal(gModel.footer.finora.label, 'Over', 'FINORA dock must show Over instead of vague Pause');
   const gDueModel = helperRun.ctx.buildCinemaModel({
     family: { ok: true, overdueCount: 0, daysUntil: 16, nextTitle: 'Pentavalent-2 +2', nextDayShort: 'Wed 13 Jan', childName: 'Aria', ageShort: '7w' },
@@ -1643,8 +1726,13 @@ async function testOrbitRenders() {
   snap.family.daysUntil = 14;
   snap.brief.gentlePrompt = 'Recent memory: “First smile”. Notice one small joy today.';
   const care = client.buildCinemaModel(snap,'growing',false,13,{});
-  assert.equal(care.detailLine.split('First smile').length,2);
-  assert.match(care.detailLine,/Notice one small joy today/);
+  assert.doesNotMatch(care.detailLine,/First smile|small joy/);
+  assert.match(care.detailLine,/Tue 29 Dec/);
+  snap.yutori = {ok:true,completedToday:5,dailyGoal:5};
+  const memory = client.buildCinemaModel(snap,'growing',false,13,{});
+  assert.match(memory.headline,/First smile/);
+  assert.match(memory.detailLine,/Saved 4d ago/);
+  assert.doesNotMatch(memory.detailLine,/First smile|Book slot/);
   assert.doesNotMatch(client.buildCinemaModel(snap,'growing',true,13,{}).detailLine,/smile/);
   cMem.clear();
 
@@ -1664,7 +1752,7 @@ async function testOrbitRenders() {
   await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', txPub.ctx, { filename: 'Orbit.js' });
   assert.ok(txPub.texts.join(' ').includes('Corner Bakery') && txPub.texts.join(' ').includes('Check') && txPub.texts.join(' ').includes('Expense'));
   assert.ok(txPub.actions.includes('detail_prev') && txPub.actions.includes('detail_next'));
-  for (const [actId, mustInclude] of [['detail_yutori', 'YUTORI · DETAIL'], ['detail_growing', 'GROWING · DETAIL'], ['detail_brief', 'DAILY SUMMARY']]) {
+  for (const [actId, mustInclude] of [['detail_yutori', 'YUTORI'], ['detail_growing', 'GROWING'], ['detail_brief', 'DAILY SUMMARY']]) {
     const dtR = mkCinemaCtx('details', actId, true);
     await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', dtR.ctx, { filename: 'Orbit.js' });
     assert.ok(dtR.texts.join(' ').includes(mustInclude), `details (${actId}) missing ${mustInclude}`);
@@ -1706,7 +1794,7 @@ async function testOrbitRenders() {
     await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', actR.ctx, { filename: 'Orbit.js' });
     assert.ok(actR.actions.includes('water_plus'), `actions (${sz}) must expose inline water_plus`);
     assert.ok(actR.texts.includes('+500 ml') && actR.texts.includes('+ Expense') && actR.texts.includes('+ Memory') && actR.texts.includes('AI Log'));
-    assert.ok(actR.texts.some((t) => /L today|Tap to log/.test(t)), `actions (${sz}) must include water micro-stat`);
+    assert.ok(actR.texts.some((t) => /ml left|L left|Goal met|Tap to log/.test(t)), `actions (${sz}) must include water micro-stat`);
   }
   const doneSnap = Object.assign(helperRun.ctx.demoSnapshot(), {
     demo: false,

@@ -200,7 +200,9 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
 [data-theme=minimal] .shade{background-color:#040619bc!important}
 [data-theme=minimal] .heading strong{font-family:inherit!important;letter-spacing:-.7px}
 #deckHead .mapButton{font-size:11px;min-height:30px;gap:4px;color:var(--color);margin-left:auto}
-#deckHead .mapButton+button{margin-left:5px}
+#deckHead .mapButton+button{margin-left:0;white-space:nowrap;font-size:11px}
+#deckHead{gap:5px;padding-inline:11px}
+#deckHead .recentRefresh{font-size:11px}
 #deckHead .mapButton svg{width:13px}
 #deckHead .recentRefresh{gap:5px;margin-left:0;white-space:nowrap}
 .recentRefresh time{font-size:10px;color:#adc1cc;font-variant-numeric:tabular-nums}
@@ -245,6 +247,7 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
 .studioSave button:first-child{min-width:30%;color:#c4cedf;font-size:13px}
 #panel .studioSave .primary{margin:0;flex:1}
 @media(max-width:380px){#hero .metrics,#sample .metrics{gap:3%}#hero .metrics span{font-size:10px}#deckHead{padding-inline:10px;gap:5px}#deckHead button{font-size:11px}.reading{gap:3px!important}}
+@media(max-width:345px){#deckHead .recentRefresh svg{display:none}#deckHead .siteButton{padding-inline:4px}}
 /* A simulated shared wallpaper lets the browser show through all three widgets. */
 #phone.clearHome,#sample[data-background=transparent]{
   background:radial-gradient(ellipse 70% 55% at 100% 30%,#885362,transparent 88%),
@@ -260,6 +263,26 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
 #actions .confirmQuick{grid-column:1/-1;display:grid;gap:10px;padding:15px;background:#0e1523a6;border:1px solid var(--line);border-radius:18px}
 #actions .confirmQuick button{justify-content:center;min-height:36px;flex:1}
 #actions .confirmQuick .between{gap:10px}
+#deckHead .mapButton,#deckHead .siteButton{min-height:27px;padding:3px 7px;border:1px solid #ffffff32;border-radius:10px;background:#82a6b410;font-weight:550}
+#deckHead .siteButton{margin-left:0;font-size:15px}
+#deckHead .mapButton[aria-pressed=true]{background:#ffffff20}
+#details .habitStats{display:flex;align-items:center;gap:9px;min-height:39px;font-weight:540;font-size:13px;color:#e1e9fc}
+#details .habitStats svg,#details .kind{color:var(--color)}
+#details .kind{font-size:10px;letter-spacing:1px}
+#details .finish{color:#97e9d5;border:1px solid #97e9d555;border-radius:12px;padding:4px 8px;font-size:11px}
+.clearHome #deck,.clearHome #actions button{background:linear-gradient(145deg,#0e1b2f3d,#080f2260)!important}
+@media(max-width:390px){#deckHead{padding-inline:10px;gap:4px}#deckHead .mapButton+button{margin-left:1px}#deckHead .mapButton{padding:2px 5px}#deckHead small{padding:2px 3px}}
+@media(max-width:380px){#deckHead time{display:none}#deckHead small{font-size:9px}#deckHead .mapButton svg{display:none}}
+#phone:is([data-paper=blur],[data-paper=wallpaper]),#sample:is([data-background=blur],[data-background=wallpaper]){
+  background:linear-gradient(#050b1920,#0307133b),var(--paper) 68% center/cover!important}
+#sample:is([data-background=blur],[data-background=wallpaper]) canvas{display:none}
+#sample:is([data-background=blur],[data-background=wallpaper]) .shade{background:#0912287a}
+#sample[data-background=blur] .shade,#phone[data-paper=blur] :is(#widget,#deck,#actions button){
+  -webkit-backdrop-filter:blur(15px) saturate(130%);backdrop-filter:blur(15px) saturate(130%)}
+#phone:is([data-paper=blur],[data-paper=wallpaper]) :is(#widget,#deck,#actions button){
+  background:linear-gradient(130deg,#0a142677,#0b102498)!important;box-shadow:inset 0 1px 0 #ffffff3b,0 4px 12px #05091035}
+#phone:is([data-paper=blur],[data-paper=wallpaper]) #main header,#phone:is([data-paper=blur],[data-paper=wallpaper]) .sectionTitle{text-shadow:0 2px 4px #061329}
+.choices.background{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
 @media(max-height:520px){#sample{display:none}}
 </style></head>
 <body>
@@ -293,7 +316,7 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
     <div class="segments" id="lockTimes" aria-label="Time of day"></div>
     <div class="lockInputs">
       <label>Scenario<select id="casePick"><option value="routine">Daily routine</option><option value="linked">From home</option><option value="care">Care due today</option><option value="overdue">Care overdue</option><option value="tomorrow">Care tomorrow</option><option value="payment">Payment due</option><option value="over">Over budget</option><option value="dry">No water log</option><option value="task">Task due</option><option value="clear">All clear</option><option value="sleep">Quiet hours</option><option value="stale">Stale data</option><option value="offline">Offline</option></select></label>
-      <label>Circle<select id="circlePick"><option value="water">Water</option><option value="oxygen">Daily Oxygen</option><option value="none">None</option></select></label>
+      <label>Circle<select id="circlePick"><option value="water">Water</option><option value="oxygen">Habits</option><option value="none">None</option></select></label>
     </div>
     <div class="between"><button id="lockPriv">Privacy <span class="switch"></span></button><button id="installOrbit">Get Orbit</button><button id="lockReset">Reset</button></div>
   </div>
@@ -709,7 +732,7 @@ function paintWatershed(p, env, scene, seconds) {
 }
 // Shared by the installed widgets and the offline phone preview.
 function orbitSuggestion(phase, due, remaining, complete) {
-  if (due) return { title: due, why: 'Due today. Scheduled tasks come first.' };
+  if (due) return { title: due, why: 'Open task in YUTORI' };
   if (complete) return { title: 'Day complete', why: 'All daily goals met. Take a moment to rest.' };
   const prompts = {
     dawn: ['Plan your morning', 'Start with one priority.'],
@@ -731,6 +754,30 @@ function orbitPaymentLabel(f) {
   return Number.isInteger(n) && n > 0 && n <= 7 ? 'Bill in ' + n + 'd' : '';
 }
 
+const ORBIT_SITES = {
+  yutori: 'https://yutori.hello-ishavipanda.workers.dev/',
+  finora: 'https://finora-living-world.hello-ishavipanda.workers.dev/',
+  family: 'https://growingtogether.hello-ishavipanda.workers.dev/',
+};
+function orbitMovement(t) {
+  if (t.type === 'card_payment' || t.category === 'Card payment') return 'Card payment';
+  if (t.type === 'transfer' || t.category === 'Transfer') return 'Transfer';
+  return '';
+}
+function orbitLedgerGroup(rows) {
+  if (rows.length < 2) return '';
+  const kind = orbitMovement(rows[0]);
+  return kind && rows.every(row => orbitMovement(row) === kind)
+    ? (kind === 'Transfer' ? 'TRANSFERS' : 'CARD PAYMENTS') : '';
+}
+function orbitWaterHint(litres,goal,pending) {
+  if (pending) return 'Sync pending';
+  if (!Number.isFinite(litres) || litres < 0) return 'Tap to log';
+  if (!(goal > 0)) return Math.round(litres*100)/100 + ' L today';
+  const ml = Math.round((goal-litres)*1000);
+  if (ml <= 0) return 'Goal met';
+  return (ml < 1000 ? ml + ' ml' : ml / 1000 + ' L') + ' left';
+}
 function orbitTxnStatus(t) {
   if (t.needsReview) return 'Check';
   if (/refund/i.test(t.type || '') && t.amount > 0) return 'Refund received';
@@ -783,7 +830,7 @@ const ORBIT_STUDIO = {
   progress: ['bars', 'rings', 'dots', 'none'],
   landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
   focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private'],
-  background:['standard','transparent']
+  background:['standard','transparent','wallpaper','blur']
 };
 function orbitLight(hr, landscape) {
   const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };
@@ -855,6 +902,7 @@ function ic(name, color, size = 11) {
 
 const $=id=>document.getElementById(id);
 const paths={
+  website:'M5 19L19 5M6 5h13v13',
  settings:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  water:'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0C19 11 15 7 12 2ZM8.5 15q.3 2.5 2.5 3',
  expense:'M4 7V6q0-2 3-2h11M5 7h15v13H5q-2 0-2-2V6M20 11h-5a2.5 2.5 0 0 0 0 5h5M15 13.5h.1',
@@ -940,22 +988,24 @@ function copyFor(v,w,priv,shot){
   const title=priv?['Daily routine','Daily budget','Care schedule'][w]:[suggestion(v).title,money(v.left)+(v.left<0?' over budget':' left today'),overdue?'Care visit overdue':booked?'Visit booked':v.memories.length?'New memory':'Next checkup'][w];
   const sub=priv?'Tap for options':[v.count===5?'Make room for rest':style.density==='detailed'?(5-v.count)+(v.count===4?' activity':' activities')+' left · Why this?':'Why this suggestion?', style.density==='detailed'?pace.text:v.left<0?'Review today’s spending':orbitPaymentLabel({paymentInDays:2})+' · Electricity',overdue?'Review care schedule':!booked&&v.memories.length?'Saved to your timeline':'Thursday, 14 January'][w];
   const light=periods[['dawn','day','dusk','night'].indexOf(style.landscape)]||shot;
+  const queuedWater=state.logs.some(log=>log.type==='water'&&log.queued);
+  const waterText=queuedWater?'Queued':v.water>=state.waterGoal?v.water+' L ✓':v.water+(style.density==='calm'?'':' / '+state.waterGoal)+' L';
   const label=[light,v.left<0?'Over cap':v.left<320?'Tight':'On plan',overdue?'Review':booked?'Booked':'Care'][w];
   const metrics=[
     [['steps',v.steps.toLocaleString('en-IN')+(style.density==='calm'?' steps':' / '+state.stepsGoal.toLocaleString('en-IN')),v.steps/state.stepsGoal,'#ffd58e'],
-     ['drop',v.water+(style.density==='calm'?'':' / '+state.waterGoal)+' L',v.water/state.waterGoal,'#80daff'],
+     ['drop',waterText,v.water/state.waterGoal,'#80daff'],
      ['check',v.count+'/5 done',v.count/5,'#99e8c6']],
     [['cal','Month '+pace.month+'%',pace.month/100,'#acbfff'],['wallet','Budget '+pace.used+'%',pace.used/100,pace.gap<0?'#ffa890':'#87e3d0']],
-    [['heart','Aria · 7w',undefined,colors[2]],['cal','3/14 doses',3/14,'#a5e8d1'],['memory',(3+v.memories.length)+' memories',undefined,'#ffd4a0']]
+    [['heart','Aria · 7w',undefined,colors[2]],['check','3/14 doses',3/14,'#a5e8d1'],['cal',overdue?'Overdue':'14 Jan',undefined,'#ffd4a0']]
   ][w];
   return '<span class="heroTop"><span class="tag">'+worlds[w].toUpperCase()+'</span><span class="chip">'+(priv?'Private':label)+'</span></span><span class="heading"><strong>'+esc(title)+'</strong>'+(style.density==='calm'?'':'<small>'+sub+' '+icon('right',12)+'</small>')+'</span>'+(priv?'':'<span class="metrics">'+metrics.slice(0,style.density==='calm'?2:3).map(m=>meter(...m)).join('')+'</span>');
 }
 function studio(){
   const draft={...state.style,privacy:state.priv?'private':state.style.privacy==='discreet'?'discreet':'full'};
   const labels={pack:'Appearance',density:'Detail level',progress:'Progress',landscape:'Landscape',focus:'Opening scene',privacy:'Privacy',background:'Background'};
-  const caption=v=>({cinema:'Cinema',auto:'Auto',yutori:'Yutori',finora:'Finora',growing:'Growing'})[v]||v[0].toUpperCase()+v.slice(1);
+  const caption=v=>({wallpaper:'Match',blur:'Blur',cinema:'Cinema',auto:'Auto',yutori:'Yutori',finora:'Finora',growing:'Growing'})[v]||v[0].toUpperCase()+v.slice(1);
   const groups=Object.keys(labels).map(k=>'<div class="optionGroup"><h3>'+labels[k]+'</h3><div class="choices '+k+'">'+ORBIT_STUDIO[k].map(value=>'<button data-key="'+k+'" data-value="'+value+'" aria-pressed="'+(draft[k]===value)+'">'+(k==='pack'?'<i></i>':'')+caption(value)+'</button>').join('')+'</div></div>').join('');
-  openSheet('Orbit Studio','<div id="sample"></div><div class="studioFields">'+groups+'<p>Transparent previews your wallpaper on compatible iOS 27.2+ Home Screens. Discreet hides finances, family details and the brief. Private hides all metrics. Save these styles in this browser or use Get Orbit to copy them to Scriptable.</p></div><div class="studioSave"><button data-do="close">Cancel</button><button class="primary" id="saveStyle">Save style</button></div>');
+  openSheet('Orbit Studio','<div id="sample"></div><div class="studioFields">'+groups+'<p>Transparent uses the system on iOS 27.2+. Match and Blur show a sample wallpaper here. On iPhone, use Orbit → Wallpaper setup once. Discreet hides finances, family details and the brief. Private hides all metrics. Save these styles in this browser or use Get Orbit to copy them to Scriptable.</p></div><div class="studioSave"><button data-do="close">Cancel</button><button class="primary" id="saveStyle">Save style</button></div>');
   const draw=()=>{
     const before=state, w=draft.focus==='auto'?state.world:sheets.indexOf(draft.focus);
     state={...state,style:draft,world:w,priv:draft.privacy==='private'};
@@ -964,6 +1014,7 @@ function studio(){
       sample.dataset.theme=draft.pack;
       sample.dataset.background=draft.background;
       sample.style.setProperty('--accent',colors[w]);
+      sample.style.setProperty('--paper','url("'+PLATES['growing_dusk.jpg']+'")');
       sample.style.backgroundImage='url("'+PLATES[art.scene.plate]+'")';
       sample.innerHTML='<canvas width="740" height="336"></canvas><span class="shade"></span>'+copyFor(v,w,masked(w),periods[state.time]);
       const c=sample.querySelector('canvas').getContext('2d');
@@ -1015,7 +1066,7 @@ function refreshArt(){
 stop();if(locked){if($('overlay').hidden)drawLock();return;}
 const {scene,env}=artFor(values()),plate=scene.plate;
 if($('plate').dataset.plate!==plate){$('plate').src=PLATES[plate];$('plate').dataset.plate=plate}
-if(state.style.background==='transparent')return;
+if(state.style.background!=='standard')return;
 let origin=performance.now(),last=-100;
 function frame(now){if(now-last>=60){last=now;ctx.clearRect(0,0,370,168);paintWatershed(pen,env,scene,(now-origin)/1000)}
 if(state.live&&!env.minimal&&!motionQuery.matches&&!document.hidden&&$('overlay').hidden&&state.mode!==2)animation=requestAnimationFrame(frame)}
@@ -1077,7 +1128,8 @@ function lockModel(snap, world, hr, privacy, freshness, pendingWater) {
   if (money && f && f.paymentDueToday === true)
     return item('Payment due today', 'Check payment status', 'finora', 'Due');
   if (tasks && y && (y.dueTodayTasks > 0 || (Array.isArray(y.dueTaskTitles) && y.dueTaskTitles.length)))
-    return item('Open commitment', 'Check your task list', 'yutori', 'Task');
+    return item(y.dueTodayTasks > 0 ? y.dueTodayTasks + (y.dueTodayTasks === 1 ? ' open task' : ' open tasks') : 'Open tasks',
+      'View in YUTORI', 'yutori', 'Task');
   if (care && g && g.daysUntil === 1)
     return item('Care due tomorrow', g.prepStatus === 'booked' ? 'Pack the records' : 'Confirm the visit', 'family', 'Care');
   if (money && f && (f.paceState === 'over' || f.overCapBy > 0))
@@ -1121,14 +1173,15 @@ function drawLock(){
       overdueCount:scenario==='overdue'||(live&&state.overdue)?1:0,prepStatus:live&&state.booked?'booked':''},
     finora:{ok:true,paymentDueToday:scenario==='payment',paceState:scenario==='over'||(live&&v.left<0)?'over':'calm'}
   };
-  const model=world=>lockModel(snap,world,hour,state.priv,live?state.network:['stale','offline'].includes(scenario)?scenario:'live',0);
+  const pending=live&&state.logs.some(log=>log.type==='water'&&log.queued);
+  const model=world=>lockModel(snap,world,hour,state.priv,live?state.network:['stale','offline'].includes(scenario)?scenario:'live',pending?0.5:0);
   const cue=model('next'),stat=model(kind);
   $('phone').style.setProperty('--horizon',['#3f4967','#385978','#3d4968','#172038'][t]);
   $('wall').style.backgroundImage='linear-gradient(180deg,#0a142e55,transparent 52%,#050a1377),url("'+PLATES['yutori_'+TIMES[t].id+'.jpg']+'")';
   $('lockTime').textContent=sleep?'23:30':['6:30','13:00','18:30','22:45'][t];
   $('cueHead').textContent=cue.target?'ORBIT · NEXT UP':'ORBIT';
   $('cueTitle').textContent=cue.title;$('cueHint').textContent=cue.hint;
-  $('meter').hidden=kind==='none';$('meterLabel').textContent=state.priv?'Orbit':kind==='water'?'Water':'Oxygen';
+  $('meter').hidden=kind==='none';$('meterLabel').textContent=state.priv?'Orbit':kind==='water'?'Water':'Habits';
   $('meterStat').textContent=stat.compact;
   $('cueBox').onclick=()=>openHome(cue.target);$('meter').onclick=()=>openHome(stat.target);
   $('lockPriv').setAttribute('aria-pressed',String(state.priv));
@@ -1158,11 +1211,17 @@ const quick = {
   water:['+500 ml','water','#8ed9ff'],
   expense:['+ Expense','expense','#88e6d1'],
   memory:['+ Memory','memory','#d7b8ff'],
-  smart:['Smart log','smart','#ffd496']
+  smart:['AI Log','smart','#ffd496']
 };
 function ledger(){
+  const example=state.cardExample?[
+    {merchant:'Harbor Card',category:'Card payment',date:'29 Dec · 16:18',amount:-1200},
+    {merchant:'Summit Bank',category:'Card payment',date:'29 Dec · 16:13',amount:419},
+    {merchant:'River Credit',category:'Card payment',date:'29 Dec · 16:08',amount:1050}
+  ]:[];
   return [
     ...state.logs.filter(r=>r.type==='expense').map(r=>({merchant:r.text,category:r.queued?'Queued':'Cash',amount:-r.amount,needsReview:!r.queued&&!r.reviewed,date:'29 Dec · '+r.time})),
+    ...example,
     {merchant:'Corner Bakery',category:'Dining',date:'29 Dec · 06:12',needsReview:!state.reviewed,amount:-420},
     {merchant:'City Metro',category:'Transport',date:'28 Dec · 17:45',amount:-160},
     {merchant:'Partner refund',category:'Shopping',date:'27 Dec · 12:20',amount:1300,passThrough:true,type:'refund'}
@@ -1176,8 +1235,9 @@ function suggestion(v){
 function renderDeck(v){
   const i=state.tab, rows=ledger(), pending=rows.filter(r=>r.needsReview).length;
   const button=(what,caption)=>'<button data-do="'+what+'">'+caption+'</button>';
-  const labels=['Recent','Routine','Family','Daily brief'];
-  const badge=[state.network==='offline'?'Offline':state.network==='stale'?'Cached · 42m':pending?pending+' to review':'Reviewed',v.count+' of 5',state.overdue?'Overdue':'Care',periods[state.time]][i];
+  const group=masked(1)?'':orbitLedgerGroup(rows.slice(0,3));
+  const labels=[group||'Recent','Yutori','Growing','Daily brief'];
+  const badge=[state.network==='offline'?'Offline':state.network==='stale'?'Cached · 42m':group?'':pending?pending+' to review':'Reviewed',v.count+' of 5',state.overdue?'Overdue':'Care',periods[state.time]][i];
   const head=$('deckHead');
   $('deck').style.setProperty('--color',deckColors[i]);
   const hide=masked([1,0,2,3][i]),map=state.map&&!hide&&i!==3;
@@ -1188,7 +1248,8 @@ function renderDeck(v){
   const recent=i===0&&!hide&&!map;
   const stamp=state.network==='offline'||state.network==='stale'?'':'<time>'+$('clock').textContent+'</time>';
   const lead=recent?'<button class="recentRefresh" data-do="refreshRecent" aria-label="Refresh recent transactions">'+icon('reset',13)+title+stamp+'</button>':title;
-  head.innerHTML=lead+(hide?'':('<small>'+hint+'</small>'+(i===3?'':toggle)+(map?'':[button('expense','+ Expense'),button('water','+500 ml'),button('memory','+ Memory'),button('smart','Smart log')][i])));
+  const link=i===3||map?'':'<button class="siteButton" data-do="site" data-i="'+i+'" aria-label="Preview '+deckNames[i]+' link">'+icon('website',14)+'</button>';
+  head.innerHTML=lead+(hide?'':((hint?'<small>'+hint+'</small>':'')+(i===3?'':toggle)+(map?'':[button('expense','+ Expense'),button('water','+500 ml'),button('memory','+ Memory'),button('smart','AI Log')][i])+link));
   const item=(key,title,hint,mark)=>'<button data-do="'+key+'"><span class="txt">'+esc(title)+'<small>'+esc(hint)+'</small></span>'+mark+'</button>';
   const arrow=icon('right',15);
   if(map){
@@ -1197,19 +1258,22 @@ function renderDeck(v){
     $('details').innerHTML='<div class="datum">Private view</div>'+item('reveal','Show sample data','Reveal metrics and quick actions',arrow);
   }else if(i===0){
     $('details').innerHTML=rows.slice(0,3).map((r,k)=>{
-      const status=orbitTxnStatus(r),positive=r.amount>0;
+      const status=orbitTxnStatus(r),positive=r.amount>0&&!orbitMovement(r);
+      const label=group?(r.amount>0?'In':'Out'):r.category;
       return '<button data-do="txn" data-i="'+k+'"><span class="txt">'+esc(r.merchant)+
         (status?'<span class="flag '+(positive?'positive':'')+'">'+status+'</span>':'')+
-        '<small>'+r.date+' · '+r.category+'</small></span><span class="sum '+(positive?'positive':'')+'">'+(positive?'+':'−')+money(r.amount)+'</span></button>';
+        '<small>'+r.date+' · '+label+'</small></span><span class="sum '+(positive?'positive':'')+'">'+(r.amount>0?'+':'−')+money(r.amount)+'</span></button>';
     }).join('');
   }else if(i===1){
-    $('details').innerHTML=item('routine',suggestion(v).title,'See your remaining activities',arrow)+
-      item('goals','Movement','Steps today',v.steps.toLocaleString('en-IN')+' / '+state.stepsGoal.toLocaleString('en-IN'))+
-      item('goals','Water','Daily goal',v.water+' / '+state.waterGoal+' L');
+    const left=tasks.map((name,k)=>({name,k})).filter(t=>!state.done[t.k]).slice(0,2);
+    const status='<div class="habitStats">'+ic('steps','#ffd58e',15)+v.steps.toLocaleString('en-IN')+' steps <span>·</span> '+(v.count?9:8)+'d streak</div>';
+    $('details').innerHTML=status+(left.length?left.map(({name,k},index)=>
+      '<button data-do="'+(index?'routine':'doneNow')+'" data-i="'+k+'"><b class="kind">HABIT</b><span class="txt">'+esc(name)+'</span>'+
+        (index?arrow:'<span class="finish">✓ Done</span>')+'</button>').join(''):item('routine','All done','Review today’s activities',arrow));
   }else if(i===2){
     $('details').innerHTML=item('family',state.booked?'Visit booked':'Next checkup',state.overdue?'Overdue':'14 Jan · Aria',arrow)+
-      item('family',v.memories[0]?.text||'First big smile','Latest memory',v.memories.length?'Today':'4d ago')+
-      item('family','Care plan','Visit details and reminders',arrow);
+      item('family','Visit plan',state.booked?'Pack the records':'Confirm the appointment',arrow)+
+      item('family',v.memories[0]?.text||'First big smile','Latest memory',v.memories.length?'Today':'4d ago');
   }else{
     $('details').innerHTML=item('routine',suggestion(v).title,suggestion(v).why,arrow)+
       item('budget',v.left<0?'Pause optional spending':money(v.left)+' left today',orbitPaymentLabel({paymentInDays:2})+' · Electricity',arrow)+
@@ -1223,18 +1287,20 @@ function install(){
   const priv=state.priv;
   const custom = Object.keys(state.style).filter(k=>k!=='privacy'&&state.style[k]!==defaults()[k])
     .map(k=>','+k+':'+state.style[k]).join('');
-  const bg=state.style.background==='transparent'?',background:transparent':'';
+  const bg=state.style.background==='standard'?'':',background:'+state.style.background;
   const params = [
     'cinema,steps:'+state.stepsGoal+',water:'+state.waterGoal+',sky:'+['natural','universe','minimal'][state.mode]+custom,
     'details,steps:'+state.stepsGoal+',water:'+state.waterGoal+bg,
     'actions,water:'+state.waterGoal+',order:'+state.order.map(k=>({expense:'cash',smart:'capture'})[k]||k).join('-')+bg
   ].map(v=>v+(priv?',private':state.style.privacy==='discreet'?',discreet':''));
-  openSheet('Orbit for iPhone','<div class="installInfo"><p>Download the script, then open it in Scriptable. Your sample records stay in this sandbox.</p><a class="primary" href="Orbit.scriptable" download="Orbit.scriptable">Download Orbit.scriptable</a><p>Use these widget parameters to match your preferences. Tap a line to select it.</p>'+params.map((v,i)=>'<p>'+['Medium · Cinema','Medium · Detail deck','Small or medium · Quick log'][i]+'<br><code>'+v+'</code></p>').join('')+'<p>Run Orbit to connect the read bridge and optional capture gateway. Use Preview Lock Screen to set up lock widgets.</p><a href="https://github.com/asish312/YUTORI/blob/main/orbit/Setup.md">Setup guide</a></div>');
+  openSheet('Orbit for iPhone','<div class="installInfo"><p>Download the script, then open it in Scriptable. Your sample records stay in this sandbox.</p><a class="primary" href="Orbit.scriptable" download="Orbit.scriptable">Download Orbit.scriptable</a><p>Use these widget parameters to match your preferences. Tap a line to select it.</p>'+params.map((v,i)=>'<p>'+['Medium · Cinema','Medium · Detail deck','Small or medium · Quick log'][i]+'<br><code>'+v+'</code></p>').join('')+'<p>'+(['blur','wallpaper'].includes(state.style.background)?'Run Wallpaper setup in Orbit on iPhone and choose an empty Home Screen screenshot. ':'')+'Run Orbit to connect the read bridge and optional capture gateway. The three sites are linked by default. In Orbit, choose Website links to change them. Set the Lock Screen rectangle to next and the circle to oxygen for habit progress.</p><a href="https://github.com/asish312/YUTORI/blob/main/orbit/Setup.md">Setup guide</a></div>');
 }
 $('installOrbit').onclick=install;
 function render(){
   $('phone').classList.toggle('locked',locked);
-  $('phone').classList.toggle('clearHome',!locked && state.style.background==='transparent');
+  $('phone').classList.toggle('clearHome',!locked && state.style.background!=='standard');
+  $('phone').dataset.paper=locked?'standard':state.style.background;
+  $('phone').style.setProperty('--paper','url("'+PLATES['growing_dusk.jpg']+'")');
   const v=values(),{time:t,world:w,priv,overdue,booked}=state,shot=periods[t];
   $('clock').textContent=['06:30','13:00','18:30','22:45'][t];
   $('settings').innerHTML=icon('settings',19);
@@ -1255,7 +1321,7 @@ function render(){
   $('history').hidden=masked(1);
   const pending=ledger().filter(r=>r.needsReview).length;
   if (masked(1) || !state.actions) state.confirmQuick=null;
-  const stats={water:v.water+' L today',expense:masked(1)?'Quick cash':pending?pending+' to review':'Reviewed',memory:masked(2)?'Log moment':v.memories.length?'Today':'4d ago',smart:'Text or dictation'};
+  const stats={water:orbitWaterHint(v.water,state.waterGoal,state.logs.some(log=>log.type==='water'&&log.queued)),expense:masked(1)?'Quick cash':pending?pending+' to review':'Reviewed',memory:masked(2)?'Log moment':v.memories.length?'Today':'4d ago',smart:'Text or dictation'};
   if (state.favorites && !masked(1)) {stats.expense='₹80 · Tea';stats.memory='Family walk'}
   $('actions').innerHTML=priv?'':state.order.map(k=>{
     const [n,s,c]=quick[k];
@@ -1338,7 +1404,7 @@ $('logform').onsubmit=e=>{e.preventDefault();const x=$('memo').value.trim();if(s
 if(water){const ml=Math.round(+water[1]*(water[2].toLowerCase()==='l'?1000:1));if(ml>0&&ml<=9999)return add('water',ml,'Water')}if(exp&&+exp[2]>0&&+exp[2]<=999999)return add('expense',+exp[2],exp[1]);if(mem)return add('memory',0,mem[1]);$('panel').querySelector('.err').textContent=smart?'Use one of the formats above.':'Enter a memory.'}
 }
 function historySheet(){openSheet('Session history',state.logs.length?state.logs.map((x,i)=>'<div class="line"><span>'+esc(x.text)+'<small>'+({expense:money(x.amount),water:x.amount+' ml',memory:'Memory'})[x.type]+(x.queued?' · Queued':' · Saved')+'</small></span><button class="del" data-do="delete" data-i="'+i+'">Undo</button></div>').join(''):'<p>Nothing logged yet. Add water, an expense or a memory to see it here.</p>')}
-function settings(){openSheet('Customize Orbit',choice('Orbit Studio','Preview styles, progress and privacy','studio',0,false)+choice('Daily goals','Adjust steps and hydration','goals',0,false)+choice('Quick Log favorites','Try Tea · ₹80 and Family walk with inline confirmation','favorites',0,!!state.favorites)+choice('Quick log order','Rearrange the four actions','order',0,false)+choice('Connection simulator','Try offline capture and retry','connect',0,false)+choice('Quick log','Show the four shortcuts.','actions',0,state.actions)+choice('Private view','Hide values, names and history.','privacy',0,state.priv)+choice('Sky and events',modes[state.mode],'sky',0,false)+primary('close','Done'))}
+function settings(){openSheet('Customize Orbit',choice('Orbit Studio','Preview styles, progress and privacy','studio',0,false)+choice('Daily goals','Adjust steps and hydration','goals',0,false)+choice('Website links','Preview the three app destinations','sites',0,false)+choice('Card payments','Group a sample set of bank movements','cardExample',0,!!state.cardExample)+choice('Quick Log favorites','Try Tea · ₹80 and Family walk with inline confirmation','favorites',0,!!state.favorites)+choice('Quick log order','Rearrange the four actions','order',0,false)+choice('Connection simulator','Try offline capture and retry','connect',0,false)+choice('Quick log','Show the four shortcuts.','actions',0,state.actions)+choice('Private view','Hide values, names and history.','privacy',0,state.priv)+choice('Sky and events',modes[state.mode],'sky',0,false)+primary('close','Done'))}
 function sky(){openSheet('Sky and events',modes.map((n,i)=>choice(n,['Use the time of day and lunar cycle.','Preview a Saturn visit at night.','Keep the scenery still.'][i],'mode',i,state.mode===i)).join('')+'<p>Night previews</p>'+choice('Full moon','Moonlight over the valley.','full',0,state.moon==='full')+choice('New moon','Watch for a meteor above the bench.','new',0,state.moon==='new'))}
 function switchTo(i){state.world=(i+3)%3;render()}
 document.addEventListener('click',e=>{
@@ -1346,6 +1412,16 @@ const b=e.target.closest('[data-do]');if(!b){if(e.target===$('overlay'))closeShe
 const a=b.dataset.do,i=Number(b.dataset.i);
 switch(a){
 case 'studio':return studio();
+case 'doneNow':
+  if(!masked(0)&&!state.done[i])state.changed[i]=true;
+  break;
+case 'cardExample':state.cardExample=!state.cardExample;state.map=false;state.tab=0;closeSheet();break;
+case 'sites':return openSheet('Website links',['FINORA','YUTORI','Growing Together'].map((name,index)=>
+  choice(name,'Preview destination','site',index,false)).join('')+'<p>In Scriptable, open Orbit → Website links to edit a destination or turn it off.</p>');
+case 'site':{
+  const world=['finora','yutori','family'][i],name=['FINORA','YUTORI','Growing Together'][i];
+  return openSheet(name+' website','<div class="installInfo"><p>Default destination</p><a href="'+ORBIT_SITES[world]+'" target="_blank" rel="noopener noreferrer">'+ORBIT_SITES[world]+' ↗</a><p>Orbit uses your saved link on iPhone. This preview only shows the default.</p></div>'+primary('sites','All website links'));
+}
 case 'reveal':state.style.privacy='full';state.priv=false;break;
 case 'map':state.map=!state.map;break;
 case 'cell':{

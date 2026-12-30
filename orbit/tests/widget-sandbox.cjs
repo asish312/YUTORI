@@ -64,14 +64,14 @@ async function check(browser, width) {
   await click('#actions [data-do=water]');
   await click('#actions [data-do=water]');
   assert.equal(await text('#sync'), '1 queued');
-  assert.match(await text('#actions'), /2 L today/);
+  assert.match(await text('#actions'), /Sync pending/);
   await click('#sync');
   await act('network', 0);
   await click('#history');
   assert.match(await text('#panel'), /Saved/);
   await act('delete', 0);
   await close();
-  assert.match(await text('#actions'), /1.5 L today/);
+  assert.match(await text('#actions'), /1 L left/);
   await click('#sync');
   await act('network', 3);
   await click('#actions [data-do=water]');
@@ -157,6 +157,15 @@ async function check(browser, width) {
   assert.equal(((await text('#panel')).match(/background:transparent/g)||[]).length,3);
   await close();
   await click('#settings');
+  await click('#panel [data-do=studio]');
+  await click('[data-value=blur]');
+  await click('#saveStyle');
+  await page.reload();
+  assert.equal(await page.locator('#phone[data-paper=blur]').count(),1);
+  await click('#main [data-do=install]');
+  assert.equal(((await text('#panel')).match(/background:blur/g)||[]).length,3);
+  await close();
+  await click('#settings');
   await click('#panel [data-do=favorites]');
   await click('#actions [data-do=expense]');
   await click('#actions [data-do=cancelQuick]');
@@ -172,14 +181,82 @@ async function check(browser, width) {
   assert.equal(await text('#meterStat'),'No log');
   await click('#toHome');
   await click('#reset');
+  for (const [tab,host] of ['finora-living-world','yutori','growingtogether'].entries()) {
+    await act('tab',tab);
+    await click('#deckHead [data-do=site]');
+    assert.equal(await page.locator('#panel a').getAttribute('href'),'https://'+host+'.hello-ishavipanda.workers.dev/');
+    await close();
+  }
+  await act('tab',1);
+  await click('[data-do=doneNow]');
+  assert.match(await text('#deckHead'), /4 of 5/);
+  await click('#settings');
+  await click('#panel [data-do=cardExample]');
+  assert.match(await text('#deckHead'), /CARD PAYMENTS/);
+  assert.equal(await page.locator('#details .positive').count(),0);
+  assert.match(await text('#details'),/Harbor Card.*Summit Bank.*River Credit/s);
+  await click('#reset');
   assert.deepEqual(errors, []);
   await page.close();
   console.log('Orbit interactions passed at ' + width + 'px');
 }
 
+async function checkWallpaper(browser) {
+  const script = require('node:fs').readFileSync(require('node:path').join(__dirname,'../Orbit.js'),'utf8');
+  const editor = require('node:vm').runInNewContext('('+script.slice(
+    script.indexOf('function wallpaperEditor('),script.indexOf('function clearWallpaper('))+')');
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(5000);
+  const errors = [], urls = [];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',req=>{if (/^https?:/.test(req.url())) urls.push(req.url())});
+  const png = await page.evaluate(()=>{
+    const c=document.createElement('canvas');
+    c.width=800;
+    c.height=1740;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#e2a54a';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle='navy';
+    for(let i=0;i<800;i+=20) ctx.fillRect(i,0,10,1740);
+    return c.toDataURL().split(',')[1];
+  });
+  await page.setContent(editor(png));
+  await page.waitForFunction(()=>typeof window.exportCrop==='function');
+  const tile = page.locator('#tile2'), rect = await tile.boundingBox();
+  await page.mouse.move(rect.x+10,rect.y+10);
+  await page.mouse.down();
+  await page.mouse.move(rect.x+110,rect.y+10,{steps:4});
+  await page.mouse.up();
+  assert.ok((await tile.boundingBox()).x>rect.x+40);
+  await page.click('#reset');
+  assert.equal((await tile.boundingBox()).x,rect.x);
+  for (const id of ['shade','scale','blur']) await page.locator('#'+id).press('ArrowRight');
+  assert.ok((await tile.boundingBox()).width>rect.width);
+  await page.click('#mode');
+  const info = await page.evaluate(()=>{
+    const variation=mode=>{
+      const c=draw(0,mode),data=c.getContext('2d').getImageData(0,20,60,1).data;
+      const red=data.filter((_,i)=>i%4===0);
+      return Math.max(...red)-Math.min(...red);
+    };
+    return {
+      ok:[0,1,2,3].every(i=>['blur','wallpaper'].every(m=>window.exportCrop(i,m).startsWith('iVBOR'))),
+      plain:variation('wallpaper'),soft:variation('blur'),
+      square:draw(2,'blur').width,wide:draw(2,'blur',true).width
+    };
+  });
+  assert.ok(info.ok && info.plain>info.soft && info.wide>info.square);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(urls,[]);
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
+    await checkWallpaper(browser);
+    if (process.argv[2] === "--wallpaper") return;
     for (const width of [390, 1280]) await check(browser, width);
   } finally {
     await browser.close();
