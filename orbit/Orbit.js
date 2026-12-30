@@ -34,7 +34,7 @@ const URGENT_REFRESH_MINUTES = 20;
 const QUIET_START_HOUR = 23;
 const QUIET_END_HOUR = 6;
 const SOFT_STALE_MINUTES = 25;
-const NAV_ONLY_ACTIONS = ['detail_map', 'cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_finora', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
+const NAV_ONLY_ACTIONS = ['detail_map', 'cinema_prev', 'cinema_next', 'cinema_yutori', 'cinema_finora', 'cinema_growing', 'cinema_detail', 'detail_prev', 'detail_next', 'detail_yutori', 'detail_growing', 'detail_brief', 'prev', 'next', 'details', 'back'];
 const DETAIL_TABS = ['finora', 'yutori', 'growing', 'brief'];
 const DECK_CARD_COUNT = 4;
 const CINEMA_SHEETS = ['yutori', 'finora', 'growing'];
@@ -114,6 +114,7 @@ function nextRefreshDate(now, opts) {
 
 const KEYS = {
   cache: 'orbit.v4.snapshot',
+  pendingRead: 'orbit.pendingRead',
   url: 'orbit.v2.url',
   token: 'orbit.v2.token',
   captureUrl: 'orbit.capture.url',
@@ -420,7 +421,13 @@ async function main() {
     }
     const forceRefresh = !accessory && actionId === 'refresh';
     if (forceRefresh && isCaptureConfigured()) await flushOutbox(WIDGET_TIMEOUT_SEC);
-    const state = await loadSnapshotForWidget(forceRefresh, { cacheOnly: isNavOnly || actionId === 'water_plus' || actionId === 'yutori_complete_top' });
+    // A FINORA tap explicitly asks for the latest ledger. It never flushes queued writes.
+    const details = parsed.world === 'details' || parsed.world === 'finora-txns';
+    const refreshLedger = !accessory && details && actionId === 'detail_finora';
+    const state = await loadSnapshotForWidget(forceRefresh || refreshLedger, {
+      cacheOnly: isNavOnly || actionId === 'water_plus' || actionId === 'yutori_complete_top',
+      refreshExpired: details && !accessory
+    });
     state.feedback = feedback;
     const widget = buildWidget(parsed.world, config.widgetFamily || 'medium', state, parsed.forcePrivate, parsed.showAmounts, {
       actionId: actionId,
@@ -440,7 +447,8 @@ async function main() {
   // Older Scriptable hosts only support URLs. Open a read-only medium preview.
   if (/^(cinema_(prev|next|yutori|finora|growing|detail)|detail_(prev|next|finora|yutori|growing|brief|map))$/.test(qAction)) {
     const world = qAction.startsWith('cinema_') ? 'cinema' : 'details';
-    const cached = await loadSnapshotForWidget(false, { cacheOnly: true });
+    const refreshLedger = qAction === 'detail_finora';
+    const cached = await loadSnapshotForWidget(refreshLedger, { cacheOnly: !refreshLedger });
     const preview = buildWidget(world, 'medium', cached, args.queryParameters.mask === '1', false, { actionId: qAction, privacy: args.queryParameters.discreet === '1' ? 'discreet' : undefined });
     await preview.presentMedium();
     Script.complete();
@@ -717,6 +725,12 @@ async function reviewQueue() {
   await notifySimple('Orbit', removed ? 'Retry cancelled.' : 'Item is no longer queued.');
 }
 
+// Capture and the read bridge are separate deployments. A successful write
+// requires the next snapshot to bypass both caches, even after an offline retry.
+function requestFreshRead() {
+  try { Keychain.set(KEYS.pendingRead, makeRequestId()); } catch (_) {}
+}
+
 async function submitCaptureWithOutbox(payload, timeoutSec) {
   const entry = Object.assign({ localDate: dayStateKey() }, payload, { requestId: payload.requestId || makeRequestId() });
   delete entry.token;
@@ -725,7 +739,10 @@ async function submitCaptureWithOutbox(payload, timeoutSec) {
     return { ok: false, queued: true, error: 'CAPTURE_NOT_CONFIGURED', requestId: entry.requestId };
   }
   const res = await postCaptureGateway(entry, timeoutSec || APP_TIMEOUT_SEC);
-  if (res.ok) return { ok: true, queued: false, duplicate: Boolean(res.duplicate), data: res, requestId: entry.requestId };
+  if (res.ok) {
+    requestFreshRead();
+    return { ok: true, queued: false, duplicate: Boolean(res.duplicate), data: res, requestId: entry.requestId };
+  }
   // Keep retryable failures in outbox; never retain auth-rejected or malformed payloads blindly
   if (!['UNAUTHORIZED', 'INVALID_ACTION', 'INVALID_AMOUNT', 'INVALID_LITRES', 'INVALID_REQUEST'].includes(res.error)) {
     if (!enqueueOutbox(entry)) return { ok: false, queued: false, error: 'OUTBOX_FULL' };
@@ -744,6 +761,7 @@ async function flushOutbox(timeoutSec) {
     if (res.ok) sentIds.add(items[i].requestId);
     else if (res.error === 'UNAUTHORIZED') { error = res.error; break; }
   }
+  if (sentIds.size) requestFreshRead();
   const keep = readOutbox().filter(item => !sentIds.has(item.requestId));
   writeOutbox(keep);
   return { sent: sentIds.size, remaining: keep.length, error };
@@ -887,7 +905,8 @@ async function fetchSnapshot(forceServer, opts) {
   const credentials = opts && opts.credentials;
   if (!credentials && !isConfigured()) return { ok: false, error: 'NOT_CONFIGURED' };
   const timeoutSec = (opts && opts.timeoutSec) || (config.runsInWidget ? WIDGET_TIMEOUT_SEC : APP_TIMEOUT_SEC);
-  const res = await postBridge({ action: 'snapshot', world: 'all', force: Boolean(forceServer) }, timeoutSec, credentials);
+  const pending = !credentials && getKey(KEYS.pendingRead);
+  const res = await postBridge({ action: 'snapshot', world: 'all', force: Boolean(forceServer || pending) }, timeoutSec, credentials);
   if (!res.ok) {
     if (!credentials && ['UNAUTHORIZED', 'BRIDGE_NOT_CONFIGURED'].includes(res.error)) discardCache();
     return res;
@@ -897,7 +916,13 @@ async function fetchSnapshot(forceServer, opts) {
   data.fetchedAt = new Date().toISOString();
   data.fetchMs = res.ms;
   data.demo = false;
-  if (!credentials) writeCache(data);
+  if (!credentials) {
+    writeCache(data);
+    // Do not clear a newer capture that arrived during this network request.
+    if (pending && !data.cached && getKey(KEYS.pendingRead) === pending) {
+      try { Keychain.remove(KEYS.pendingRead); } catch (_) {}
+    }
+  }
   return { ok: true, snapshot: data, ms: res.ms, cached: Boolean(data.cached) };
 }
 
@@ -908,10 +933,16 @@ async function loadSnapshotForWidget(force, opts) {
   }
   const cached = readCache();
   const age = cacheAgeMinutes(cached);
-  if (opts && opts.cacheOnly && cached) return { snapshot: cached, freshness: age < SOFT_STALE_MINUTES ? 'live' : 'stale', ageMin: age };
-  if (!force && cached && age < SOFT_STALE_MINUTES) return { snapshot: cached, freshness: 'live', ageMin: age };
-  const res = await fetchSnapshot(force);
-  if (res.ok && res.snapshot) return { snapshot: res.snapshot, freshness: 'live', ageMin: cacheAgeMinutes(res.snapshot) };
+  const newDay = cached && !(opts && opts.cacheOnly) && dayStateKey(new Date(cached.generatedAt)) !== dayStateKey();
+  const mustRead = force || getKey(KEYS.pendingRead) || newDay;
+  if (!mustRead && cached && (age < SOFT_STALE_MINUTES || (opts && opts.cacheOnly))) {
+    return { snapshot: cached, freshness: age < SOFT_STALE_MINUTES ? 'live' : 'stale', ageMin: age };
+  }
+  const res = await fetchSnapshot(Boolean(mustRead || (opts && opts.refreshExpired)));
+  if (res.ok && res.snapshot) {
+    const ageMin = cacheAgeMinutes(res.snapshot);
+    return { snapshot: res.snapshot, freshness: ageMin < SOFT_STALE_MINUTES ? 'live' : 'stale', ageMin };
+  }
   if (cached && !['UNAUTHORIZED', 'BRIDGE_NOT_CONFIGURED'].includes(res.error)) {
     return { snapshot: cached, freshness: 'stale', ageMin: age, lastError: res.error };
   }
@@ -1715,6 +1746,12 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
     const hdr = w.addStack(); hdr.centerAlignContent();
     const color = tab === 'finora' ? PALETTE.mint : tab === 'growing' ? PALETTE.lavender : PALETTE.gold;
     addLabel(hdr, {finora:'NET SPENDING',growing:'MEMORIES',yutori:'ACTIVITY'}[tab],color,10,true);
+    const plan = tab === 'finora' ? finoraPlanGap(f) : null;
+    if (plan && !statusText) {
+      hdr.addSpacer(5);
+      addLabel(hdr, plan.gap === 0 ? 'On plan' : formatInrCompact(Math.abs(plan.gap)) +
+        (plan.gap < 0 ? ' over pace' : ' under pace'), plan.gap < 0 ? PALETTE.amber : color, 8, true);
+    }
     hdr.addSpacer();
     if (statusText) addLabel(hdr,statusText,PALETTE.amber,8,true);
     mapControl(hdr,color);
@@ -1723,11 +1760,24 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
   } else if (tab === 'finora') {
     const hdr = w.addStack();
     hdr.centerAlignContent();
-    addCinemaSymbol(hdr, 'wallet.pass', 10, PALETTE.mint);
-    hdr.addSpacer(5);
-    const gap = f.ok && !hideF && !isSmall ? finoraPlanGap(f) : null;
-    addLabel(hdr, gap ? (gap.gap === 0 ? 'On plan' : formatInrCompact(Math.abs(gap.gap)) + (gap.gap < 0 ? ' over pace' : ' under pace')) : 'RECENT', gap && gap.gap < 0 ? PALETTE.amber : PALETTE.mint, 9, true);
-    if (!isSmall && statusText && statusText !== 'Sample') {
+    const recent = hdr.addStack();
+    recent.centerAlignContent();
+    recent.spacing = 4;
+    if (typeof recent.setAction === 'function') recent.setAction('Refresh recent transactions', { id:'detail_finora' });
+    else recent.url = orbitNavigationUrl('detail_finora',isPrivate,opts && opts.discreet);
+    addCinemaSymbol(recent, 'arrow.clockwise', 10, PALETTE.mint);
+    addLabel(recent, 'RECENT', PALETTE.mint, 9, true);
+    if (!hideF && !isSmall && f.ok && !statusText && snap.generatedAt) {
+      const updated = new Date(snap.generatedAt);
+      if (Number.isFinite(updated.getTime())) {
+        const clock = ('0'+updated.getHours()).slice(-2) + ':' + ('0'+updated.getMinutes()).slice(-2);
+        addLabel(recent, clock, PALETTE.textMuted, 8, false);
+      }
+    }
+    if (!isSmall && state.freshness === 'stale' && !hideF) {
+      hdr.addSpacer(5);
+      addLabel(hdr, 'Cached · ' + Math.floor(state.ageMin || 0) + 'm', PALETTE.amber, 8, true);
+    } else if (!isSmall && statusText && statusText !== 'Sample') {
       hdr.addSpacer(5);
       addLabel(hdr, statusText, PALETTE.amber, 8, true);
     } else if (f.ok && !hideF && !isSmall && (orbitPaymentLabel(f) || f.pendingReviewCount > 0)) {
@@ -1775,7 +1825,7 @@ function buildDetailDeckWidget(w, snap, state, isPrivate, family, effectiveHour,
             badge.setPadding(1, 3.5, 1, 3.5); badge.cornerRadius = 4; badge.backgroundColor = hex('#FFFFFF', 0.08);
             addLabel(badge, orbitTxnStatus(t), PALETTE.textSecondary, 8, true);
           }
-          const sub = [t.dateShort || '', t.category || ''].filter(Boolean).join(' · ');
+          const sub = [t.dateShort, isSmall ? '' : t.timeShort, t.category].filter(Boolean).join(' · ');
           if (sub) addLabel(left, sub, PALETTE.textMuted, 8.2, false);
           row.addSpacer();
           const amtNum = Number(t.amount) || 0;
@@ -2290,9 +2340,18 @@ function buildCinemaModel(snap, sheet, isPrivate, effectiveHour, opts) {
   else if (g.ok && memoryMode && typeof g.memoryCount === 'number') metrics.push({ icon: 'book.closed.fill', text: String(g.memoryCount) + ' saved' });
   const memAgeNote = (typeof g.daysSinceMemory === 'number' && g.daysSinceMemory >= 0) ? ('Last memory · ' + g.daysSinceMemory + 'd ago') : '';
   const story = !hideG && b.gentlePrompt ? String(b.gentlePrompt).trim() : '';
+  // A deterministic brief already quotes the latest memory. Keep its advice once,
+  // even when Cinema uses that same memory as the headline.
+  const title = g.latestMemoryTitle || '';
+  const quote = title ? '“' + title + '”' : '';
+  const prefix = 'Recent memory: ' + quote + '.';
+  const prompt = story || cue;
+  const advice = prompt.startsWith(prefix) ? prompt.slice(prefix.length).trim() : prompt;
+  const repeated = title && advice.toLowerCase().includes(title.toLowerCase());
   const detailLine = hideG
     ? 'Personal care details masked.'
-    : ([g.prepAction || '', memAgeNote, (!memoryMode && g.latestMemoryTitle) ? ('“' + g.latestMemoryTitle + '”') : '', story || cue].filter(Boolean).join(' · ') || 'Scheduled care timeline');
+    : ([g.prepAction, memAgeNote, !memoryMode && !repeated ? quote : '',
+        memoryMode && repeated ? '' : advice].filter(Boolean).join(' · ') || 'Scheduled care timeline');
   return {
     sheet: 'growing', title: 'GROWING', eyebrowRight: eyebrowRight, accent: gOverdue ? pack.warn : pack.growing.accent,
     headline: headline, supBadge: '', italic: memoryMode, metrics: metrics,

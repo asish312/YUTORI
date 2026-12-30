@@ -17,7 +17,7 @@
  *     respecting all privacy flags.
  */
 
-const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V5';
+const ORBIT_CACHE_KEY = 'ORBIT_SNAPSHOT_V6';
 const ORBIT_DEFAULTS = Object.freeze({
   TZ: 'Asia/Kolkata',
   CACHE_TTL_SEC: 2700,           // 45 minutes (prevents misses between 15–30 min warmCache runs)
@@ -363,7 +363,12 @@ function getCachedSnapshot_(props) {
     const raw = CacheService.getScriptCache().get(ORBIT_CACHE_KEY);
     if (!raw) return null;
     const entry = JSON.parse(raw);
-    return entry.scope === cacheScope_(props) ? entry.snapshot : null;
+    if (entry.scope !== cacheScope_(props) || !entry.snapshot) return null;
+    const tz = getTz_(props);
+    const generated = new Date(entry.snapshot.generatedAt);
+    if (!Number.isFinite(generated.getTime()) ||
+        formatDate_(generated, tz, 'yyyy-MM-dd') !== formatDate_(new Date(), tz, 'yyyy-MM-dd')) return null;
+    return entry.snapshot;
   } catch (e) {
     return null;
   }
@@ -701,6 +706,27 @@ function readFinoraMonthlySummary_(ss, period, tz) {
   return curRow;
 }
 
+// Local ledger dates are wall times. Convert only absolute instants to the sheet zone.
+// Use the complete clock for ordering, even when the displayed time omits seconds.
+function transactionStamp_(value, tz) {
+  const isDate = Object.prototype.toString.call(value) === '[object Date]';
+  let raw = isDate ? '' : String(value || '').trim();
+  if (isDate || (/^\d{4}-\d\d-\d\d[T ]/.test(raw) && /(?:Z|[+-]\d\d:?\d\d)$/i.test(raw))) {
+    const instant = isDate ? value : new Date(raw);
+    if (!Number.isFinite(instant.getTime())) return { day: '', clock: '' };
+    raw = formatDate_(instant, tz, 'yyyy-MM-dd HH:mm:ss');
+  } else if (typeof value === 'number' && value > 20000 && value < 90000) {
+    raw = new Date(Date.UTC(1899,11,30) + Math.round(value * 86400000)).toISOString().slice(0,19);
+  }
+  const day = toIsoDate_(raw,tz);
+  const match = /[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(raw);
+  if (!match) return { day, clock: '' };
+  let hour = Number(match[1]);
+  if (match[4]) hour = hour % 12 + (match[4].toUpperCase() === 'PM' ? 12 : 0);
+  if (hour > 23 || +match[2] > 59 || +match[3] > 59) return { day, clock: '' };
+  return { day, clock: ('0'+hour).slice(-2) + ':' + match[2] + ':' + (match[3] || '00') };
+}
+
 function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, excludeIdSet) {
   const sheet = ss.getSheetByName('Transaction Log');
   const empty = {
@@ -759,6 +785,7 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
   let mtdCount = 0;
   let hasAnyRows = false;
   const recentCandidates = [];
+  const today = period + '-' + ('0'+dayOfMonth).slice(-2);
 
   for (let r = 1; r < values.length; r++) {
     const row = values[r];
@@ -784,7 +811,8 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
     }
 
     const rowBudPeriod = cBudM !== -1 ? formatPeriod_(row[cBudM], tz) : '';
-    const rowDateIso = cDate !== -1 ? toIsoDate_(row[cDate], tz) : '';
+    const stamp = transactionStamp_(row[cDate], tz);
+    const rowDateIso = stamp.day;
     const rowPeriod = rowBudPeriod || (rowDateIso ? rowDateIso.slice(0, 7) : '');
 
     const catRaw = cCat !== -1 ? String(row[cCat] || '').trim() : '';
@@ -804,21 +832,21 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
 
     // Collect compact recent transaction candidates (non-rejected, non-zero) across sheet
     // so the Last-3 widget stays informative even on the 1st of a new month.
-    // Hide card settlements, internal transfers, and opening balance noise unless flagged for review.
-    if (!isHardRejected && !isExcluded) {
+    // The list shows actual ledger movements. Budget exclusions still apply below.
+    if (!isExcluded && rowDateIso && rowDateIso <= today) {
       const rAmt = cAmt !== -1 ? parseNum_(row[cAmt]) : 0;
-      const rNeeds = needsRev || revStatus === 'PENDING' || flag === 'NEEDS_REVIEW' || flag === 'DUPLICATE_CANDIDATE' || flag === 'SOURCE_CONFLICT';
-      if (rAmt !== 0 && (rNeeds || (!isCardPay && !isIntTrans && !isOpeningBal))) {
+      const rNeeds = needsRev || revStatus === 'PENDING' || flag === 'NEEDS_REVIEW';
+      if (rAmt !== 0 && (rNeeds || !isOpeningBal)) {
         const rCat = cCat !== -1 ? shortCategory_(row[cCat]) : '';
         const rMerch = (merchTxt || rCat || 'Transaction').slice(0, 26);
         const rPass = (txnId && Boolean(exIds[txnId])) || /\[(pass[\s-]*through|reimbursable)\]/i.test(notesTxt);
         recentCandidates.push({
           rowIdx: r,
           id: txnId.slice(0, 20),
-          dateIso: rowDateIso || '',
-          dateShort: rowDateIso ? formatShortDate_(rowDateIso, tz) : '',
+          dateIso: rowDateIso,
+          clock: stamp.clock,
           merchant: rMerch || 'Transaction',
-          category: rCat,
+          category: isCardPay ? 'Card payment' : isIntTrans ? 'Transfer' : rCat,
           amount: round2_(rAmt),
           type: txnType || (rAmt < 0 ? 'expense' : 'income'),
           needsReview: Boolean(rNeeds),
@@ -914,15 +942,15 @@ function readFinoraTransactions_(ss, period, daysInMonth, dayOfMonth, tz, exclud
   }
   const recentTxns = recentCandidates
     .sort(function (a, b) {
-      const cmp = (b.dateIso || '').localeCompare(a.dateIso || '');
-      return cmp !== 0 ? cmp : (b.rowIdx - a.rowIdx);
+      return b.dateIso.localeCompare(a.dateIso) || b.clock.localeCompare(a.clock) || b.rowIdx - a.rowIdx;
     })
     .slice(0, 3)
     .map(function (t) {
       return {
         id: t.id,
         dateIso: t.dateIso,
-        dateShort: t.dateShort,
+        dateShort: formatShortDate_(t.dateIso, tz),
+        timeShort: t.clock.slice(0, 5),
         merchant: t.merchant,
         category: t.category,
         amount: t.amount,
@@ -1391,6 +1419,8 @@ function readYutori_(props, tz, now) {
   // Raw_Events — mirrors acceptedActivityEvents_ rules!
   const rawRows = fetchHeaderRows_(ss, 'Raw_Events', 1, 2);
   let missedToday = 0;
+  let rawWater = 0;
+  const waterEvents = new Set();
   rawRows.forEach(function (r) {
     if (!r.event_id) return;
     if (excludeTests && isTrue_(r.is_test)) return;
@@ -1403,6 +1433,16 @@ function readYutori_(props, tz, now) {
     if (!actId) return;
 
     const evType = String(r.event_type || '').trim().toUpperCase();
+    // Quick Capture writes individual drinks here, not to Health_Daily_Metrics.
+    if (day === todayIso && actId === 'WATER_INTAKE' && evType === 'ACTIVITY_OBSERVATION' &&
+        String(r.metric_code || '').toUpperCase() === 'WATER_LITRES' &&
+        typeof r.value_number !== 'boolean' && Number.isFinite(Number(r.value_number)) && +r.value_number > 0) {
+      const key = String(r.idempotency_key || r.event_id);
+      if (!waterEvents.has(key)) {
+        waterEvents.add(key);
+        rawWater += Number(r.value_number);
+      }
+    }
     // Ignore non-habit events (e.g. HOUSEHOLD_EXPENSE like LPG refills!)
     if (evType && evType.indexOf('ACTIVITY_') !== 0 && evType.indexOf('HEALTH_') !== 0 && !enabledSet[actId]) {
       return;
@@ -1485,12 +1525,15 @@ function readYutori_(props, tz, now) {
 
   // Today's Health_Daily_Metrics quick telemetry (sleep, water & steps)
   let sleepToday = null;
-  let waterToday = null;
+  // As in YUTORI acceptedActivityEvents_, prefer raw observations over an imported
+  // daily total for the same activity. Adding both would count mirrored drinks twice.
+  let waterToday = waterEvents.size ? round2_(rawWater) : null;
   let stepsToday = null;
   hdmRows.forEach(function (r) {
     if (toIsoDate_(r.local_date, effectiveTz) !== todayIso) return;
+    if ((excludeTests && isTrue_(r.is_test)) || String(r.source || '').trim().startsWith('TEST')) return;
     if (r.sleep_hours !== '' && r.sleep_hours != null && Number.isFinite(Number(r.sleep_hours))) sleepToday = Number(r.sleep_hours);
-    if (r.water_litres !== '' && r.water_litres != null && Number.isFinite(Number(r.water_litres))) waterToday = Number(r.water_litres);
+    if (!waterEvents.size && typeof r.water_litres !== 'boolean' && r.water_litres !== '' && r.water_litres != null && Number.isFinite(Number(r.water_litres))) waterToday = Number(r.water_litres);
     if (r.steps !== '' && r.steps != null && Number.isFinite(Number(r.steps))) stepsToday = Math.round(Number(r.steps));
   });
 
@@ -1653,7 +1696,7 @@ function buildDeterministicBrief_(finora, family, yutori, tz, now) {
   const actions = buildActionQueue_(finora, family, yutori);
 
   const headline = actions.length
-    ? (actions.length + ' action' + (actions.length === 1 ? '' : 's') + ' need attention')
+    ? (actions.length === 1 ? '1 action needs attention' : actions.length + ' actions need attention')
     : 'All clear — calm orbit today.';
 
   let moneyStory = 'Spending pace is steady against your monthly cap.';
@@ -1665,7 +1708,7 @@ function buildDeterministicBrief_(finora, family, yutori, tz, now) {
     } else if (finora.paceState === 'watch') {
       moneyStory = 'Pace is tight' + (finora.pendingReviewCount ? ('; review ' + finora.pendingReviewCount + ' items first.') : '; trim daily discretionary spend.');
     } else if (finora.pendingReviewCount > 0) {
-      moneyStory = 'On pace — ' + finora.pendingReviewCount + ' item(s) waiting for review.';
+      moneyStory = 'On pace — ' + finora.pendingReviewCount + (finora.pendingReviewCount === 1 ? ' item' : ' items') + ' waiting for review.';
     }
   }
 

@@ -270,6 +270,7 @@ function createBridgeContext(propsObj, workbooks) {
       formatDate: (d, _tz, pat) => {
         const ist = new Date(d.getTime() + 5.5 * 3600000).toISOString();
         if (pat === 'yyyy-MM-dd') return ist.slice(0, 10);
+        if (pat === 'yyyy-MM-dd HH:mm:ss') return ist.slice(0,19).replace('T',' ');
         if (pat === 'H') return String(parseInt(ist.slice(11, 13), 10));
         if (pat === 'MMMM') {
           return ['January','February','March','April','May','June','July','August','September','October','November','December'][parseInt(ist.slice(5, 7), 10) - 1];
@@ -447,6 +448,72 @@ assert.strictEqual(immCheck.nextVisit.summaryTitle, 'DTWp-1 +2');
 const overFinora = Object.assign({}, f, { pendingReviewCount: 0, paceState: 'over', moodLabel: 'Over pace', projectedDelta: -403757 });
 const overQueue = ctx1.buildActionQueue_(overFinora, { ok: true, overdueCount: 0, daysUntil: 30 }, { ok: true, completedToday: 5, dailyGoal: 5, dueTodayTasks: 0 });
 assert.strictEqual(overQueue[0].text.startsWith('Over pace —'), true, 'Expected "Over pace —", got: ' + overQueue[0].text);
+
+// The ledger may be sorted either way and a bank import can arrive late.
+const ledgerBooks = buildTestWorkbooks();
+const originalLedger = ledgerBooks.FINORA_ID.getSheetByName('Transaction Log').getDataRange().getValues();
+const ledgerRows = [originalLedger[0]];
+function ledgerEntry(id, date, amount, type='expense', flag='VALID') {
+  const row = originalLedger[2].slice();
+  row[0] = row[5] = id;
+  row[1] = date;
+  row[2] = amount;
+  row[8] = type;
+  if (type === 'transfer') row[13] = true;
+  row[26] = flag;
+  ledgerRows.push(row);
+}
+ledgerEntry('Morning', '26/12/2026 09:45', -10);
+ledgerEntry('Bank', '2026-12-26 10:11:50', -12);
+ledgerEntry('Card', '2026-12-26 10:11:40', -120, 'card_payment');
+ledgerEntry('Own', new ctx1.Date('2026-12-26T04:41:45Z'), -250, 'transfer');
+ledgerEntry('Earlier', '2026-12-26 9:25 AM', -1);
+ledgerEntry('Tomorrow', '2026-12-27', -1);
+ledgerEntry('Duplicate', '2026-12-26 10:14:00', -30, 'expense', 'DUPLICATE');
+ledgerEntry('Void', '2026-12-26 10:16:00', -2, 'void');
+ledgerEntry('Unconfirmed', '2026-12-26 10:16:00', -2, 'expense', 'PROVISIONAL');
+const originalFin = ledgerBooks.FINORA_ID;
+ledgerBooks.FINORA_ID = {getSheetByName: name => name === 'Transaction Log' ? makeSheet(ledgerRows) : originalFin.getSheetByName(name)};
+const ledgerBridge = createBridgeContext(baseProps, ledgerBooks);
+const readLedger = force => JSON.parse(ledgerBridge.doPost({postData:{contents:JSON.stringify({token:SECRET,force})}})._text);
+const oldList = readLedger(false);
+assert.deepEqual(oldList.finora.recentTxns.map(t=>t.id), ['BANK','OWN','CARD']);
+assert.equal(oldList.finora.recentTxns[1].timeShort,'10:11');
+assert.equal(oldList.finora.recentTxns[1].category,'Transfer');
+assert.equal(oldList.finora.recentTxns[2].category,'Card payment');
+assert.equal(oldList.finora.dailyNet[25],23,'Transfers and card payments do not inflate spending');
+ledgerEntry('New capture','2026-12-26 10:50:00',-55,'expense','NEEDS_REVIEW');
+ledgerEntry('Backfill','2026-12-23 20:00:00',-3);
+assert.equal(readLedger(false).finora.recentTxns[0].id,'BANK');
+assert.deepEqual(readLedger(true).finora.recentTxns.map(t=>t.id),['NEW CAPTURE','BANK','OWN']);
+assert.equal(readLedger(false).finora.recentTxns[0].id,'NEW CAPTURE');
+const localStamp = value => ctx1.transactionStamp_(value,'Asia/Kolkata');
+assert.equal(localStamp('2026-12-25T23:10:00Z').day,'2026-12-26');
+assert.equal(localStamp('26/12/2026 8:13 PM').clock,'20:13:00');
+assert.equal(localStamp(46000.75).clock,'18:00:00');
+
+// Water saved by Quick Capture must survive refresh, without counting mirrored data twice.
+{
+  const books = buildTestWorkbooks();
+  const original = books.YUTORI_ID;
+  const raw = original.getSheetByName('Raw_Events').getDataRange().getValues();
+  const health = original.getSheetByName('Health_Daily_Metrics').getDataRange().getValues();
+  raw[0].push('metric_code','value_number','idempotency_key');
+  const drink = (id,qty,source='ORBIT_QUICK') => raw.push([id,'2026-12-26','ACTIVITY_OBSERVATION',
+    'WATER_INTAKE','VALID',source,false,'WATER_LITRES',qty,id]);
+  books.YUTORI_ID = {getSheetByName: name => name === 'Raw_Events' ? makeSheet(raw) :
+    name === 'Health_Daily_Metrics' ? makeSheet(health) : original.getSheetByName(name)};
+  const bridge = createBridgeContext(baseProps,books);
+  const daily = () => bridge.readYutori_(bridge.PropertiesService.getScriptProperties(),'Asia/Kolkata',fixedNow);
+  assert.equal(daily().waterToday,null);
+  drink('A',0.5); drink('A',0.5); drink('B',0.25); drink('C',1,'TEST_UNIT');
+  assert.equal(daily().waterToday,0.75);
+  health[1][2]=0.75;
+  assert.equal(daily().waterToday,0.75);
+  assert.equal(daily().completedToday,4);
+}
+const singleBrief = ctx1.buildDeterministicBrief_(null,null,{ok:true,dueTodayTasks:1,dueTaskTitles:['Walk']},'Asia/Kolkata',fixedNow);
+assert.equal(singleBrief.headline,'1 action needs attention');
 
 // Test 3e: Pass-through isolation ([PASS-THROUGH] tag & FINORA_EXCLUDE_TXN_IDS) + disposable_income cap!
 const ptProps = Object.assign({}, baseProps, { FINORA_MONTHLY_CAP: '', FINORA_UNPAID_COMMITMENTS: '0', FINORA_EXCLUDE_TXN_IDS: 'PT-OUT-1,PT-IN-1' });
@@ -1469,6 +1536,50 @@ async function testOrbitRenders() {
   assert.strictEqual(typeof bSnap.finora.overCapBy, 'number');
   assert.ok(Array.isArray(masked.finora.recentTxns) && masked.finora.recentTxns.length === 0, 'Hidden FINORA must redact recentTxns');
   assert.strictEqual(masked.finora.overCapBy, null, 'Hidden FINORA must redact overCapBy');
+
+  // Scriptable tap -> force:true -> refreshed transaction list, without retrying any writes.
+  cMem.clear();
+  const fresh = mkCinemaCtx('details','detail_finora',true);
+  const client = fresh.ctx;
+  vm.runInContext(orbitCode.slice(0,orbitCode.indexOf('// Scriptable supports top-level await.')),client);
+  client.Keychain.set('orbit.v2.url','https://script.google.com/macros/s/abc/exec');
+  client.Keychain.set('orbit.v2.token',SECRET);
+  client.writeCache({...oldList,generatedAt:new Date().toISOString()});
+  const requests = [];
+  let offline = false;
+  client.Request = function () {
+    this.response = {statusCode:offline ? 503 : 200};
+    this.loadString = async () => {
+      const body = JSON.parse(this.body);
+      requests.push(body.action);
+      if (body.action === 'finora_cash_expense') return JSON.stringify({ok:true});
+      assert.equal(body.force,true);
+      return JSON.stringify({...readLedger(body.force),generatedAt:new Date().toISOString()});
+    };
+  };
+  await client.main();
+  assert.deepEqual(requests,['snapshot']);
+  assert.ok(fresh.texts.includes('RECENT'));
+  assert.match(fresh.texts.join(' '),/New capture.*10:50/);
+  assert.doesNotMatch(fresh.texts.join(' '),/Backfill|over pace|under pace/);
+  const saved = await client.submitCaptureWithOutbox({action:'finora_cash_expense',amount:12,merchant:'Coffee'});
+  assert.ok(saved.ok);
+  ledgerEntry('Coffee','2026-12-26 11:05:00',-12);
+  offline = true;
+  assert.equal((await client.loadSnapshotForWidget(false,{cacheOnly:true})).freshness,'stale');
+  offline = false;
+  assert.equal((await client.loadSnapshotForWidget(false,{cacheOnly:true})).snapshot.finora.recentTxns[0].id,'COFFEE');
+  await client.loadSnapshotForWidget(false);
+  assert.deepEqual(requests,['snapshot','finora_cash_expense','snapshot','snapshot']);
+  const snap = client.demoSnapshot();
+  snap.family.latestMemoryTitle = 'First smile';
+  snap.family.daysUntil = 14;
+  snap.brief.gentlePrompt = 'Recent memory: “First smile”. Notice one small joy today.';
+  const care = client.buildCinemaModel(snap,'growing',false,13,{});
+  assert.equal(care.detailLine.split('First smile').length,2);
+  assert.match(care.detailLine,/Notice one small joy today/);
+  assert.doesNotMatch(client.buildCinemaModel(snap,'growing',true,13,{}).detailLine,/smile/);
+  cMem.clear();
 
   // Verify nav taps read cacheOnly (0 network calls even when cache is 40 min old!)
   const navCtx = mkCinemaCtx('cinema', 'cinema_next', false);

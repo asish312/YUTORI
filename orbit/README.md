@@ -68,6 +68,14 @@ The original photographs and `OrbitPlates_v4` cache are unchanged. The renderer 
 
 The **`cinema`** dock switches between YUTORI, FINORA and Growing Together. **`details`** (also `finora-txns`) opens the four-tab deck with recent transactions, routine, family and daily summary. **`actions`** opens the 2×2 quick log.
 
+### Keeping recent transactions up to date
+
+Imagine paying for coffee at 10:50. A few minutes later the bank imports a metro ride from 08:15. Tap **FINORA** in Details. The coffee stays above the ride because Orbit sorts by the time of the transaction. The medium widget shows the three latest eligible transactions. **Map** shows the monthly budget comparison.
+
+Tap **↻ RECENT** to read the ledger again. The clock beside it shows when Orbit prepared the snapshot, in device time. Each row shows the ledger date and time when available. If the read fails, **Cached** tells you how old the saved list is. Your original spreadsheet is unchanged by a refresh.
+
+[Check the update steps and data sources](Setup.md#recent-transactions-and-water)
+
 ## Lock Screen
 
 Start with **one rectangular Scriptable widget** running `Orbit`. Leave its parameter blank for `next`. It shows one cue across the three worlds. An optional circle defaults to `water` (litres logged today). Enter `oxygen` for activities completed against the daily goal. The inline version of `next` shows just the cue.

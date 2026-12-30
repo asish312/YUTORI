@@ -47,6 +47,13 @@ In **Details**, tap **Map** on YUTORI or Growing for 30 days of activity or memo
 
 Use **Get Orbit** in the sandbox to copy parameters such as `cinema,steps:8000,water:2.5`, `details,private` or `actions,water:2.5,order:cash-water-memory-capture`. The browser clears sample records on reload and remembers saved styles until Reset. Its **Undo** affects only your current session.
 
+### Recent transactions and water
+
+- In the medium `details` or `finora-txns` widget, tap **FINORA** or **↻ RECENT** for a new read. The action bypasses both caches without submitting queued entries. Older Scriptable versions open a medium preview. Use **Force Refresh** in Scriptable to retry pending writes too.
+- The clock beside **RECENT** shows when the snapshot was generated in device time. Rows use the configured ledger time zone. A missing time means the ledger only supplied a date. iOS controls when widgets redraw, including the overnight pause.
+- Orbit reads **Transaction Log** across month boundaries. The medium list shows three entries, newest first. Transfers and card payments can appear in this list without increasing personal spending. The list skips future dates, undated entries, zero amounts, ordinary opening balances, voided or ignored entries, rejected rows, duplicates, provisional rows and source conflicts. Check FINORA if a payment has not reached the ledger yet.
+- After a successful Quick Capture, the next widget read requests a fresh snapshot. Today's water is the sum of valid, distinct `WATER_LITRES` observations in `Raw_Events`. If there are none, Orbit uses the imported `Health_Daily_Metrics.water_litres` daily total. This avoids adding a mirrored total twice. A missing value still shows **Tap to log**.
+
 ### Quick log and retries
 
 For one-tap water logging, connect Quick Capture. A second tap within 4.5 seconds is ignored. Check the widget status for saved, queued or failed entries. Synced totals update with the next fresh snapshot. Older Scriptable versions can open the app for navigation or confirmation. If the small widget supports only one link, it opens the Quick Log menu.

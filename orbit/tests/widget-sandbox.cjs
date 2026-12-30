@@ -45,6 +45,7 @@ async function check(browser, width) {
   assert.equal(await page.locator('#spending .week span').count(), 7);
   await act('over');
   assert.match(await text('#copy'), /over budget/);
+  assert.match(await text('#deckHead'),/RECENT/);
   await click('#mask');
   assert.doesNotMatch(await text('#main'), /Over budget|Over cap|₹/i);
   await click('#mask');
@@ -58,6 +59,8 @@ async function check(browser, width) {
   assert.match(await text('#deckHead'), /Reviewed/);
   await click('#sync');
   await act('network', 1);
+  await act('refreshRecent');
+  assert.match(await text('#toast'),/cached sample/);
   await click('#actions [data-do=water]');
   await click('#actions [data-do=water]');
   assert.equal(await text('#sync'), '1 queued');
@@ -78,7 +81,10 @@ async function check(browser, width) {
   await page.fill('#amt', '250');
   await page.fill('#memo', 'Cafe test');
   await click('#logform .primary');
-  assert.match(await text('#details'), /Cafe test/);
+  await act('refreshRecent');
+  assert.match(await text('#toast'),/transactions updated/);
+  assert.equal(await page.locator('#details [data-do=txn]').count(),3);
+  assert.match(await text('#details [data-i="0"]'),/Cafe test.*18:30/s);
   assert.match(await text('#copy'), /1,030/);
   await click('#actions [data-do=smart]');
   await page.fill('#memo', 'Memory: <b>Evening walk</b>');
