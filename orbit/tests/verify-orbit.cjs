@@ -1176,7 +1176,8 @@ async function testOrbitRenders() {
     joinPath: (...a) => a.join('/'), fileExists: (p) => cMem.has(p),
     createDirectory: () => {}, readString: (p) => cMem.get(p), writeString: (p, v) => cMem.set(p, v)
   };
-  const mkCinemaCtx = (param, actionId, capConfigured, supportsActions = true) => {
+  const mkCinemaCtx = (param, actionId, capConfigured, supportsActions = true, nativeControls = false) => {
+    const meters = [];
     const texts = [];
     const actions = [];
     const mkEl = () => {
@@ -1184,6 +1185,11 @@ async function testOrbitRenders() {
       el.addStack = () => mkEl();
       el.addImage = () => ({ imageSize: null, tintColor: null });
       el.addText = (s) => { texts.push(String(s)); return Object.assign(mkEl(), { _text: String(s) }); };
+      if (nativeControls) {
+        el.addButton = (label,opts) => actions.push(opts.id);
+        el.addToggle = (label,on,opts) => actions.push(opts.id+':'+on);
+        el.addProgress = (value,opts) => { meters.push([value,opts.style]); return {}; };
+      }
       if (supportsActions) el.setAction = (lbl, opts) => { actions.push(opts && opts.id); };
       return el;
     };
@@ -1210,7 +1216,7 @@ async function testOrbitRenders() {
       Alert: function () {}
     };
     vm.createContext(ctx);
-    return { ctx, texts, actions, getWidget: () => widgetOut };
+    return { ctx, texts, actions, meters, getWidget: () => widgetOut };
   };
 
   // Pure helper assertions: parseParam, SCENE_PACKS, nextRefreshDate, finoraPlanGap, smart entry priority
@@ -1228,7 +1234,7 @@ async function testOrbitRenders() {
     assert.match(api.orbitNavigationUrl('detail_map',true,true), /mask=1$/);
     // Traverse the actual Studio menu. Saving a new focus supersedes today's last tab.
     api.applyCinemaAction('cinema_finora',api.demoSnapshot());
-    const choices = [3,1,5,3,8,3,2,-1];
+    const choices = [3,1,5,3,7,1,9,3,2,-1];
     api.Alert = function () {
       this.addAction = this.addCancelAction = () => {};
       this.presentSheet = async () => { assert.ok(choices.length); return choices.shift(); };
@@ -1302,6 +1308,65 @@ async function testOrbitRenders() {
     assert.equal(widget.url, 'scriptable:///run?scriptName=Orbit&orbitAction=quick');
     assert.ok(older.texts.indexOf('+ Expense') < older.texts.indexOf('+500 ml'));
   }
+  // Native actions must work without app URLs and never replay an old confirmation.
+  {
+    cMem.clear();
+    const run = mkCinemaCtx('actions',null,true,true,true), api = run.ctx;
+    vm.runInContext(orbitCode.slice(0,orbitCode.indexOf('// Scriptable supports top-level await.')),api);
+    const snap = {...api.demoSnapshot(),demo:false,generatedAt:new Date().toISOString()};
+    api.writeCache(snap);
+    const build = (world,actionId,extra={}) => {
+      run.texts.length = run.actions.length = 0;
+      return api.buildWidget(world,world==='actions'?'small':'medium',{snapshot:snap,freshness:'live'},false,false,{actionId,...extra});
+    };
+    assert.equal(api.parseParam('actions,background:transparent').style.background,'transparent');
+    for (const progress of ['rings','bars']) {
+      assert.equal(build('cinema',null,{background:'transparent',preview:true,focus:'yutori',progress}).backgroundStyle,'transparent');
+      assert.ok(run.meters.some(([n,type])=>type===(progress==='rings'?'circular':'linear') && n>0 && n<=100));
+    }
+    build('details','detail_finora');
+    assert.ok(run.actions.includes('detail_txn_0'));
+    build('details','detail_txn_0');
+    assert.match(run.texts.join(' '),/Back to recent/);
+    for (const mapOn of [true,true,false]) {
+      build('details','detail_map',{mapOn});
+      assert.ok(run.actions.includes('detail_map:'+mapOn));
+    }
+    build('details','detail_brief');
+    assert.equal(run.actions.filter(id=>id==='detail_growing').length,2);
+    api.Keychain.set('orbit.favorites', JSON.stringify({amount:80,merchant:'Tea',category:'Dining',memory:'Walk'}));
+    build('actions',null,{privacy:'discreet'});
+    assert.ok(!run.actions.some(id=>id.startsWith('preset_')));
+    build('actions');
+    assert.ok(run.actions.includes('preset_cash') && run.actions.includes('preset_memory'));
+    build('actions','preset_cash');
+    const save = run.actions.find(id=>id.startsWith('preset_save_cash_'));
+    assert.ok(save && !save.includes('Tea') && run.actions.includes('preset_cancel'));
+    const saves = [];
+    api.submitCaptureWithOutbox = async e => {saves.push(e);return {ok:true};};
+    assert.equal(await api.handleFavorite(save),'Saved');
+    assert.equal(await api.handleFavorite(save),'Tap again');
+    assert.equal(saves[0].amount,80);
+    assert.equal(saves[0].merchant,'Tea');
+    build('actions','preset_memory');
+    const canceled = run.actions.find(id=>id.startsWith('preset_save_memory_'));
+    assert.ok(canceled);
+    await api.handleFavorite('preset_cancel');
+    assert.equal(await api.handleFavorite(canceled),'Tap again');
+    assert.equal(saves.length,1);
+    snap.yutori.dueTasks = [{id:'t1',title:'Walk'},{id:'t2',title:'Read'}];
+    api.writeCache(snap);
+    build('details','detail_yutori');
+    const done = run.actions.find(id=>id.startsWith('yutori_done_'));
+    assert.ok(done);
+    assert.equal(await api.completeDisplayedItem(done),'Saved');
+    assert.equal(saves[1].taskId,'t1');
+    build('details','detail_yutori');
+    assert.equal(await api.completeDisplayedItem(done),'Check list');
+    assert.equal(saves.length,2);
+    cMem.clear();
+  }
+
   // Lock Screen selection, safe rendering and routing must agree in every family.
   {
     const {ctx, texts, actions} = helperRun;
@@ -1321,7 +1386,9 @@ async function testOrbitRenders() {
     assert.equal(activity('Morning walk',18), 'Check your routine');
     assert.equal(activity('Morning meditation',7), 'A quiet minute');
     assert.equal(cue(9,'water'), '1.75 L');
-    assert.equal(ctx.lockModel(sample,'water',9,false,'live',0.5).compact, '2.25 L');
+    assert.equal(cue(9,'water',{...sample,yutori:{ok:false}}),'No data');
+    assert.equal(cue(9,'water',{...sample,yutori:{ok:true,waterToday:0}}),'0 L');
+    assert.equal(ctx.lockModel(sample,'water',9,false,'live',0.5).compact, 'Queued');
     assert.equal(cue(9,'water',{...sample,yutori:{...y,waterToday:null}}), 'No log');
     assert.equal(cue(9,'oxygen'), '3/5');
     assert.equal(cue(9,'oxygen',{...sample,yutori:{...y,dailyGoal:0}}), 'No update');
@@ -1642,6 +1709,7 @@ async function testOrbitRenders() {
     assert.ok(actR.texts.some((t) => /L today|Tap to log/.test(t)), `actions (${sz}) must include water micro-stat`);
   }
   const doneSnap = Object.assign(helperRun.ctx.demoSnapshot(), {
+    demo: false,
     generatedAt: new Date().toISOString(),
     yutori: Object.assign({}, helperRun.ctx.demoSnapshot().yutori, {
       dueTasks: [{ id: 'T-101', title: 'Pay bill' }],
@@ -1654,7 +1722,7 @@ async function testOrbitRenders() {
   ytDone.ctx.Keychain.contains = (k) => k === 'orbit.v4.snapshot' || k === 'orbit.v2.url' || k === 'orbit.v2.token' || ytOrigHas(k);
   ytDone.ctx.Keychain.get = (k) => k === 'orbit.v4.snapshot' ? JSON.stringify(doneSnap) : k === 'orbit.v2.url' ? 'https://script.google.com/macros/s/abc/exec' : k === 'orbit.v2.token' ? 'x'.repeat(64) : ytOrigGet(k);
   await vm.runInContext('(async () => {\n' + orbitCode + '\n})()', ytDone.ctx, { filename: 'Orbit.js' });
-  assert.ok(ytDone.actions.includes('yutori_complete_top'), 'details yutori tab must expose 1-tap Done when capture is configured and task/habit id exists');
+  assert.ok(ytDone.actions.some(id=>id.startsWith('yutori_done_')), 'details yutori tab must expose 1-tap Done when capture is configured and task/habit id exists');
   assert.equal(helperRun.ctx.pickTopCompletableYutori(doneSnap).payload.action, 'yutori_task_complete');
   assert.equal(helperRun.ctx.pickTopCompletableYutori(doneSnap).payload.taskId, 'T-101');
 

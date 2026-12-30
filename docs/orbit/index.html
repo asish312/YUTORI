@@ -245,6 +245,21 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
 .studioSave button:first-child{min-width:30%;color:#c4cedf;font-size:13px}
 #panel .studioSave .primary{margin:0;flex:1}
 @media(max-width:380px){#hero .metrics,#sample .metrics{gap:3%}#hero .metrics span{font-size:10px}#deckHead{padding-inline:10px;gap:5px}#deckHead button{font-size:11px}.reading{gap:3px!important}}
+/* A simulated shared wallpaper lets the browser show through all three widgets. */
+#phone.clearHome,#sample[data-background=transparent]{
+  background:radial-gradient(ellipse 70% 55% at 100% 30%,#885362,transparent 88%),
+    radial-gradient(ellipse 80% 50% at 0 63%,#296875,transparent 93%),
+    linear-gradient(150deg,#0f2036,#443353 40%,#183248 77%,#101526)!important}
+.clearHome #plate,.clearHome #weather,.clearHome #hero .shade,#sample[data-background=transparent] canvas,#sample[data-background=transparent] .shade{display:none}
+.clearHome #widget,.clearHome #deck,.clearHome #actions button{
+  background:linear-gradient(145deg,#edfaff09,#0b0b253b)!important;
+  box-shadow:inset 0 1px 0 #fff3,0 6px 24px #09122023;border-color:#ffffff30}
+.clearHome #tabs{background:#0a14222b}
+.clearHome #main,.clearHome #main button{--muted:#dde8f6;text-shadow:0 1px 3px #050a1a70}
+.clearHome #tabs small,.clearHome #deckNav button,.clearHome #details small,.clearHome #actions small{color:#d6e1f4}
+#actions .confirmQuick{grid-column:1/-1;display:grid;gap:10px;padding:15px;background:#0e1523a6;border:1px solid var(--line);border-radius:18px}
+#actions .confirmQuick button{justify-content:center;min-height:36px;flex:1}
+#actions .confirmQuick .between{gap:10px}
 @media(max-height:520px){#sample{display:none}}
 </style></head>
 <body>
@@ -277,7 +292,7 @@ body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#
     <div class="between"><h2 class="overline">Orbit &nbsp; / &nbsp; Sample data</h2><button id="toHome">Home screen</button></div>
     <div class="segments" id="lockTimes" aria-label="Time of day"></div>
     <div class="lockInputs">
-      <label>Scenario<select id="casePick"><option value="routine">Daily routine</option><option value="linked">From home</option><option value="care">Care due today</option><option value="overdue">Care overdue</option><option value="tomorrow">Care tomorrow</option><option value="payment">Payment due</option><option value="over">Over budget</option><option value="task">Task due</option><option value="clear">All clear</option><option value="sleep">Quiet hours</option><option value="stale">Stale data</option><option value="offline">Offline</option></select></label>
+      <label>Scenario<select id="casePick"><option value="routine">Daily routine</option><option value="linked">From home</option><option value="care">Care due today</option><option value="overdue">Care overdue</option><option value="tomorrow">Care tomorrow</option><option value="payment">Payment due</option><option value="over">Over budget</option><option value="dry">No water log</option><option value="task">Task due</option><option value="clear">All clear</option><option value="sleep">Quiet hours</option><option value="stale">Stale data</option><option value="offline">Offline</option></select></label>
       <label>Circle<select id="circlePick"><option value="water">Water</option><option value="oxygen">Daily Oxygen</option><option value="none">None</option></select></label>
     </div>
     <div class="between"><button id="lockPriv">Privacy <span class="switch"></span></button><button id="installOrbit">Get Orbit</button><button id="lockReset">Reset</button></div>
@@ -767,7 +782,8 @@ const ORBIT_STUDIO = {
   density: ['calm', 'balanced', 'detailed'],
   progress: ['bars', 'rings', 'dots', 'none'],
   landscape: ['auto', 'seasonal', 'dawn', 'day', 'dusk', 'night'],
-  focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private']
+  focus: ['auto', 'yutori', 'finora', 'growing'], privacy:['full','discreet','private'],
+  background:['standard','transparent']
 };
 function orbitLight(hr, landscape) {
   const fixed = { dawn:6.5, day:13, dusk:18.5, night:22.75 };
@@ -859,7 +875,7 @@ let state=initial(),animation=0,toastTimer,start,returnFocus;
 const money=n=>'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2}),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Only presentation choices persist. The fictional ledger stays in memory.
 const studioKey='orbit.studio.v1';
-function defaults(){return {pack:'cinema',density:'balanced',progress:'bars',landscape:'auto',focus:'auto',privacy:'full'}}
+function defaults(){return {pack:'cinema',density:'balanced',progress:'bars',landscape:'auto',focus:'auto',privacy:'full',background:'standard'}}
 function loadStyles(){
   const saved=defaults();
   try{
@@ -936,16 +952,17 @@ function copyFor(v,w,priv,shot){
 }
 function studio(){
   const draft={...state.style,privacy:state.priv?'private':state.style.privacy==='discreet'?'discreet':'full'};
-  const labels={pack:'Appearance',density:'Detail level',progress:'Progress',landscape:'Landscape',focus:'Opening scene',privacy:'Privacy'};
+  const labels={pack:'Appearance',density:'Detail level',progress:'Progress',landscape:'Landscape',focus:'Opening scene',privacy:'Privacy',background:'Background'};
   const caption=v=>({cinema:'Cinema',auto:'Auto',yutori:'Yutori',finora:'Finora',growing:'Growing'})[v]||v[0].toUpperCase()+v.slice(1);
   const groups=Object.keys(labels).map(k=>'<div class="optionGroup"><h3>'+labels[k]+'</h3><div class="choices '+k+'">'+ORBIT_STUDIO[k].map(value=>'<button data-key="'+k+'" data-value="'+value+'" aria-pressed="'+(draft[k]===value)+'">'+(k==='pack'?'<i></i>':'')+caption(value)+'</button>').join('')+'</div></div>').join('');
-  openSheet('Orbit Studio','<div id="sample"></div><div class="studioFields">'+groups+'<p>Discreet hides finances, family details and the brief. Private hides all metrics. Save these styles in this browser or use Get Orbit to copy them to Scriptable.</p></div><div class="studioSave"><button data-do="close">Cancel</button><button class="primary" id="saveStyle">Save style</button></div>');
+  openSheet('Orbit Studio','<div id="sample"></div><div class="studioFields">'+groups+'<p>Transparent previews your wallpaper on compatible iOS 27.2+ Home Screens. Discreet hides finances, family details and the brief. Private hides all metrics. Save these styles in this browser or use Get Orbit to copy them to Scriptable.</p></div><div class="studioSave"><button data-do="close">Cancel</button><button class="primary" id="saveStyle">Save style</button></div>');
   const draw=()=>{
     const before=state, w=draft.focus==='auto'?state.world:sheets.indexOf(draft.focus);
     state={...state,style:draft,world:w,priv:draft.privacy==='private'};
     try{
       const v=values(),sample=$('sample'),art=artFor(v);
       sample.dataset.theme=draft.pack;
+      sample.dataset.background=draft.background;
       sample.style.setProperty('--accent',colors[w]);
       sample.style.backgroundImage='url("'+PLATES[art.scene.plate]+'")';
       sample.innerHTML='<canvas width="740" height="336"></canvas><span class="shade"></span>'+copyFor(v,w,masked(w),periods[state.time]);
@@ -998,6 +1015,7 @@ function refreshArt(){
 stop();if(locked){if($('overlay').hidden)drawLock();return;}
 const {scene,env}=artFor(values()),plate=scene.plate;
 if($('plate').dataset.plate!==plate){$('plate').src=PLATES[plate];$('plate').dataset.plate=plate}
+if(state.style.background==='transparent')return;
 let origin=performance.now(),last=-100;
 function frame(now){if(now-last>=60){last=now;ctx.clearRect(0,0,370,168);paintWatershed(pen,env,scene,(now-origin)/1000)}
 if(state.live&&!env.minimal&&!motionQuery.matches&&!document.hidden&&$('overlay').hidden&&state.mode!==2)animation=requestAnimationFrame(frame)}
@@ -1029,8 +1047,11 @@ function lockModel(snap, world, hr, privacy, freshness, pendingWater) {
   const active = Number.isFinite(y && y.completedToday) && y.completedToday >= 0 &&
     Number.isFinite(y.dailyGoal) && y.dailyGoal > 0;
   if (world === 'water') {
-    if (!y || !Number.isFinite(y.waterToday) || y.waterToday < 0) return item('No log', '', '', '—');
-    const litres = Math.round((y.waterToday + (pendingWater || 0)) * 100) / 100;
+    if (!y || (y.waterToday != null && (!Number.isFinite(y.waterToday) || y.waterToday < 0)))
+      return item('No data', 'Check YUTORI sync', '', 'No data');
+    if (pendingWater > 0) return item('Sync pending', 'Water awaiting sync', 'yutori', 'Queued');
+    if (y.waterToday == null) return item('No log', 'No water recorded today', 'yutori', 'No log');
+    const litres = Math.round(y.waterToday * 100) / 100;
     return item(litres + ' L', 'Logged today', 'yutori', litres + ' L');
   }
   if (world === 'oxygen') {
@@ -1095,7 +1116,7 @@ function drawLock(){
   const snap={
     yutori:{ok:true,completedToday:live?v.count:scenario==='clear'?5:[0,2,3,4][t],dailyGoal:5,
       remainingActivities:live?names:['Morning stretch','Water','Evening walk','Write a reflection'],
-      waterToday:v.water,dueTodayTasks:scenario==='task'?1:0},
+      waterToday:scenario==='dry'?null:v.water,dueTodayTasks:scenario==='task'?1:0},
     family:{ok:true,daysUntil:scenario==='care'?0:scenario==='tomorrow'?1:16,
       overdueCount:scenario==='overdue'||(live&&state.overdue)?1:0,prepStatus:live&&state.booked?'booked':''},
     finora:{ok:true,paymentDueToday:scenario==='payment',paceState:scenario==='over'||(live&&v.left<0)?'over':'calm'}
@@ -1202,16 +1223,18 @@ function install(){
   const priv=state.priv;
   const custom = Object.keys(state.style).filter(k=>k!=='privacy'&&state.style[k]!==defaults()[k])
     .map(k=>','+k+':'+state.style[k]).join('');
+  const bg=state.style.background==='transparent'?',background:transparent':'';
   const params = [
     'cinema,steps:'+state.stepsGoal+',water:'+state.waterGoal+',sky:'+['natural','universe','minimal'][state.mode]+custom,
-    'details,steps:'+state.stepsGoal+',water:'+state.waterGoal,
-    'actions,water:'+state.waterGoal+',order:'+state.order.map(k=>({expense:'cash',smart:'capture'})[k]||k).join('-')
+    'details,steps:'+state.stepsGoal+',water:'+state.waterGoal+bg,
+    'actions,water:'+state.waterGoal+',order:'+state.order.map(k=>({expense:'cash',smart:'capture'})[k]||k).join('-')+bg
   ].map(v=>v+(priv?',private':state.style.privacy==='discreet'?',discreet':''));
   openSheet('Orbit for iPhone','<div class="installInfo"><p>Download the script, then open it in Scriptable. Your sample records stay in this sandbox.</p><a class="primary" href="Orbit.scriptable" download="Orbit.scriptable">Download Orbit.scriptable</a><p>Use these widget parameters to match your preferences. Tap a line to select it.</p>'+params.map((v,i)=>'<p>'+['Medium · Cinema','Medium · Detail deck','Small or medium · Quick log'][i]+'<br><code>'+v+'</code></p>').join('')+'<p>Run Orbit to connect the read bridge and optional capture gateway. Use Preview Lock Screen to set up lock widgets.</p><a href="https://github.com/asish312/YUTORI/blob/main/orbit/Setup.md">Setup guide</a></div>');
 }
 $('installOrbit').onclick=install;
 function render(){
   $('phone').classList.toggle('locked',locked);
+  $('phone').classList.toggle('clearHome',!locked && state.style.background==='transparent');
   const v=values(),{time:t,world:w,priv,overdue,booked}=state,shot=periods[t];
   $('clock').textContent=['06:30','13:00','18:30','22:45'][t];
   $('settings').innerHTML=icon('settings',19);
@@ -1231,11 +1254,18 @@ function render(){
   $('actionBox').classList.toggle('hidden',!state.actions||priv);
   $('history').hidden=masked(1);
   const pending=ledger().filter(r=>r.needsReview).length;
+  if (masked(1) || !state.actions) state.confirmQuick=null;
   const stats={water:v.water+' L today',expense:masked(1)?'Quick cash':pending?pending+' to review':'Reviewed',memory:masked(2)?'Log moment':v.memories.length?'Today':'4d ago',smart:'Text or dictation'};
+  if (state.favorites && !masked(1)) {stats.expense='₹80 · Tea';stats.memory='Family walk'}
   $('actions').innerHTML=priv?'':state.order.map(k=>{
     const [n,s,c]=quick[k];
     return '<button data-do="'+k+'" style="--c:'+c+'"><i>'+icon(s,20)+'</i><span>'+n+'<small>'+stats[k]+'</small></span></button>';
   }).join('');
+  if (state.confirmQuick) {
+    const label=state.confirmQuick==='expense'?'Tea · ₹80':'Family walk';
+    $('actions').innerHTML='<div class="confirmQuick"><small>QUICK LOG · SAMPLE</small><b>'+label+
+      '</b><div class="between"><button data-do="cancelQuick">Cancel</button><button data-do="saveQuick">Save</button></div></div>';
+  }
   $('times').innerHTML=periods.map((n,i)=>'<button data-do="time" data-i="'+i+'" aria-pressed="'+(i===t)+'">'+icon(['sunrise','day','dusk','night'][i],19)+n+'</button>').join('');
   $('skyBtn').innerHTML='<span>'+icon('sky',17)+modes[state.mode]+'</span>'+icon('right',14);
   const m=$('motion');
@@ -1308,7 +1338,7 @@ $('logform').onsubmit=e=>{e.preventDefault();const x=$('memo').value.trim();if(s
 if(water){const ml=Math.round(+water[1]*(water[2].toLowerCase()==='l'?1000:1));if(ml>0&&ml<=9999)return add('water',ml,'Water')}if(exp&&+exp[2]>0&&+exp[2]<=999999)return add('expense',+exp[2],exp[1]);if(mem)return add('memory',0,mem[1]);$('panel').querySelector('.err').textContent=smart?'Use one of the formats above.':'Enter a memory.'}
 }
 function historySheet(){openSheet('Session history',state.logs.length?state.logs.map((x,i)=>'<div class="line"><span>'+esc(x.text)+'<small>'+({expense:money(x.amount),water:x.amount+' ml',memory:'Memory'})[x.type]+(x.queued?' · Queued':' · Saved')+'</small></span><button class="del" data-do="delete" data-i="'+i+'">Undo</button></div>').join(''):'<p>Nothing logged yet. Add water, an expense or a memory to see it here.</p>')}
-function settings(){openSheet('Customize Orbit',choice('Orbit Studio','Preview styles, progress and privacy','studio',0,false)+choice('Daily goals','Adjust steps and hydration','goals',0,false)+choice('Quick log order','Rearrange the four actions','order',0,false)+choice('Connection simulator','Try offline capture and retry','connect',0,false)+choice('Quick log','Show the four shortcuts.','actions',0,state.actions)+choice('Private view','Hide values, names and history.','privacy',0,state.priv)+choice('Sky and events',modes[state.mode],'sky',0,false)+primary('close','Done'))}
+function settings(){openSheet('Customize Orbit',choice('Orbit Studio','Preview styles, progress and privacy','studio',0,false)+choice('Daily goals','Adjust steps and hydration','goals',0,false)+choice('Quick Log favorites','Try Tea · ₹80 and Family walk with inline confirmation','favorites',0,!!state.favorites)+choice('Quick log order','Rearrange the four actions','order',0,false)+choice('Connection simulator','Try offline capture and retry','connect',0,false)+choice('Quick log','Show the four shortcuts.','actions',0,state.actions)+choice('Private view','Hide values, names and history.','privacy',0,state.priv)+choice('Sky and events',modes[state.mode],'sky',0,false)+primary('close','Done'))}
 function sky(){openSheet('Sky and events',modes.map((n,i)=>choice(n,['Use the time of day and lunar cycle.','Preview a Saturn visit at night.','Keep the scenery still.'][i],'mode',i,state.mode===i)).join('')+'<p>Night previews</p>'+choice('Full moon','Moonlight over the valley.','full',0,state.moon==='full')+choice('New moon','Watch for a meteor above the bench.','new',0,state.moon==='new'))}
 function switchTo(i){state.world=(i+3)%3;render()}
 document.addEventListener('click',e=>{
@@ -1338,9 +1368,11 @@ case 'review':{
 case 'tab':state.map=false;state.tab=i;break;
 case 'previous':state.map=false;state.tab=(state.tab+3)%4;break;
 case 'next':state.map=false;state.tab=(state.tab+1)%4;break;
-case 'routine':return detail(0);
-case 'budget':return detail(1);
-case 'family':return detail(2);
+case 'routine':case 'budget':case 'family':{
+  const w=['routine','budget','family'].indexOf(a);
+  if (state.tab===3 && b.closest('#details')) {state.tab=[1,0,2][w];state.map=false;break}
+  return detail(w);
+}
 case 'install':return install();
 case 'chooseTime':return openSheet('Time of day',periods.map((n,k)=>choice(n,TIMES[k].label.slice(0,5),'time',k,k===state.time)).join(''));
 case 'goals':return goals();
@@ -1356,7 +1388,20 @@ case 'network':{
   }
   break;
 }
-case 'water':return add(a,500,'Water');case 'expense':case 'memory':case 'smart':return entry(a);
+case 'favorites':state.confirmQuick=null;state.favorites=!state.favorites;closeSheet();break;
+case 'cancelQuick':state.confirmQuick=null;break;
+case 'saveQuick':{
+  const key=state.confirmQuick;
+  state.confirmQuick=null;
+  if(!key||masked(1)||!state.favorites)break;
+  render();
+  return key==='expense'?add(key,80,'Tea'):add(key,0,'Family walk');
+}
+case 'water':return add(a,500,'Water');
+case 'expense':case 'memory':
+  if (b.closest('#actions') && state.favorites && !masked(1)){state.confirmQuick=a;break}
+  return entry(a);
+case 'smart':return entry(a);
 case 'time':state.time=i;state.moon='auto';break;
 case 'motion':state.live=!state.live;break;
 case 'overdue':state.overdue=!state.overdue;if(state.overdue)state.booked=false;break;

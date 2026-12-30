@@ -17,6 +17,27 @@ Orbit brings YUTORI routines, FINORA spending and Growing Together care reminder
 
 The browser uses fictional records and local text rules for Smart log. Reloading clears sample edits. Saved Studio preferences stay in this browser until **Reset**. No credentials, Google Sheets or AI service are needed.
 
+### A walk, a drink and a cup of tea
+
+After a walk, open **YUTORI** in Details and tap **Done** beside the walk. Tap **+500 ml** in Quick Log. If tea is a regular purchase, save it once in **Quick Log favorites**. Next time, tap **Expense**, check the amount and choose **Save**. Tap **FINORA** to read the latest transactions. These controls work on the Home Screen with compatible Scriptable widgets and Quick Capture connected.
+
+| Wallpaper preview | Confirming a favorite |
+|---|---|
+| <img src="screens/wallpaper.jpg" width="300" alt="Three Orbit widgets sharing a blue and rose wallpaper with step and water progress"> | <img src="screens/confirm-expense.jpg" width="300" alt="An example tea expense of ₹80 with Cancel and Save on the widget"> |
+
+Try it in the [sandbox](https://asish312.github.io/YUTORI/orbit/). Choose **Customize → Orbit Studio → Background → Transparent**, save the style, then enable **Quick Log favorites** under Customize. The browser simulates the wallpaper and supplies sample favorites. On iPhone you choose your own entries.
+
+### Where each tap goes
+
+| Widget | On the Home Screen | When another screen opens |
+|---|---|---|
+| **Cinema** · medium | Tap the headline for the story and again to return. Use the footer to switch worlds. The water control adds 500 ml. | **↗** opens the current world’s website. |
+| **Details** · medium | Tap a transaction to inspect it and tap **Back to recent** to refresh. Switch **Map** on or off. Tap a Brief line to jump to its tab. Tap **Done** beside a supported task or habit. | **↗** opens the relevant site. **+ Expense**, **+ Memory** and **AI Log** open input forms. |
+| **Actions** · small or medium | Log water directly. For a saved expense or memory, tap its tile and choose **Save** or **Cancel**. | Custom text or voice needs Scriptable. Medium has separate form links. Small has one shared Quick Log link for ordinary taps. |
+| **Lock Screen** | Read one reminder and today’s water or routine progress. | A linked reminder opens the matching website. Water opens YUTORI when linked. Lock Screen taps never save an entry. |
+
+[Set up the three website links, favorites and wallpaper](Setup.md#home-screen-controls)
+
 ### What the landscapes show
 
 | Orbit Studio | FINORA spending | Growing Together memories |

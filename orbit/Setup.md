@@ -20,13 +20,24 @@
 | **Four-tab detail deck** *(optional)* | **Medium** | `Orbit` | `details` or `finora-txns` | **`Run Script`** |
 | **Quick Capture Dock** *(optional)* | **Small / Medium** | `Orbit` | `actions` | **`Run Script`** |
 
+### Home Screen controls
+
+Update Scriptable and replace the contents of the existing **Orbit** script with [Orbit.js](Orbit.js). Keep its name and parameters. The controls use [Scriptable widget actions](https://scriptable.app/docs/reference/widgetstack/#setactiontitle-options) on supported iOS and iPadOS 17+ widgets. Older versions may open Scriptable for navigation. Tap the labeled controls because iOS may launch the app from empty space.
+
+1. **Website links.** Under **Orbit → Connect Read Bridge**, keep your existing bridge credentials and fill the three optional App URL fields with the HTTPS pages you use for FINORA, Growing Together and YUTORI. Choose **Save & Test**. Each **↗** follows the current scene or tab. Keep the read and capture endpoints in their own connection fields.
+2. **Direct logging.** Connect Quick Capture once. Tap the water control to log 500 ml. On the YUTORI tab, **Done** applies to the item beside it. A late second tap cannot complete the next task. The Map switch appears where history is available.
+3. **Optional favorites.** In **Orbit → Quick Log favorites**, save a merchant, amount and optional category, a repeatable memory title, or both. Clear the corresponding fields to remove a favorite. These settings stay in Keychain. Favorites require a connected data source and Full privacy mode. Tap the Actions tile and confirm within two minutes. **Cancel** abandons the save. For a different entry, tap **Custom entry ↗**. Free-form entries and AI dictation use Scriptable. The small widget has one shared link for ordinary taps. Choose medium for individual form links.
+4. **Wallpaper.** In **Orbit Studio → Background**, choose **Transparent**, then **Save on this device**. [Scriptable transparency](https://scriptable.app/docs/reference/listwidget/#backgroundstyle) requires iOS or iPadOS 27.2 or newer. It replaces the scene with your wallpaper. The system can add glass or an outline. Older devices retain the regular artwork. Choose **Standard** to restore the landscapes. To keep Cinema scenic, set only the other widgets to `details,background:transparent` and `actions,background:transparent`.
+
+The new controls use the existing bridge and capture endpoints. For older installations missing water or ledger updates, see [Recent transactions and water](#recent-transactions-and-water).
+
 ### Orbit Studio
 
 Run **Orbit** in Scriptable, scroll to **Orbit Studio**, then select **Preview Cinema** to see your choices. **Save on this device** keeps them in Keychain. Your existing three widgets pick up the changes on refresh. You can set step and water goals once here. Cinema starts with 8,000 steps and 2.5 L as display targets.
 
 Appearance, progress, detail level, lighting and opening scene control Cinema. Automatic focus chooses a scene from the day's priorities. Choosing a different scene in Studio resets that selection. Tap the footer to browse at any time. Explicit widget options override style defaults.
 
-In **Details**, tap **Map** on YUTORI or Growing for 30 days of activity or memories. FINORA shows daily net spending this month and compares elapsed time with budget used, including committed bills already in the budget calculation. The grid reads left to right from the oldest date. The outline marks today. Tap **List** to return. The map is available only for visible data from a compatible read bridge. Individual day inspection is a browser feature.
+In **Details**, tap **Map** on YUTORI or Growing for 30 days of activity or memories. FINORA shows daily net spending this month and compares elapsed time with budget used, including committed bills already in the budget calculation. The grid reads left to right from the oldest date. The outline marks today. Turn **Map** off or tap the grid to return. In the sandbox, tap **List**. The map is available only for visible data from a compatible read bridge. Individual day inspection is a browser feature.
 
 **Discreet** keeps routines visible and masks finance, family and brief details. **Private** also masks routines. These settings apply to the three Home Screen widgets above. The global Privacy Mask covers the Lock Screen too. Widget parameters and source privacy settings can always restrict what appears.
 
@@ -34,6 +45,7 @@ In **Details**, tap **Map** on YUTORI or Growing for 30 days of activity or memo
 - `steps:8000,water:2.5` shows your daily targets in steps and litres on Cinema and Details. Quick log also accepts the water target.
 - `order:cash-water-memory-capture` sets the reading order of Quick log. Include all four keys once. The `capture` key opens Smart Capture.
 - `pack:cinema` *(default)* · `pack:obsidian` · `pack:aurora` · `pack:minimal`
+- `background:standard` · `background:transparent`
 - `progress:bars` · `progress:rings` · `progress:dots` · `progress:none`
 - `density:calm` · `density:balanced` · `density:detailed`
 - `landscape:auto` · `landscape:seasonal` · `landscape:dawn` · `landscape:day` · `landscape:dusk` · `landscape:night`
@@ -64,7 +76,9 @@ Orbit keeps up to 25 unsynced entries on the device. When the queue is full, a n
 
 1. For a new installation, open [Orbit.scriptable](https://asish312.github.io/YUTORI/orbit/Orbit.scriptable) in Scriptable. For an existing installation, replace the script contents with [Orbit.js](Orbit.js) and keep the same name. Run **Orbit → Preview Lock Screen**. Orbit labels sample data until you connect a read Bridge.
 2. Customize the iPhone Lock Screen. Add a rectangular Scriptable widget under the clock, choose the `Orbit` script and leave the parameter blank for Next Up. For just the headline, use `next` inline above the clock instead.
-3. Optionally add one circular Scriptable widget with the same script. Leave the parameter blank for `water` (litres logged today, including pending additions) or enter `oxygen` for Daily Oxygen progress. Missing values stay unknown.
+3. Optionally add one circular Scriptable widget with the same script. Leave the parameter blank for `water` (litres recorded today) or enter `oxygen` for Daily Oxygen progress. A recorded zero appears as **0 L**. **No log** means the YUTORI snapshot has no water total for today. **No data** means the source or reading was unavailable or invalid. **Queued** marks water waiting to sync. Privacy and stale or offline states take priority.
+
+**Open commitment** means YUTORI reported an open task dated today or earlier, or an open task without a date. Check **Details → YUTORI** for the title. The Lock Screen keeps it private.
 
 **Privacy.** The cue can reveal a category such as care or spending. Use `next:private` to hide it, or enable the global Privacy Mask to hide all widgets including circles. Lock Screen widgets ignore `:amounts`, use fixed phrases and never log entries. A cue can link to the relevant configured app URL.
 
