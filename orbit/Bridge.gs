@@ -1418,7 +1418,7 @@ function readYutori_(props, tz, now) {
 
   // Raw_Events — mirrors acceptedActivityEvents_ rules!
   const rawRows = fetchHeaderRows_(ss, 'Raw_Events', 1, 2);
-  let missedToday = 0;
+  const todayMissedSet = {};
   let rawWater = 0;
   const waterEvents = new Set();
   rawRows.forEach(function (r) {
@@ -1433,9 +1433,10 @@ function readYutori_(props, tz, now) {
     if (!actId) return;
 
     const evType = String(r.event_type || '').trim().toUpperCase();
+    const metricCode = String(r.metric_code || '').trim().toUpperCase();
     // Quick Capture writes individual drinks here, not to Health_Daily_Metrics.
     if (day === todayIso && actId === 'WATER_INTAKE' && evType === 'ACTIVITY_OBSERVATION' &&
-        String(r.metric_code || '').toUpperCase() === 'WATER_LITRES' &&
+        metricCode === 'WATER_LITRES' &&
         typeof r.value_number !== 'boolean' && Number.isFinite(Number(r.value_number)) && +r.value_number > 0) {
       const key = String(r.idempotency_key || r.event_id);
       if (!waterEvents.has(key)) {
@@ -1448,12 +1449,18 @@ function readYutori_(props, tz, now) {
       return;
     }
     if (Object.keys(enabledSet).length && !enabledSet[actId]) return;
-    if (evType === 'ACTIVITY_MISSED') {
-      if (day === todayIso) missedToday++;
+    // Exempt/skipped habits are neither completed nor missed.
+    if (evType === 'ACTIVITY_EXEMPT' || evType === 'ACTIVITY_SKIPPED' || metricCode === 'SKIPPED') {
       return;
     }
+    if (evType === 'ACTIVITY_MISSED') {
+      if (day === todayIso && !windowDone[day][actId]) todayMissedSet[actId] = true;
+      return;
+    }
+    if (day === todayIso && todayMissedSet[actId]) delete todayMissedSet[actId];
     windowDone[day][actId] = true;
   });
+  const missedToday = Object.keys(todayMissedSet).length;
 
   // Optional Health_Daily_Metrics bridge (same mapping as YUTORI/apps-script/Capture.gs)
   const hdmRows = fetchHeaderRows_(ss, 'Health_Daily_Metrics', 1, 2);

@@ -1164,7 +1164,168 @@ async function testOrbitRenders() {
   assert.ok(obCtx.cancelQueuedRetry(task.requestId));
   assert.equal(obCtx.readDetailState().doneIds.length, 0);
 
-  console.log('✓ CaptureGateway.gs + Orbit Outbox passed all security, idempotency, 🔒-protection & AI-parse tests!');
+  // ============================================================================
+  // 3b. Test yutori_day_sync + habit states + Notes parsing + Digital upsert
+  // ============================================================================
+  const ytDigitalSheet = makeMutableSheet([['event_id','local_date','app','duration_minutes','purpose','worth','notes','open_count','first_seen_at','last_seen_at','classification_source','source','created_at','updated_at']]);
+  const syncRaw = makeMutableSheet([['event_id','idempotency_key','occurred_at','local_date','event_type','domain','activity_id','metric_code','value_number','value_text','unit','source','source_record_id','captured_at','quality_status','schema_version','payload_json']]);
+  const syncTasks = makeMutableSheet([['task_id','local_date','title','domain','priority','estimated_minutes','actual_minutes','status','carried_forward_from','source','created_at','updated_at','notes']]);
+  const syncCache = new Map();
+  const syncCtx = {
+    console, Date, Math, Number, String, Boolean, Array, Object, JSON, RegExp, parseInt, isFinite,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => capProps[k] ?? null, getProperties: () => Object.assign({}, capProps), setProperty: (k, v) => { capProps[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => syncCache.get(k) || null, put: (k, v) => { syncCache.set(k, v); } }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    SpreadsheetApp: {
+      flush: () => {},
+      openById: () => ({ getSheetByName: (name) => ({ 'Raw_Events': syncRaw, 'Commitments': syncTasks, 'Digital_Discipline': ytDigitalSheet })[name] || null })
+    },
+    Utilities: {
+      formatDate: (d, _tz, fmt) => (fmt === 'yyyy-MM-dd' ? d.toISOString().slice(0, 10) : '2027-01-02'),
+      getUuid: () => 'abcdef12-1234-1234-1234-1234567890ab',
+      computeDigest: () => [1,2,3,4],
+      DigestAlgorithm: { SHA_256: 'SHA256' }
+    },
+    ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: (t) => ({ _text: t, setMimeType() { return this; } }) },
+    UrlFetchApp: { fetch: () => { throw new Error('unused'); } }
+  };
+  vm.createContext(syncCtx);
+  vm.runInContext(captureCode, syncCtx);
+  const syncPost = (body) => JSON.parse(syncCtx.doPost({ postData: { contents: JSON.stringify(body) } })._text);
+
+  // Strict calendar date validation (rejects impossible dates like 2027-02-30)
+  assert.equal(syncCtx.validIsoDate_('2027-02-30'), '');
+  assert.equal(syncCtx.validIsoDate_('2027-01-02'), '2027-01-02');
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_habit_log', requestId: 'sync_bad_date', activityId: 'WORKOUT', localDate: '2027-02-30' }).error, 'INVALID_DATE');
+
+  // Habit tag normalization + DONE / MISSED / SKIPPED + cross-requestId idempotency
+  assert.equal(syncCtx.normalizeActivityId_('#MorningReset'), 'MORNING_RESET');
+  assert.equal(syncCtx.normalizeActivityId_('Midday Reset'), 'MIDDAY_RESET');
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_habit_log', requestId: 'sync_hab_1', activityId: '#MorningReset', status: 'DONE', localDate: '2027-01-02' }).duplicate, false);
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_habit_log', requestId: 'sync_hab_2', activityId: 'MORNING_RESET', status: 'DONE', localDate: '2027-01-02' }).duplicate, true);
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_habit_log', requestId: 'sync_hab_3', activityId: 'WORKOUT', status: 'MISSED', localDate: '2027-01-02' }).ok, true);
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_habit_log', requestId: 'sync_hab_4', activityId: 'MIDDAY_RESET', status: 'SKIPPED', localDate: '2027-01-02' }).ok, true);
+  assert.equal(syncRaw._data[1][4], 'ACTIVITY_OBSERVATION');
+  assert.equal(syncRaw._data[2][4], 'ACTIVITY_MISSED');
+  assert.equal(syncRaw._data[3][4], 'ACTIVITY_EXEMPT');
+  assert.equal(syncRaw._data.length, 4);
+
+  // Notes parsing: headers, curly apostrophe, dividers, hashtags, URL, duration, carry-forward + Dec->Jan year rollover
+  assert.equal(syncCtx.parseNoteTaskLine_("TODAY\u2019S PRIORITIES", '2027-01-02'), null);
+  assert.equal(syncCtx.parseNoteTaskLine_('----------------', '2027-01-02'), null);
+  assert.equal(syncCtx.parseNoteTaskLine_('#Todo #Daily', '2027-01-02'), null);
+  assert.equal(syncCtx.parseNoteTaskLine_('- [ ]', '2027-01-02'), null);
+  const parsedCert = syncCtx.parseNoteTaskLine_('* GH 300 certification (1hr) — https://learn.mslevelup.com/learner_modules/list/1776161', '2027-01-02');
+  assert.equal(parsedCert.title, 'GH 300 certification (1hr)');
+  assert.equal(parsedCert.estimatedMinutes, 60);
+  assert.equal(parsedCert.url, 'https://learn.mslevelup.com/learner_modules/list/1776161');
+  const parsedRollover = syncCtx.parseNoteTaskLine_('○ renew insurance|12-30', '2027-01-02');
+  assert.equal(parsedRollover.title, 'renew insurance');
+  assert.equal(parsedRollover.carriedFrom, '2026-12-30');
+  assert.equal(parsedRollover.completed, false);
+
+  // Full yutori_day_sync batch: ignores noise, dedupes lines, auto-creates completed unseen tasks, handles partial errors, upserts Digital_Discipline
+  const dayRes = syncPost({
+    token: writeToken,
+    action: 'yutori_day_sync',
+    requestId: 'day_sync_20270102_a',
+    localDate: '2027-01-02',
+    mode: 'close',
+    habits: [
+      { activityId: '#NightReset', status: 'DONE' },
+      { activityId: '!', status: 'DONE' }
+    ],
+    tasks: [
+      "TODAY'S PRIORITIES",
+      '----',
+      '#Todo #Daily',
+      '- [x] car cover wash billy|01-01',
+      '- [x] car cover wash billy|01-01',
+      '- [ ] sukanya yojana|01-01',
+      '- [ ] renew insurance|12-30',
+      '* GH 300 certification (1hr) — https://learn.mslevelup.com/learner_modules/list/1776161',
+      { title: '=Formula task', status: 'OPEN', priority: 'P1' }
+    ],
+    digital: [
+      { app: 'YouTube', durationMinutes: 45, openCount: 5, firstSeenAt: '10:00', lastSeenAt: '18:00' },
+      { app: '=BadApp', durationMinutes: 10, openCount: 1 }
+    ]
+  });
+  assert.equal(dayRes.ok, true);
+  assert.equal(dayRes.partial, true);
+  assert.equal(dayRes.summary.habits.saved, 1);
+  assert.equal(dayRes.summary.tasks.completed, 1);
+  assert.equal(dayRes.summary.tasks.created, 4);
+  assert.equal(dayRes.summary.tasks.ignored, 3);
+  assert.equal(dayRes.summary.tasks.duplicate, 1);
+  assert.equal(dayRes.summary.digital.saved, 2);
+  assert.equal(dayRes.summary.errors.length, 1);
+  assert.deepEqual(dayRes.carryForwardTitles, ['sukanya yojana', 'renew insurance', 'GH 300 certification (1hr)', '=Formula task']);
+  // Verify formula neutralization + carry-forward + URL stored cleanly
+  assert.equal(syncTasks._data[1][7], 'COMPLETED');
+  assert.equal(syncTasks._data[1][8], '2027-01-01');
+  assert.equal(syncTasks._data[3][8], '2026-12-30');
+  assert.equal(syncTasks._data[4][5], 60);
+  assert.ok(syncTasks._data[4][12].includes('https://learn.mslevelup.com/learner_modules/list/1776161'));
+  assert.equal(syncTasks._data[5][2], "'=Formula task");
+  assert.equal(ytDigitalSheet._data[2][2], "'=BadApp");
+
+  // Re-running day_sync with a NEW requestId must NOT duplicate open tasks, habits, or digital rows (upserts digital!)
+  const dayRes2 = syncPost({
+    token: writeToken,
+    action: 'yutori_day_sync',
+    requestId: 'day_sync_20270102_b',
+    localDate: '2027-01-02',
+    mode: 'sync',
+    habits: [{ activityId: 'NIGHT_RESET', status: 'DONE' }],
+    tasks: [
+      '- [ ] sukanya yojana|01-01',
+      '- [x] car cover wash billy|01-01',
+      { title: '=Formula task', status: 'COMPLETED' }
+    ],
+    digital: [
+      { app: 'YouTube', durationMinutes: 60, openCount: 7, firstSeenAt: '10:00', lastSeenAt: '21:30' }
+    ]
+  });
+  assert.equal(dayRes2.ok, true);
+  assert.equal(dayRes2.partial, false);
+  assert.equal(dayRes2.summary.habits.duplicate, 1);
+  assert.equal(dayRes2.summary.tasks.duplicate, 2);
+  assert.equal(dayRes2.summary.tasks.completed, 1);
+  assert.equal(dayRes2.summary.digital.updated, 1);
+  assert.equal(syncTasks._data[5][7], 'COMPLETED');
+  assert.equal(ytDigitalSheet._data[1][3], 60);
+  assert.equal(ytDigitalSheet._data.length, 3);
+
+  // Oversized payload > 32 KB rejected, normal non-sync action > 4 KB rejected
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_reflection_log', requestId: 'big_ref_001', note: 'x'.repeat(5000) }).error, 'INVALID_REQUEST');
+  assert.equal(syncPost({ token: writeToken, action: 'yutori_day_sync', requestId: 'big_sync_001', tasks: [ 'a'.repeat(33000) ] }).error, 'INVALID_REQUEST');
+
+  // Verify Bridge.gs treats ACTIVITY_EXEMPT/SKIPPED as neither completed nor missed,
+  // and clears an earlier or out-of-order ACTIVITY_MISSED when completed on the same day.
+  {
+    const books = buildTestWorkbooks();
+    const raw = [
+      ['event_id','idempotency_key','local_date','event_type','activity_id','metric_code','value_number','quality_status','source','is_test'],
+      ['e1','k1','2026-12-26','ACTIVITY_EXEMPT','WATER_INTAKE','SKIPPED',0,'VALID','DAY_SYNC',false],
+      ['e2','k2','2026-12-26','ACTIVITY_MISSED','WALK','MISSED',0,'VALID','DAY_SYNC',false],
+      ['e3','k3','2026-12-26','ACTIVITY_OBSERVATION','WALK','COMPLETED',1,'VALID','DAY_SYNC',false],
+      ['e4','k4','2026-12-26','ACTIVITY_OBSERVATION','READ','COMPLETED',1,'VALID','DAY_SYNC',false],
+      ['e5','k5','2026-12-26','ACTIVITY_MISSED','READ','MISSED',0,'VALID','DAY_SYNC',false],
+      ['e6','k6','2026-12-26','ACTIVITY_MISSED','MEDITATE','MISSED',0,'VALID','DAY_SYNC',false]
+    ];
+    const origY = books.YUTORI_ID;
+    const emptyHealth = makeSheet([['local_date','sleep_hours','water_litres','steps','exercise_minutes','weight_kg','source','is_test']]);
+    books.YUTORI_ID = {
+      getSheetByName: (name) => (name === 'Raw_Events' ? makeSheet(raw) : name === 'Health_Daily_Metrics' ? emptyHealth : origY.getSheetByName(name))
+    };
+    const bCtx = createBridgeContext(baseProps, books);
+    const yRes = bCtx.readYutori_(bCtx.PropertiesService.getScriptProperties(), 'Asia/Kolkata', fixedNow);
+    assert.equal(yRes.completedToday, 2, 'SKIPPED habit must not count as completed');
+    assert.equal(yRes.missedToday, 1, 'Completed habit must override earlier or out-of-order MISSED on same day, leaving only MEDITATE missed');
+  }
+
+  console.log('✓ CaptureGateway.gs + Orbit Outbox passed all security, idempotency, 🔒-protection, day_sync & AI-parse tests!');
 
   // ============================================================================
   // 4. Test Orbit · Cinema (3 scenes, 5-control dock, SCENE_PACKS, night sleep,

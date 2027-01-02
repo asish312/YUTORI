@@ -24,6 +24,8 @@
  */
 
 const CAPTURE_VERSION = '1.0';
+const CAPTURE_MAX_BODY = 4096;
+const CAPTURE_MAX_SYNC_BODY = 32768;
 const CAPTURE_DEFAULTS = Object.freeze({
   TZ: 'Asia/Kolkata',
   GEMINI_MODEL: 'gemini-2.5-flash'
@@ -37,6 +39,7 @@ const CAPTURE_ALLOWED_ACTIONS = [
   'yutori_task_create',
   'yutori_task_complete',
   'yutori_reflection_log',
+  'yutori_day_sync',
   'family_memory_add',
   'family_prep_note',
   'finora_cash_expense',
@@ -57,13 +60,17 @@ function doPost(e) {
   const started = Date.now();
   try {
     const raw = e && e.postData && e.postData.contents;
-    if (typeof raw !== 'string' || !raw || raw.length > 4096) {
+    if (typeof raw !== 'string' || !raw || raw.length > CAPTURE_MAX_SYNC_BODY) {
       return capJson_({ ok: false, error: 'INVALID_REQUEST' });
     }
     let body;
     try { body = JSON.parse(raw); }
     catch (_) { return capJson_({ ok: false, error: 'INVALID_JSON' }); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return capJson_({ ok: false, error: 'INVALID_REQUEST' });
+    }
+    const rawAction = typeof body.action === 'string' ? body.action.trim().toLowerCase() : '';
+    if (rawAction !== 'yutori_day_sync' && raw.length > CAPTURE_MAX_BODY) {
       return capJson_({ ok: false, error: 'INVALID_REQUEST' });
     }
 
@@ -121,6 +128,7 @@ function doPost(e) {
       else if (action === 'yutori_task_create') result = writeYutoriTaskCreate_(props, tz, now, reqId, body);
       else if (action === 'yutori_task_complete') result = writeYutoriTaskComplete_(props, tz, now, body);
       else if (action === 'yutori_reflection_log') result = writeYutoriReflection_(props, tz, now, reqId, body);
+      else if (action === 'yutori_day_sync') result = writeYutoriDaySync_(props, tz, now, reqId, body);
       else if (action === 'family_memory_add') result = writeFamilyMemory_(props, tz, now, body);
       else if (action === 'family_prep_note') result = writeFamilyPrepNote_(props, tz, now, body);
       else if (action === 'finora_cash_expense') result = writeFinoraCashExpense_(props, tz, now, reqId, body);
@@ -230,19 +238,31 @@ function writeYutoriWater_(props, tz, now, reqId, body) {
 }
 
 function writeYutoriHabit_(props, tz, now, reqId, body) {
-  const actId = String(body.activityId || '').trim().toUpperCase();
-  if (!/^[A-Z0-9_]{2,48}$/.test(actId)) return { ok: false, error: 'INVALID_ACTIVITY_ID' };
-  const valNum = body.valueNumber === undefined || body.valueNumber === null || body.valueNumber === '' ? 1 : Number(body.valueNumber);
-  if (!Number.isFinite(valNum) || valNum < 0 || valNum > 100000) return { ok: false, error: 'INVALID_VALUE' };
+  const actId = normalizeActivityId_(body.activityId || body.activity_id || body.tag || '');
+  if (!actId) return { ok: false, error: 'INVALID_ACTIVITY_ID' };
+  const status = normalizeHabitStatus_(body.status);
+  if (!status) return { ok: false, error: 'INVALID_STATUS' };
+  const rawVal = body.valueNumber === undefined || body.valueNumber === null || body.valueNumber === '' ? (status === 'DONE' ? 1 : 0) : Number(body.valueNumber);
+  if (typeof body.valueNumber === 'boolean' || !Number.isFinite(rawVal) || rawVal < 0 || rawVal > 100000) {
+    return { ok: false, error: 'INVALID_VALUE' };
+  }
+  if (body.localDate !== undefined && body.localDate !== '' && !validIsoDate_(body.localDate)) {
+    return { ok: false, error: 'INVALID_DATE' };
+  }
+  const day = validIsoDate_(body.localDate) || capDate_(now, tz);
+  const eventType = status === 'MISSED' ? 'ACTIVITY_MISSED' : (status === 'SKIPPED' ? 'ACTIVITY_EXEMPT' : 'ACTIVITY_OBSERVATION');
+  const metricCode = status === 'MISSED' ? 'MISSED' : (status === 'SKIPPED' ? 'SKIPPED' : 'COMPLETED');
+  const logicalIdemKey = 'HABIT_' + day + '_' + actId + '_' + status;
   return appendYutoriRawEvent_(props, tz, now, reqId, {
-    event_type: 'ACTIVITY_OBSERVATION',
+    event_type: eventType,
     domain: 'RHYTHM',
     activity_id: actId,
-    metric_code: 'COMPLETED',
-    value_number: valNum,
+    metric_code: metricCode,
+    value_number: rawVal,
     value_text: cleanCellText_(body.note || '', 180),
     unit: cleanCellText_(body.unit || 'COUNT', 24),
-    local_date: body.localDate
+    local_date: day,
+    idempotency_key: logicalIdemKey
   });
 }
 
@@ -269,11 +289,11 @@ function appendYutoriRawEvent_(props, tz, now, reqId, fields) {
   if (!sh) return { ok: false, error: 'SHEET_NOT_FOUND' };
   const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   const idemCol = headers.indexOf('idempotency_key');
-  const idemKey = 'ORBIT-' + reqId;
+  const idemKey = fields.idempotency_key ? String(fields.idempotency_key).trim() : ('ORBIT-' + reqId);
   if (idemCol !== -1 && sh.getLastRow() > 1) {
     const existing = sh.getRange(2, idemCol + 1, sh.getLastRow() - 1, 1).getValues();
     for (let i = 0; i < existing.length; i++) {
-      if (String(existing[i][0] || '') === idemKey) return { ok: true, duplicate: true, eventId: 'ORB-' + reqId };
+      if (String(existing[i][0] || '') === idemKey) return { ok: true, duplicate: true, eventId: 'ORB-' + reqId, idempotencyKey: idemKey };
     }
   }
   const day = validIsoDate_(fields.local_date) || capDate_(now, tz);
@@ -304,7 +324,13 @@ function appendYutoriRawEvent_(props, tz, now, reqId, fields) {
 }
 
 function writeYutoriTaskCreate_(props, tz, now, reqId, body) {
-  const title = cleanCellText_(body.title || '', 180);
+  if (body.localDate !== undefined && body.localDate !== '' && !validIsoDate_(body.localDate)) {
+    return { ok: false, error: 'INVALID_DATE' };
+  }
+  const day = validIsoDate_(body.localDate) || capDate_(now, tz);
+  const parsed = parseNoteTaskLine_(body.title || '', day);
+  if (!parsed) return { ok: false, error: 'EMPTY_TITLE' };
+  const title = cleanCellText_(parsed.title, 180);
   if (!title) return { ok: false, error: 'EMPTY_TITLE' };
   const id = getSheetId_(props, ['YUTORI_SHEET_ID', 'YUTORI']);
   if (!id) return { ok: false, error: 'MISSING_YUTORI_SHEET' };
@@ -314,35 +340,54 @@ function writeYutoriTaskCreate_(props, tz, now, reqId, body) {
   const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   const taskId = 'YUT-T-' + reqId;
   const idCol = headers.indexOf('task_id');
-  if (idCol !== -1 && sh.getLastRow() > 1) {
-    const existing = sh.getRange(2, idCol + 1, sh.getLastRow() - 1, 1).getValues();
-    for (let i = 0; i < existing.length; i++) {
-      if (String(existing[i][0] || '') === taskId) return { ok: true, duplicate: true, taskId: taskId };
+  const titleCol = headers.indexOf('title');
+  const statusCol = headers.indexOf('status');
+  const normTarget = normalizeTaskKey_(parsed.title);
+  if (sh.getLastRow() > 1) {
+    const existingVals = sh.getDataRange().getValues();
+    for (let i = 1; i < existingVals.length; i++) {
+      const rowId = idCol !== -1 ? String(existingVals[i][idCol] || '').trim() : '';
+      if (rowId === taskId) return { ok: true, duplicate: true, taskId: taskId };
+      if (titleCol !== -1 && statusCol !== -1) {
+        const rowStatus = String(existingVals[i][statusCol] || '').trim().toUpperCase();
+        const rowKey = normalizeTaskKey_(String(existingVals[i][titleCol] || ''));
+        if (rowStatus === 'OPEN' && rowKey && rowKey === normTarget) {
+          return { ok: true, duplicate: true, taskId: rowId, title: title };
+        }
+      }
     }
   }
-  const day = validIsoDate_(body.localDate) || capDate_(now, tz);
   const isoNow = now.toISOString();
+  const carriedFrom = validIsoDate_(body.carriedFrom || body.carried_forward_from) || parsed.carriedFrom || '';
+  const estMins = (typeof body.estimatedMinutes === 'number' && Number.isFinite(body.estimatedMinutes) && body.estimatedMinutes >= 0 && body.estimatedMinutes <= 1440)
+    ? Math.round(body.estimatedMinutes)
+    : (parsed.estimatedMinutes !== null ? parsed.estimatedMinutes : '');
+  const noteParts = [cleanCellText_(body.note || '', 180), parsed.url ? cleanCellText_(parsed.url, 180) : ''].filter(Boolean);
+  const finalStatus = body.status && String(body.status).trim().toUpperCase() === 'COMPLETED' ? 'COMPLETED' : 'OPEN';
   const record = {
     task_id: taskId,
     local_date: day,
     title: title,
-    domain: 'FOCUS',
+    domain: cleanCellText_(body.domain || 'FOCUS', 32) || 'FOCUS',
     priority: ['P1', 'P2', 'P3'].indexOf(body.priority) !== -1 ? body.priority : 'P2',
-    status: 'OPEN',
-    source: 'ORBIT_QUICK',
+    estimated_minutes: estMins,
+    actual_minutes: finalStatus === 'COMPLETED' && estMins !== '' ? estMins : '',
+    status: finalStatus,
+    carried_forward_from: carriedFrom,
+    source: cleanCellText_(body.source || 'ORBIT_QUICK', 32) || 'ORBIT_QUICK',
     created_at: isoNow,
     updated_at: isoNow,
-    notes: cleanCellText_(body.note || '', 240)
+    notes: noteParts.join(' | ').slice(0, 240)
   };
   sh.appendRow(headers.map(function (h) { return record[h] !== undefined ? record[h] : ''; }));
   SpreadsheetApp.flush();
-  return { ok: true, duplicate: false, taskId: taskId, localDate: day };
+  return { ok: true, duplicate: false, taskId: taskId, localDate: day, title: title, status: finalStatus, carriedFrom: carriedFrom };
 }
 
 function writeYutoriTaskComplete_(props, tz, now, body) {
   const targetId = String(body.taskId || '').trim();
-  const targetTitle = String(body.title || '').trim().toLowerCase();
-  if (!targetId && !targetTitle) return { ok: false, error: 'MISSING_TASK_TARGET' };
+  const targetKey = normalizeTaskKey_(body.title || '');
+  if (!targetId && !targetKey) return { ok: false, error: 'MISSING_TASK_TARGET' };
   const id = getSheetId_(props, ['YUTORI_SHEET_ID', 'YUTORI']);
   if (!id) return { ok: false, error: 'MISSING_YUTORI_SHEET' };
   const ss = SpreadsheetApp.openById(id);
@@ -355,19 +400,272 @@ function writeYutoriTaskComplete_(props, tz, now, body) {
   const statusCol = headers.indexOf('status');
   const updCol = headers.indexOf('updated_at');
   if (statusCol === -1) return { ok: false, error: 'SCHEMA_MISMATCH' };
+  let completedMatchId = '';
   for (let i = 1; i < vals.length; i++) {
     const rowId = idCol !== -1 ? String(vals[i][idCol] || '').trim() : '';
-    const rowTitle = titleCol !== -1 ? String(vals[i][titleCol] || '').trim().toLowerCase() : '';
+    const rowKey = titleCol !== -1 ? normalizeTaskKey_(String(vals[i][titleCol] || '')) : '';
     const status = String(vals[i][statusCol] || '').trim().toUpperCase();
-    if ((targetId && rowId === targetId) || (!targetId && targetTitle && rowTitle === targetTitle && status === 'OPEN')) {
+    if (targetId && rowId === targetId) {
       if (status === 'COMPLETED') return { ok: true, duplicate: true, taskId: rowId };
       sh.getRange(i + 1, statusCol + 1).setValue('COMPLETED');
       if (updCol !== -1) sh.getRange(i + 1, updCol + 1).setValue(now.toISOString());
       SpreadsheetApp.flush();
       return { ok: true, duplicate: false, taskId: rowId };
     }
+    if (!targetId && targetKey && rowKey === targetKey) {
+      if (status === 'OPEN') {
+        sh.getRange(i + 1, statusCol + 1).setValue('COMPLETED');
+        if (updCol !== -1) sh.getRange(i + 1, updCol + 1).setValue(now.toISOString());
+        SpreadsheetApp.flush();
+        return { ok: true, duplicate: false, taskId: rowId };
+      }
+      if (status === 'COMPLETED' && !completedMatchId) completedMatchId = rowId;
+    }
   }
+  if (completedMatchId) return { ok: true, duplicate: true, taskId: completedMatchId };
   return { ok: false, error: 'TASK_NOT_FOUND' };
+}
+
+function writeYutoriDaySync_(props, tz, now, reqId, body) {
+  if (body.localDate !== undefined && body.localDate !== '' && !validIsoDate_(body.localDate)) {
+    return { ok: false, error: 'INVALID_DATE' };
+  }
+  const day = validIsoDate_(body.localDate) || capDate_(now, tz);
+  const mode = String(body.mode || 'sync').trim().toLowerCase();
+  if (mode !== 'sync' && mode !== 'close') return { ok: false, error: 'INVALID_MODE' };
+
+  const habits = Array.isArray(body.habits) ? body.habits : [];
+  const tasks = Array.isArray(body.tasks) ? body.tasks : [];
+  const digital = Array.isArray(body.digital) ? body.digital : [];
+  if (habits.length > 30 || tasks.length > 50 || digital.length > 30) {
+    return { ok: false, error: 'BATCH_TOO_LARGE' };
+  }
+
+  const summary = {
+    localDate: day,
+    mode: mode,
+    habits: { saved: 0, duplicate: 0, skipped: 0 },
+    tasks: { created: 0, completed: 0, duplicate: 0, ignored: 0 },
+    digital: { saved: 0, updated: 0, skipped: 0 },
+    errors: []
+  };
+
+  // 1. Habits (idempotent per day + activityId + status)
+  const seenHabits = {};
+  for (let i = 0; i < habits.length; i++) {
+    const h = habits[i];
+    if (!h || typeof h !== 'object' || Array.isArray(h)) {
+      summary.errors.push({ scope: 'habits', index: i, error: 'INVALID_ITEM' });
+      continue;
+    }
+    const actId = normalizeActivityId_(h.activityId || h.activity_id || h.tag || h.title || '');
+    const status = normalizeHabitStatus_(h.status);
+    if (!actId || !status) {
+      summary.errors.push({ scope: 'habits', index: i, error: !actId ? 'INVALID_ACTIVITY_ID' : 'INVALID_STATUS' });
+      continue;
+    }
+    const dedupe = actId + '|' + status;
+    if (seenHabits[dedupe]) {
+      summary.habits.duplicate++;
+      continue;
+    }
+    seenHabits[dedupe] = true;
+    const hRes = writeYutoriHabit_(props, tz, now, reqId + '_h' + i, {
+      activityId: actId,
+      status: status,
+      valueNumber: h.valueNumber,
+      note: h.note || '',
+      unit: h.unit || 'COUNT',
+      localDate: day
+    });
+    if (!hRes.ok) summary.errors.push({ scope: 'habits', index: i, error: hRes.error });
+    else if (hRes.duplicate) summary.habits.duplicate++;
+    else summary.habits.saved++;
+  }
+
+  // 2. Tasks (Apple Notes lines or structured task objects; auto-creates missed-prior completed tasks)
+  const seenTasks = {};
+  const openCarryForward = [];
+  for (let i = 0; i < tasks.length; i++) {
+    const rawItem = tasks[i];
+    const isStr = typeof rawItem === 'string';
+    if (!isStr && (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem))) {
+      summary.errors.push({ scope: 'tasks', index: i, error: 'INVALID_ITEM' });
+      continue;
+    }
+    const rawLine = isStr ? rawItem : String(rawItem.title || rawItem.text || '');
+    const parsed = parseNoteTaskLine_(rawLine, day);
+    if (!parsed) {
+      summary.tasks.ignored++;
+      continue;
+    }
+    const explicitStatus = !isStr && rawItem.status ? String(rawItem.status).trim().toUpperCase() : '';
+    const status = explicitStatus === 'COMPLETED' || explicitStatus === 'DONE'
+      ? 'COMPLETED'
+      : (explicitStatus === 'OPEN' ? 'OPEN' : (parsed.completed ? 'COMPLETED' : 'OPEN'));
+    const tKey = normalizeTaskKey_(parsed.title);
+    if (!tKey) {
+      summary.tasks.ignored++;
+      continue;
+    }
+    if (seenTasks[tKey]) {
+      summary.tasks.duplicate++;
+      continue;
+    }
+    seenTasks[tKey] = status;
+
+    if (status === 'COMPLETED') {
+      const doneRes = writeYutoriTaskComplete_(props, tz, now, {
+        taskId: !isStr ? (rawItem.taskId || '') : '',
+        title: parsed.title
+      });
+      if (doneRes.ok) {
+        if (doneRes.duplicate) summary.tasks.duplicate++;
+        else summary.tasks.completed++;
+      } else if (doneRes.error === 'TASK_NOT_FOUND') {
+        const createDone = writeYutoriTaskCreate_(props, tz, now, reqId + '_t' + i, {
+          title: rawLine,
+          localDate: day,
+          status: 'COMPLETED',
+          priority: !isStr ? rawItem.priority : 'P2',
+          estimatedMinutes: !isStr ? rawItem.estimatedMinutes : undefined,
+          note: !isStr ? (rawItem.note || '') : '',
+          source: 'DAY_SYNC'
+        });
+        if (createDone.ok) summary.tasks.completed++;
+        else summary.errors.push({ scope: 'tasks', index: i, error: createDone.error });
+      } else {
+        summary.errors.push({ scope: 'tasks', index: i, error: doneRes.error });
+      }
+    } else {
+      openCarryForward.push(parsed.title);
+      const openRes = writeYutoriTaskCreate_(props, tz, now, reqId + '_t' + i, {
+        title: rawLine,
+        localDate: day,
+        status: 'OPEN',
+        priority: !isStr ? rawItem.priority : 'P2',
+        estimatedMinutes: !isStr ? rawItem.estimatedMinutes : undefined,
+        note: !isStr ? (rawItem.note || '') : '',
+        source: 'DAY_SYNC'
+      });
+      if (!openRes.ok) summary.errors.push({ scope: 'tasks', index: i, error: openRes.error });
+      else if (openRes.duplicate) summary.tasks.duplicate++;
+      else summary.tasks.created++;
+    }
+  }
+
+  // 3. Optional Digital Discipline flush from Data Jar rolling buffer
+  if (digital.length) {
+    const digRes = writeYutoriDigitalBatch_(props, tz, now, reqId, day, digital);
+    summary.digital = digRes.counts;
+    if (digRes.errors && digRes.errors.length) {
+      digRes.errors.forEach(function (e) { summary.errors.push(e); });
+    }
+  }
+
+  return {
+    ok: true,
+    partial: summary.errors.length > 0,
+    summary: summary,
+    carryForwardTitles: openCarryForward
+  };
+}
+
+function writeYutoriDigitalBatch_(props, tz, now, reqId, day, items) {
+  const counts = { saved: 0, updated: 0, skipped: 0 };
+  const errors = [];
+  const id = getSheetId_(props, ['YUTORI_SHEET_ID', 'YUTORI']);
+  if (!id) return { counts: counts, errors: [{ scope: 'digital', index: 0, error: 'MISSING_YUTORI_SHEET' }] };
+  const ss = SpreadsheetApp.openById(id);
+  const sh = ss.getSheetByName('Digital_Discipline');
+  if (!sh) {
+    counts.skipped = items.length;
+    return { counts: counts, errors: [] };
+  }
+  const lastCol = sh.getLastColumn();
+  if (lastCol < 1) {
+    counts.skipped = items.length;
+    return { counts: counts, errors: [] };
+  }
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const dateCol = headers.indexOf('local_date');
+  const appCol = headers.indexOf('app');
+  const durCol = headers.indexOf('duration_minutes');
+  const openCol = headers.indexOf('open_count');
+  const firstCol = headers.indexOf('first_seen_at');
+  const lastSeenCol = headers.indexOf('last_seen_at');
+  const updCol = headers.indexOf('updated_at');
+  const vals = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, lastCol).getValues() : [];
+  const rowByKey = {};
+  if (dateCol !== -1 && appCol !== -1) {
+    for (let i = 0; i < vals.length; i++) {
+      const rawDate = vals[i][dateCol];
+      const dateStr = rawDate instanceof Date && !isNaN(rawDate.getTime())
+        ? capDate_(rawDate, tz)
+        : String(rawDate || '').trim().slice(0, 10);
+      const k = dateStr + '|' + String(vals[i][appCol] || '').trim().toLowerCase();
+      rowByKey[k] = i + 2;
+    }
+  }
+  const isoNow = now.toISOString();
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (!it || typeof it !== 'object' || Array.isArray(it)) {
+      errors.push({ scope: 'digital', index: i, error: 'INVALID_ITEM' });
+      continue;
+    }
+    const app = cleanCellText_(it.app || '', 60);
+    if (!app) {
+      errors.push({ scope: 'digital', index: i, error: 'EMPTY_APP' });
+      continue;
+    }
+    const rawDur = it.durationMinutes !== undefined ? it.durationMinutes : it.duration_minutes;
+    const dur = rawDur === undefined || rawDur === null || rawDur === '' ? '' : Number(rawDur);
+    if (typeof rawDur === 'boolean' || (dur !== '' && (!Number.isFinite(dur) || dur < 0 || dur > 1440))) {
+      errors.push({ scope: 'digital', index: i, error: 'INVALID_DURATION' });
+      continue;
+    }
+    const rawOpens = it.openCount !== undefined ? it.openCount : it.open_count;
+    const opens = rawOpens === undefined || rawOpens === null || rawOpens === '' ? '' : Number(rawOpens);
+    if (typeof rawOpens === 'boolean' || (opens !== '' && (!Number.isFinite(opens) || opens < 0 || opens > 5000))) {
+      errors.push({ scope: 'digital', index: i, error: 'INVALID_OPEN_COUNT' });
+      continue;
+    }
+    const firstSeen = cleanCellText_(it.firstSeenAt || it.first_seen_at || '', 24);
+    const lastSeen = cleanCellText_(it.lastSeenAt || it.last_seen_at || '', 24);
+    const key = day + '|' + app.toLowerCase();
+    const existingRow = rowByKey[key];
+    if (existingRow) {
+      if (durCol !== -1 && dur !== '') sh.getRange(existingRow, durCol + 1).setValue(Math.round(dur * 100) / 100);
+      if (openCol !== -1 && opens !== '') sh.getRange(existingRow, openCol + 1).setValue(Math.round(opens));
+      if (firstCol !== -1 && firstSeen) sh.getRange(existingRow, firstCol + 1).setValue(firstSeen);
+      if (lastSeenCol !== -1 && lastSeen) sh.getRange(existingRow, lastSeenCol + 1).setValue(lastSeen);
+      if (updCol !== -1) sh.getRange(existingRow, updCol + 1).setValue(isoNow);
+      counts.updated++;
+    } else {
+      const record = {
+        event_id: 'DIG-' + reqId + '-' + i,
+        local_date: day,
+        app: app,
+        duration_minutes: dur === '' ? '' : Math.round(dur * 100) / 100,
+        purpose: cleanCellText_(it.purpose || '', 60),
+        worth: ['Yes', 'No', 'Mixed'].indexOf(it.worth) !== -1 ? it.worth : '',
+        notes: cleanCellText_(it.notes || '', 180),
+        open_count: opens === '' ? '' : Math.round(opens),
+        first_seen_at: firstSeen,
+        last_seen_at: lastSeen,
+        classification_source: cleanCellText_(it.classificationSource || 'DATA_JAR', 32),
+        source: 'DAY_SYNC',
+        created_at: isoNow,
+        updated_at: isoNow
+      };
+      sh.appendRow(headers.map(function (h) { return record[h] !== undefined ? record[h] : ''; }));
+      rowByKey[key] = sh.getLastRow();
+      counts.saved++;
+    }
+  }
+  SpreadsheetApp.flush();
+  return { counts: counts, errors: errors };
 }
 
 // ============================================================================
@@ -660,9 +958,113 @@ function cleanRequestId_(val) {
   return /^[A-Za-z0-9_-]{8,48}$/.test(s) ? s : '';
 }
 
+function normalizeActivityId_(raw) {
+  let s = String(raw === null || raw === undefined ? '' : raw).trim();
+  if (!s) return '';
+  s = s.replace(/^#+/, '').replace(/([a-z])([A-Z])/g, '$1_$2').replace(/[\s\-]+/g, '_').replace(/[^A-Za-z0-9_]/g, '').replace(/_+/g, '_').replace(/^_|_$/g, '').toUpperCase();
+  return /^[A-Z0-9_]{2,48}$/.test(s) ? s : '';
+}
+
+function normalizeHabitStatus_(raw) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 'DONE';
+  const s = String(raw).trim().toUpperCase();
+  if (s === 'DONE' || s === 'COMPLETED' || s === 'COMPLETE') return 'DONE';
+  if (s === 'MISSED' || s === 'MISS') return 'MISSED';
+  if (s === 'SKIPPED' || s === 'SKIP' || s === 'EXEMPT' || s === 'REST') return 'SKIPPED';
+  return '';
+}
+
+function parseNoteTaskLine_(rawLine, referenceDay) {
+  let s = String(rawLine === null || rawLine === undefined ? '' : rawLine).replace(/[\r\n]+/g, ' ').trim();
+  if (!s) return null;
+  if (/^[-_=*•\s]{3,}$/.test(s)) return null;
+
+  let completed = false;
+  if (/^(?:[-*•]\s*)?\[[xX]\]\s*/.test(s) || /^[☑✅✔●]\s*/.test(s)) {
+    completed = true;
+    s = s.replace(/^(?:[-*•]\s*)?\[[xX]\]\s*/, '').replace(/^[☑✅✔●]\s*/, '').trim();
+  } else if (/^(?:[-*•]\s*)?\[\s\]\s*/.test(s) || /^[○☐◯]\s*/.test(s)) {
+    s = s.replace(/^(?:[-*•]\s*)?\[\s\]\s*/, '').replace(/^[○☐◯]\s*/, '').trim();
+  } else {
+    s = s.replace(/^[-*•]\s+/, '').trim();
+  }
+  if (!s) return null;
+
+  // Ignore Apple Notes template headings & bare hashtag lines (e.g. "TODAY'S PRIORITIES", "#Todo #Daily")
+  const upper = s.replace(/\u2019/g, "'").toUpperCase().replace(/[^A-Z0-9'\s]/g, '').trim();
+  if (
+    upper === "TODAY'S PRIORITIES" ||
+    upper === 'TODAYS PRIORITIES' ||
+    upper === 'DAILY ROUTINE' ||
+    upper === 'CARRY FORWARD' ||
+    upper === 'TO DO' ||
+    upper === 'TODO' ||
+    /^TODO\s+\d{4}\s*\d{2}\s*\d{2}$/.test(upper)
+  ) {
+    return null;
+  }
+  if (/^(?:#[A-Za-z0-9_]+\s*)+$/.test(s)) return null;
+
+  // Extract optional URL (preserve clean title while keeping link in notes)
+  let url = '';
+  const urlMatch = s.match(/https?:\/\/\S+/i);
+  if (urlMatch) {
+    url = urlMatch[0].replace(/[),.;]+$/, '');
+    s = s.replace(urlMatch[0], '').replace(/[—–\-|:]\s*$/, '').trim();
+  }
+  if (!s) return null;
+
+  // Extract optional carry-forward suffix ("title|01-01" or "title | 2026-12-30")
+  let carriedFrom = '';
+  const cfFull = s.match(/\s*\|\s*(\d{4}-\d{2}-\d{2})\s*$/);
+  const cfShort = !cfFull ? s.match(/\s*\|\s*(\d{2})-(\d{2})\s*$/) : null;
+  if (cfFull && validIsoDate_(cfFull[1])) {
+    carriedFrom = cfFull[1];
+    s = s.slice(0, cfFull.index).trim();
+  } else if (cfShort && validIsoDate_(referenceDay)) {
+    const refYear = Number(referenceDay.slice(0, 4));
+    const candThis = refYear + '-' + cfShort[1] + '-' + cfShort[2];
+    const candPrev = (refYear - 1) + '-' + cfShort[1] + '-' + cfShort[2];
+    // Handle Dec -> Jan year rollover (e.g. |12-30 seen on 2027-01-02 -> 2026-12-30)
+    if (validIsoDate_(candThis)) {
+      carriedFrom = candThis > referenceDay && validIsoDate_(candPrev) ? candPrev : candThis;
+    }
+    s = s.slice(0, cfShort.index).trim();
+  }
+  s = s.replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+
+  // Extract optional duration estimate like "(1hr)", "(1.5h)", "(45m)", "(30 min)"
+  let estimatedMinutes = null;
+  const durMatch = s.match(/\((\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)\)/i);
+  if (durMatch) {
+    const n = Number(durMatch[1]);
+    const unit = durMatch[2].toLowerCase();
+    if (Number.isFinite(n) && n > 0) {
+      const mins = unit.charAt(0) === 'h' ? Math.round(n * 60) : Math.round(n);
+      if (mins > 0 && mins <= 1440) estimatedMinutes = mins;
+    }
+  }
+
+  return { title: s, completed: completed, carriedFrom: carriedFrom, url: url, estimatedMinutes: estimatedMinutes };
+}
+
+function normalizeTaskKey_(raw) {
+  let s = String(raw === null || raw === undefined ? '' : raw).replace(/[\r\n]+/g, ' ').trim();
+  s = s.replace(/^'([=+\-@\t\r])/, '$1');
+  s = s.replace(/^(?:[-*•]\s*)?\[[\sxX]\]\s*/, '').replace(/^[☑✅✔●○☐◯]\s*/, '').replace(/^[-*•]\s+/, '');
+  s = s.replace(/\s+https?:\/\/\S+/gi, '');
+  s = s.replace(/\s*\|\s*(?:\d{4}-\d{2}-\d{2}|\d{2}-\d{2})\s*$/, '');
+  return s.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
 function validIsoDate_(val) {
   const s = String(val || '').trim();
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  const parts = s.split('-').map(Number);
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  if (d.getUTCFullYear() !== parts[0] || d.getUTCMonth() + 1 !== parts[1] || d.getUTCDate() !== parts[2]) return '';
+  return s;
 }
 
 function capDate_(d, tz) {
